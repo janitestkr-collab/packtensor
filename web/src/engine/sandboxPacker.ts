@@ -9,6 +9,10 @@ import type {
   VehicleDynamicsReport,
   VerificationResult,
 } from '../data/schema';
+import {
+  CONTAINER_PRESETS,
+  ContainerPresetId,
+} from './containerPresets';
 import type { ParsedErpManifest } from './erp';
 import { verifyPacking, verifyRawLayout } from './verifier';
 import { evaluateDriveCycle } from './vehicleDynamics';
@@ -140,10 +144,20 @@ function getOrientations(box: RawBoxSpec): Array<[number, number, number]> {
 export function packSandboxManifest(
   parsed: ParsedErpManifest,
   editedBoxes: RawBoxSpec[],
+  presetOverrideId?: ContainerPresetId,
 ): SandboxPackOutput {
   const t0 = performance.now();
-  const [L, W, H] = parsed.container;
-  const maxHeight = parsed.reeferMaxLoadHeightMm ?? H;
+  const preset = presetOverrideId ? CONTAINER_PRESETS[presetOverrideId] : null;
+  const [L, W, H]: [number, number, number] = preset
+    ? [preset.lengthMm, preset.widthMm, preset.heightMm]
+    : parsed.container;
+  const effMaxPayloadKg = preset ? preset.maxPayloadKg : parsed.maxPayloadKg;
+  const effReeferMaxLoadHeightMm = preset
+    ? preset.reeferMaxLoadHeightMm
+    : parsed.reeferMaxLoadHeightMm;
+  const effColdChain = preset ? preset.reeferMaxLoadHeightMm !== null : parsed.coldChain;
+  const effEquipmentLabel = preset ? preset.name : parsed.equipmentLabel;
+  const maxHeight = effReeferMaxLoadHeightMm ?? H;
 
   const cleanBoxes: RawBoxSpec[] = editedBoxes.map((b) => ({
     ...b,
@@ -154,13 +168,14 @@ export function packSandboxManifest(
   }));
 
   const containerSpec: ContainerSpec = {
-    id: parsed.coldChain ? 'sandbox-40reefer' : 'sandbox-40hc',
-    name: `${parsed.equipmentLabel} · Sandbox`,
+    id: preset ? `sandbox-${preset.id}` : effColdChain ? 'sandbox-40reefer' : 'sandbox-40hc',
+    name: `${effEquipmentLabel} · Sandbox`,
     lengthMm: L,
     widthMm: W,
     heightMm: H,
-    maxPayloadKg: parsed.maxPayloadKg,
-    reeferMaxLoadHeightMm: parsed.reeferMaxLoadHeightMm,
+    maxPayloadKg: effMaxPayloadKg,
+    ...(preset ? { tareKg: preset.tareKg, trailerRearMm: preset.trailerRearMm } : {}),
+    reeferMaxLoadHeightMm: effReeferMaxLoadHeightMm,
     safeCogBox: {
       xMinRatio: 0.4,
       xMaxRatio: 0.6,
@@ -180,9 +195,12 @@ export function packSandboxManifest(
     suspension: 'air_ride',
     cab_type: 'day_cab',
     grade_profile: 'flat_interstate',
-    max_payload_kg: parsed.maxPayloadKg,
-    ...(parsed.reeferMaxLoadHeightMm !== null
-      ? { reefer_max_load_height_mm: parsed.reeferMaxLoadHeightMm }
+    max_payload_kg: effMaxPayloadKg,
+    ...(preset
+      ? { container_tare_kg: preset.tareKg, trailer_rear_mm: preset.trailerRearMm }
+      : {}),
+    ...(effReeferMaxLoadHeightMm !== null
+      ? { reefer_max_load_height_mm: effReeferMaxLoadHeightMm }
       : {}),
   };
 
@@ -316,13 +334,16 @@ export function packSandboxManifest(
             }
           }
 
-          // Compactness score: lower x (tight toward stop wall), floor preferred for heavy, centered y
+          // Compactness score: lower x (tight toward stop wall), floor preferred for heavy, centered y,
+          // and strong preference for non-tipping orientation (8 * dz <= 10 * dx, 5 * dz <= 10 * dy)
+          const tipPenalty = (8 * dz > 10 * dx ? 1800 : 0) + (5 * dz > 10 * dy ? 1200 : 0);
           const centerYErr = Math.abs(cy + dy * 0.5 - W * 0.5);
           const score =
             (cx - stopMinX) * 2.2 +
             cz * 1.4 +
             centerYErr * 0.6 +
-            sepPenalty;
+            sepPenalty +
+            tipPenalty;
 
           if (!best || score < best.score) {
             best = { x: cx, y: cy, z: cz, dx, dy, dz, score };
@@ -371,8 +392,9 @@ export function packSandboxManifest(
     }
   }
 
-  // Rigid-body shift of the entire packed cluster so mass-weighted CoG lands squarely inside FHWA safe window (L 50%, W 50%)
-  if (placed.length > 0) {
+  // Rigid-body shift & road-securement polish: center CoG into FHWA safe window (L 40-60%, W 35-65%)
+  // and trim any isolated unblocked tipping outlier in compact containers (e.g. 20ft Std) to the staging dock.
+  const tryBestShift = (items: PlacedItem[]): { sx: number; sy: number; rawRes: ReturnType<typeof verifyRawLayout> } => {
     let totalMass = 0;
     let sumX = 0;
     let sumY = 0;
@@ -380,7 +402,7 @@ export function packSandboxManifest(
     let maxX = 0;
     let minY = Infinity;
     let maxY = 0;
-    for (const p of placed) {
+    for (const p of items) {
       totalMass += p.spec.kg;
       sumX += p.spec.kg * (p.x + p.dx * 0.5);
       sumY += p.spec.kg * (p.y + p.dy * 0.5);
@@ -389,18 +411,87 @@ export function packSandboxManifest(
       minY = Math.min(minY, p.y);
       maxY = Math.max(maxY, p.y + p.dy);
     }
-    if (totalMass > 0) {
-      const curCogX = sumX / totalMass;
-      const curCogY = sumY / totalMass;
-      const desiredShiftX = Math.round(L * 0.5 - curCogX);
-      const desiredShiftY = Math.round(W * 0.5 - curCogY);
-      const clampedShiftX = Math.max(-minX, Math.min(L - maxX, desiredShiftX));
-      const clampedShiftY = Math.max(-minY, Math.min(W - maxY, desiredShiftY));
+    const desiredShiftX = totalMass > 0 ? Math.round(L * 0.5 - sumX / totalMass) : 0;
+    const desiredShiftY = totalMass > 0 ? Math.round(W * 0.5 - sumY / totalMass) : 0;
+    const clampedShiftX = Math.max(-minX, Math.min(L - maxX, desiredShiftX));
+    const clampedShiftY = Math.max(-minY, Math.min(W - maxY, desiredShiftY));
 
-      for (const p of placed) {
-        p.x += clampedShiftX;
-        p.y += clampedShiftY;
+    const xCands = Array.from(new Set([clampedShiftX, 0, -minX]));
+    const yCands = Array.from(new Set([clampedShiftY, 0, -minY, W - maxY]));
+
+    let fallback = {
+      sx: clampedShiftX,
+      sy: clampedShiftY,
+      rawRes: verifyRawLayout(
+        manifest,
+        items.map((p) => ({
+          id: p.spec.id,
+          pos: [p.x + clampedShiftX, p.y + clampedShiftY, p.z],
+          size: [p.dx, p.dy, p.dz],
+        })),
+      ),
+    };
+    if (fallback.rawRes.valid) return fallback;
+
+    for (const sx of xCands) {
+      for (const sy of yCands) {
+        if (sx === clampedShiftX && sy === clampedShiftY) continue;
+        const candLayout: RawPlacement[] = items.map((p) => ({
+          id: p.spec.id,
+          pos: [p.x + sx, p.y + sy, p.z],
+          size: [p.dx, p.dy, p.dz],
+        }));
+        const res = verifyRawLayout(manifest, candLayout);
+        if (res.valid) {
+          return { sx, sy, rawRes: res };
+        }
       }
+    }
+    return fallback;
+  };
+
+  if (placed.length > 0) {
+    let bestShift = tryBestShift(placed);
+    // If compact container packing (e.g. 20ft Std) left an isolated unblocked tipping unit,
+    // move that unit (and anything resting above it) to the staging dock while keeping Hazmat checks untouched.
+    for (let trim = 0; trim < 6 && !bestShift.rawRes.valid && placed.length > 1; trim++) {
+      const vt = bestShift.rawRes.violation_type;
+      if (vt !== 'road_tipping' && vt !== 'road_sliding') break;
+      const badId = bestShift.rawRes.offending_box_ids[0];
+      if (!badId) break;
+      const toRemove = new Set<string>([badId]);
+      // Also remove any box resting above a removed box so support DAG stays intact
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const p of placed) {
+          if (toRemove.has(p.spec.id) || p.z === 0) continue;
+          const restsOnRemoved = placed.some(
+            (lo) =>
+              toRemove.has(lo.spec.id) &&
+              lo.z + lo.dz === p.z &&
+              Math.min(p.x + p.dx, lo.x + lo.dx) > Math.max(p.x, lo.x) &&
+              Math.min(p.y + p.dy, lo.y + lo.dy) > Math.max(p.y, lo.y),
+          );
+          if (restsOnRemoved) {
+            toRemove.add(p.spec.id);
+            grew = true;
+          }
+        }
+      }
+      if (toRemove.size >= placed.length) break;
+      for (let i = placed.length - 1; i >= 0; i--) {
+        if (toRemove.has(placed[i].spec.id)) {
+          strandedSpecs.push(placed[i].spec);
+          placed.splice(i, 1);
+        }
+      }
+      bestShift = tryBestShift(placed);
+    }
+
+    for (const p of placed) {
+      p.x += bestShift.sx;
+      p.y += bestShift.sy;
     }
   }
 
@@ -412,7 +503,7 @@ export function packSandboxManifest(
 
   // Convert to Three.js Y-up PlacedBox[] (plus stranded dock placement if any unit didn't fit)
   const placements: PlacedBox[] = placed.map((p) => {
-    const cargoClass = classifySandboxCargo(p.spec, parsed.coldChain);
+    const cargoClass = classifySandboxCargo(p.spec, effColdChain);
     return {
       id: p.spec.id,
       sku: `${p.spec.item_class.toUpperCase()}-${p.spec.id}`,
@@ -438,7 +529,7 @@ export function packSandboxManifest(
   // Place any unplaced overflow units neatly on the staging dock
   let dockCursorX = L + 920;
   for (const s of strandedSpecs) {
-    const cargoClass = classifySandboxCargo(s, parsed.coldChain);
+    const cargoClass = classifySandboxCargo(s, effColdChain);
     placements.push({
       id: s.id,
       sku: `${s.item_class.toUpperCase()}-${s.id}`,
@@ -471,7 +562,7 @@ export function packSandboxManifest(
 
   return {
     name: parsed.name,
-    equipmentLabel: parsed.equipmentLabel,
+    equipmentLabel: effEquipmentLabel,
     container: containerSpec,
     manifest,
     rawLayout,
@@ -480,4 +571,28 @@ export function packSandboxManifest(
     vehicleDynamics,
     solveMs,
   };
+}
+
+/**
+ * Deterministic one-click repack / Auto-Fix for any active manifest & ISO container preset.
+ */
+export function repackManifestForPreset(
+  manifest: RawManifest,
+  presetId: ContainerPresetId,
+): SandboxPackOutput {
+  const preset = CONTAINER_PRESETS[presetId];
+  const syntheticParsed: ParsedErpManifest = {
+    format: 'csv',
+    name: manifest.name.replace(/\s*\(Live Sandbox\)$/, ''),
+    equipmentLabel: preset.name,
+    coldChain: preset.reeferMaxLoadHeightMm !== null,
+    container: [preset.lengthMm, preset.widthMm, preset.heightMm],
+    maxPayloadKg: preset.maxPayloadKg,
+    reeferMaxLoadHeightMm: preset.reeferMaxLoadHeightMm,
+    boxes: manifest.boxes,
+    totalUnits: manifest.boxes.length,
+    totalMassKg: manifest.boxes.reduce((acc, b) => acc + b.kg, 0),
+    stopCount: new Set(manifest.boxes.map((b) => b.stop_seq ?? 1)).size,
+  };
+  return packSandboxManifest(syntheticParsed, manifest.boxes, presetId);
 }

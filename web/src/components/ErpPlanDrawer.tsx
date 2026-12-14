@@ -15,6 +15,7 @@ import {
 import {
   BlockingDirection,
   CabType,
+  ContainerSpec,
   FuelPct,
   GradeComparisonEntry,
   GradeProfileId,
@@ -29,6 +30,11 @@ import {
   SuspensionType,
   VehicleDynamicsReport,
 } from '../data/schema';
+import {
+  CONTAINER_PRESET_ORDER,
+  CONTAINER_PRESETS,
+  ContainerPresetId,
+} from '../engine/containerPresets';
 import {
   ERP_FORMAT_ORDER,
   ERP_SAMPLES,
@@ -76,6 +82,12 @@ interface ErpPlanDrawerProps {
   sandboxActive: boolean;
   onLoadSandbox: (output: SandboxPackOutput) => void;
   onExitSandbox: () => void;
+  activeContainer: ContainerSpec;
+  activeLoadingSequence?: LoadingStep[];
+  activeTotalLashingDaN?: number;
+  isHandEdited?: boolean;
+  activeContainerPresetId: ContainerPresetId;
+  onSelectContainerPreset: (presetId: ContainerPresetId) => void;
 }
 
 const GRADE_SHORT_LABELS: Record<GradeProfileId, string> = {
@@ -225,6 +237,12 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   sandboxActive,
   onLoadSandbox,
   onExitSandbox,
+  activeContainer,
+  activeLoadingSequence,
+  activeTotalLashingDaN,
+  isHandEdited = false,
+  activeContainerPresetId,
+  onSelectContainerPreset,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -238,6 +256,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   const [erpFormat, setErpFormat] = useState<ErpFormatId>('edi204');
   const [erpPayload, setErpPayload] = useState<string>(ERP_SAMPLES.edi204.payload);
   const [customRows, setCustomRows] = useState<SandboxRow[] | null>(null);
+  const [erpContainerPreset, setErpContainerPreset] = useState<ContainerPresetId | null>(null);
   const nextCustomSeqRef = useRef<number>(1);
 
   const laneKeys = useMemo(() => Object.keys(referenceRates.ranges), [referenceRates]);
@@ -251,7 +270,12 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
 
   const effectiveMinerId: MinerId = activeMiner === 'cheater' ? 'beam_lns' : activeMiner;
   const activeSubmission = scenario.miners[effectiveMinerId];
-  const steps: LoadingStep[] = activeSubmission.loadingSequence;
+  const steps: LoadingStep[] =
+    activeLoadingSequence && activeLoadingSequence.length > 0
+      ? activeLoadingSequence
+      : activeSubmission.loadingSequence;
+  const resolvedTotalLashingDaN =
+    activeTotalLashingDaN !== undefined ? activeTotalLashingDaN : activeSubmission.totalLashingDaN;
   const totalSteps = steps.length;
   const currentStepCount =
     loadingStepLimit === null ? totalSteps : Math.max(1, Math.min(totalSteps, loadingStepLimit));
@@ -344,7 +368,13 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
     setErpFormat(fmt);
     setErpPayload(ERP_SAMPLES[fmt].payload);
     setCustomRows(null);
+    setErpContainerPreset(null);
   };
+
+  const resolvedErpPresetId: ContainerPresetId =
+    erpContainerPreset ??
+    (erpResult.ok && erpResult.manifest.coldChain ? '40ft_reefer' : '40ft_hc');
+  const resolvedErpPreset = CONTAINER_PRESETS[resolvedErpPresetId];
 
   const baseSandboxRows: SandboxRow[] = useMemo(() => {
     if (!erpResult.ok) return [];
@@ -453,7 +483,11 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
 
   const handlePackAndVerifyIn3D = () => {
     if (!erpResult.ok || editedErpBoxes.length === 0) return;
-    const packed = packSandboxManifest(erpResult.manifest, editedErpBoxes);
+    const packed = packSandboxManifest(
+      erpResult.manifest,
+      editedErpBoxes,
+      erpContainerPreset ?? undefined,
+    );
     onLoadSandbox(packed);
   };
 
@@ -468,8 +502,9 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   const handleExportCsv = () => {
     if (steps.length === 0) return;
     const csv = loadingStepsToCsv(steps);
+    const tag = isHandEdited ? 'hand-edited' : sandboxActive ? 'sandbox' : effectiveMinerId;
     triggerFileDownload(
-      `packtensor-${scenario.id}-${effectiveMinerId}-loading-plan.csv`,
+      `packtensor-${scenario.id}-${tag}-loading-plan.csv`,
       csv,
       'text/csv;charset=utf-8',
     );
@@ -477,20 +512,31 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
 
   const handleExportJson = () => {
     if (steps.length === 0) return;
+    const tag = isHandEdited ? 'hand-edited' : sandboxActive ? 'sandbox' : effectiveMinerId;
     const payload = JSON.stringify(
       {
         scenario: scenario.id,
-        container_mm: scenario.manifest.container,
-        solver: activeSubmission.name,
+        hand_edited: isHandEdited,
+        container_preset: activeContainerPresetId,
+        container_mm: [
+          activeContainer.lengthMm,
+          activeContainer.widthMm,
+          activeContainer.heightMm,
+        ],
+        solver: isHandEdited
+          ? 'Hand-Edited 3D Layout'
+          : sandboxActive
+            ? 'Live Cargo Sandbox'
+            : activeSubmission.name,
         total_steps: steps.length,
-        total_lashing_daN: activeSubmission.totalLashingDaN,
+        total_lashing_daN: resolvedTotalLashingDaN,
         loading_sequence: steps,
       },
       null,
       2,
     );
     triggerFileDownload(
-      `packtensor-${scenario.id}-${effectiveMinerId}-loading-plan.json`,
+      `packtensor-${scenario.id}-${tag}-loading-plan.json`,
       payload,
       'application/json;charset=utf-8',
     );
@@ -600,7 +646,13 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
               <section className="proof-section">
                 <div className="proof-section__head">
                   <h3 className="proof-section__title">
-                    Topological forklift order ({activeSubmission.name})
+                    Topological forklift order (
+                    {isHandEdited
+                      ? 'Hand-Edited 3D'
+                      : sandboxActive
+                        ? 'Live Sandbox'
+                        : activeSubmission.name}
+                    )
                   </h3>
                   <span className="proof-status proof-status--emerald mono">
                     Step {currentStepCount}/{totalSteps}
@@ -717,7 +769,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                 <div className="proof-section__head">
                   <h3 className="proof-section__title">Loading sequence table</h3>
                   <span className="erp-sub-metric mono">
-                    Total lashing {activeSubmission.totalLashingDaN.toLocaleString()} daN
+                    Total lashing {resolvedTotalLashingDaN.toLocaleString()} daN
                   </span>
                 </div>
 
@@ -811,18 +863,51 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
 
                 {erpResult.ok ? (
                   <div className="erp-preview">
+                    <div className="container-size-bar">
+                      <span className="container-size-bar__label">Container size</span>
+                      <div
+                        className="container-size-seg"
+                        role="group"
+                        aria-label="ISO and US container size selector"
+                      >
+                        {CONTAINER_PRESET_ORDER.map((pid) => {
+                          const p = CONTAINER_PRESETS[pid];
+                          const isSelected = resolvedErpPresetId === pid;
+                          return (
+                            <button
+                              key={pid}
+                              type="button"
+                              className="container-size-btn"
+                              aria-pressed={isSelected}
+                              title={`${p.name}: ${p.lengthMm.toLocaleString()} × ${p.widthMm.toLocaleString()} × ${p.heightMm.toLocaleString()} mm, payload ${p.maxPayloadKg.toLocaleString()} kg, tare ${p.tareKg.toLocaleString()} kg`}
+                              onClick={() => {
+                                setErpContainerPreset(pid);
+                                onSelectContainerPreset(pid);
+                              }}
+                            >
+                              {p.shortLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
                     <div className="step-focus-row">
                       <span className="step-focus-key">Shipment &amp; equipment</span>
                       <span className="step-focus-val mono">
-                        {erpResult.manifest.name} ({erpResult.manifest.equipmentLabel})
+                        {erpResult.manifest.name} ({resolvedErpPreset.name})
                       </span>
                     </div>
                     <div className="step-focus-row">
                       <span className="step-focus-key">Container envelope</span>
                       <span className="step-focus-val mono">
-                        {erpResult.manifest.container.join('×')} mm
-                        {erpResult.manifest.reeferMaxLoadHeightMm
-                          ? ` (Red line ${erpResult.manifest.reeferMaxLoadHeightMm} mm)`
+                        {resolvedErpPreset.lengthMm.toLocaleString()}×
+                        {resolvedErpPreset.widthMm.toLocaleString()}×
+                        {resolvedErpPreset.heightMm.toLocaleString()} mm (
+                        {resolvedErpPreset.maxPayloadKg.toLocaleString()} kg max,{' '}
+                        {resolvedErpPreset.tareKg.toLocaleString()} kg tare)
+                        {resolvedErpPreset.reeferMaxLoadHeightMm
+                          ? ` [Red line ${resolvedErpPreset.reeferMaxLoadHeightMm} mm]`
                           : ''}
                       </span>
                     </div>

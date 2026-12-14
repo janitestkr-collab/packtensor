@@ -135,10 +135,10 @@ interface BridgeGroupGeometry {
   };
 }
 
-function buildBridgeGeometry(): BridgeGroupGeometry[] {
+function buildBridgeGeometry(spanMm: number = SPAN): BridgeGroupGeometry[] {
   // Axle positions in tenths of mm. WB and REAR locate tandem centers.
   const drive = WB * 10;
-  const trailer = (WB - FIFTH + SPAN) * 10;
+  const trailer = (WB - FIFTH + spanMm) * 10;
   const half = 6477; // 4.25 ft / 2
   const positions = [0, drive - half, drive + half, trailer - half, trailer + half];
   const out: BridgeGroupGeometry[] = [];
@@ -175,13 +175,17 @@ const BRIDGE_GEOMETRY = buildBridgeGeometry();
 
 export const BRIDGE_GROUP_ORDER: string[] = BRIDGE_GEOMETRY.map((g) => g.key);
 
-export function bridgeGroups(axles: AxleWeightsReport): BridgeReport {
+export function bridgeGroups(axles: AxleWeightsReport, spanOverrideMm?: number): BridgeReport {
+  const geom =
+    spanOverrideMm !== undefined && spanOverrideMm !== SPAN
+      ? buildBridgeGeometry(spanOverrideMm)
+      : BRIDGE_GEOMETRY;
   const d = axles.drive_tandem_kg / 2;
   const t = axles.trailer_tandem_kg / 2;
   const loads = [axles.steer_kg, d, d, t, t];
   const groups: Record<string, BridgeGroupReport> = {};
   let passed = true;
-  for (const g of BRIDGE_GEOMETRY) {
+  for (const g of geom) {
     let kg = 0;
     for (let k = g.i; k < g.end; k++) {
       kg += loads[k];
@@ -368,16 +372,20 @@ export function axleWeights(
   reefer = false,
   fuelPct: FuelPct = 100,
   cabType: CabType = 'day_cab',
+  tareOverrideKg?: number,
+  rearMmOverride?: number,
 ): AxleWeightsReport {
   const fuel = fuelPct === 100 ? 643 : 64;
   const [front, rear, seat, berth] = CABS[cabType];
-  const tare = reefer ? 4500 : 3900;
+  const tare = tareOverrideKg ?? (reefer ? 4500 : 3900);
   const aux = reefer ? 161 : 0;
+  const chassisArmMm = rearMmOverride !== undefined ? lengthMm * 0.5 : 6000;
+  const effSpan = rearMmOverride !== undefined ? Math.max(2000, rearMmOverride - KINGPIN) : SPAN;
   const trailer = 3040 + tare + aux + payloadKg;
   const tractor = front + rear + seat + berth + fuel;
   const moment =
-    3040 * 6000 + tare * lengthMm * (reefer ? 0.44 : 0.5) + aux * 500 + payloadKg * xMm;
-  const tandem = (moment - KINGPIN * trailer) / SPAN;
+    3040 * chassisArmMm + tare * lengthMm * (reefer ? 0.44 : 0.5) + aux * 500 + payloadKg * xMm;
+  const tandem = (moment - KINGPIN * trailer) / effSpan;
   const pin = trailer - tandem;
   const driveAdd = (fuel * 2100 + seat * 600 + berth * 1550) / WB;
   const steer = front + fuel + seat + berth - driveAdd + (pin * FIFTH) / WB;
@@ -631,6 +639,10 @@ export function evaluateDriveCycle(
   const cold =
     manifest.reefer_max_load_height_mm !== undefined ||
     manifest.scenario_id === 'insulated_pharma';
+  const tareOverrideKg = manifest.container_tare_kg;
+  const rearMmOverride = manifest.trailer_rear_mm;
+  const effTare = tareOverrideKg ?? (cold ? 4500 : 3900);
+  const effSpan = rearMmOverride !== undefined ? Math.max(2000, rearMmOverride - KINGPIN) : SPAN;
 
   const { inertia, floor, lashing, worstRatio, criticalBox } = evaluateCargo(
     manifest,
@@ -639,7 +651,7 @@ export function evaluateDriveCycle(
   );
 
   const lateral = (mass * (y - width / 2)) / 1000;
-  const sprungMoment = (mass * z + (cold ? 4500 : 3900) * (boxHeight / 2)) / 1000;
+  const sprungMoment = (mass * z + effTare * (boxHeight / 2)) / 1000;
 
   const buildProfile = (name: SuspensionType): SuspensionProfileReport => {
     const spectrum = SUSPENSION_SPECTRA[name];
@@ -664,7 +676,7 @@ export function evaluateDriveCycle(
   const selected = profiles[suspension];
 
   const evalPhase = (pct: FuelPct): FuelStateReport => {
-    const ax = axleWeights(mass, x, length, cold, pct, cab);
+    const ax = axleWeights(mass, x, length, cold, pct, cab, tareOverrideKg, rearMmOverride);
     const total = ax.gvw_kg;
     const height = DECK + sprungMoment / total;
     const offset = (lateral - 0.6 * ax.seat_kg) / total;
@@ -687,7 +699,7 @@ export function evaluateDriveCycle(
       wheel_lift_risk: effective <= 0.5,
     };
 
-    const bridge = bridgeGroups(ax);
+    const bridge = bridgeGroups(ax, rearMmOverride !== undefined ? effSpan : undefined);
 
     return {
       axles: ax,
@@ -707,7 +719,7 @@ export function evaluateDriveCycle(
   const crosswind = departure.crosswind;
 
   const demand = verifiedResult.road_securement?.grade?.braking_g ?? 0.8;
-  const transfer = (demand * (ax.trailer_kg * DECK + sprungMoment) * 1000) / SPAN;
+  const transfer = (demand * (ax.trailer_kg * DECK + sprungMoment) * 1000) / effSpan;
   const steerGain = (demand * ax.tractor_kg * DECK * 1000) / WB + (transfer * FIFTH) / WB;
 
   const braking = {

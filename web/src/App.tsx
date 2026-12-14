@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   CheckCircle2,
@@ -6,12 +6,18 @@ import {
   ChevronUp,
   Columns2,
   Layers,
+  Magnet,
+  Move,
   MoveHorizontal,
   Pause,
   Play,
+  Redo2,
   RotateCcw,
+  RotateCw,
   Scale,
   Truck,
+  Undo2,
+  Wand2,
   Wind,
   X,
   XCircle,
@@ -28,8 +34,11 @@ import {
   FuelPct,
   GradeComparisonEntry,
   GradeProfileId,
+  LoadingStep,
   MinerId,
   PlacedBox,
+  RawPlacement,
+  RawVerificationResult,
   ScenarioId,
   SuspensionType,
   VehicleDynamicsReport,
@@ -60,7 +69,24 @@ import {
 import { CompanionCard, CompanionMode } from './components/CompanionCard';
 import { EpochProofDrawer } from './components/EpochProofDrawer';
 import { ErpPlanDrawer } from './components/ErpPlanDrawer';
-import type { SandboxPackOutput } from './engine/sandboxPacker';
+import {
+  repackManifestForPreset,
+  type SandboxPackOutput,
+} from './engine/sandboxPacker';
+import {
+  applyContainerPresetToManifest,
+  buildContainerSpecFromPreset,
+  buildLoadingSequenceFromLayout,
+  CONTAINER_PRESET_ORDER,
+  CONTAINER_PRESETS,
+  ContainerPresetId,
+  detectContainerPresetId,
+} from './engine/containerPresets';
+import {
+  buildPlacedBoxesFromRaw,
+  rotateCrate90,
+  snapAndSeatCrate,
+} from './engine/cadEdit';
 
 const DISPLAY_MINER_ORDER: MinerId[] = [
   'beam_lns',
@@ -128,6 +154,19 @@ export const App: React.FC = () => {
   const [driveLayers, setDriveLayers] = useState<DriveLayerFlags>(DEFAULT_DRIVE_LAYERS);
   const [compareMode, setCompareMode] = useState<boolean>(false);
   const [sandboxData, setSandboxData] = useState<SandboxPackOutput | null>(null);
+
+  // Stage 5.13: Direct 3D Mouse Crate Edit Mode, CAD Snap, Undo/Redo, & ISO 5-Container Selector
+  const [editMode, setEditMode] = useState<boolean>(false);
+  const [snapEnabled, setSnapEnabled] = useState<boolean>(true);
+  const [containerPresetOverride, setContainerPresetOverride] =
+    useState<ContainerPresetId | null>(null);
+  const [editedLayout, setEditedLayout] = useState<RawPlacement[] | null>(null);
+  const [undoStack, setUndoStack] = useState<RawPlacement[][]>([]);
+  const [redoStack, setRedoStack] = useState<RawPlacement[][]>([]);
+  const [editStatusMsg, setEditStatusMsg] = useState<string>('');
+  const dragSnapshotRef = useRef<RawPlacement[] | null>(null);
+  const editedLayoutRef = useRef<RawPlacement[] | null>(null);
+  editedLayoutRef.current = editedLayout;
 
   // Live Bittensor test.finney JSON-RPC head pulse (honest: never fabricated)
   const [finney, setFinney] = useState<FinneyLiveState>({
@@ -200,8 +239,54 @@ export const App: React.FC = () => {
   }, [scenario, resolvedAttack]);
 
   const activeAttackData = scenario.attacks[resolvedAttack] ?? scenario.attacks.crush_fragile!;
-  const activeContainer = sandboxData ? sandboxData.container : scenario.container;
-  const activeVerification = sandboxData ? sandboxData.verification : verifications[activeMiner];
+  const nativeContainerPresetId: ContainerPresetId = useMemo(
+    () => detectContainerPresetId(sandboxData ? sandboxData.container : scenario.container),
+    [sandboxData, scenario.container],
+  );
+  const activeContainerPresetId: ContainerPresetId =
+    containerPresetOverride ?? nativeContainerPresetId;
+
+  // Stable memoized container spec (never changes object identity while dragging crates!)
+  const activeContainer = useMemo(() => {
+    if (containerPresetOverride !== null) {
+      return buildContainerSpecFromPreset(containerPresetOverride);
+    }
+    return sandboxData ? sandboxData.container : scenario.container;
+  }, [containerPresetOverride, sandboxData, scenario.container]);
+
+  const activeManifest = useMemo(() => {
+    const base = sandboxData ? sandboxData.manifest : scenario.manifest;
+    if (containerPresetOverride !== null) {
+      return applyContainerPresetToManifest(base, containerPresetOverride);
+    }
+    return base;
+  }, [containerPresetOverride, sandboxData, scenario.manifest]);
+
+  const isHandEdited = editedLayout !== null || containerPresetOverride !== null;
+
+  const baseEditableRawLayout: RawPlacement[] = useMemo(() => {
+    if (sandboxData) return sandboxData.rawLayout;
+    const mid: MinerId = activeMiner === 'cheater' ? 'beam_lns' : activeMiner;
+    return scenario.miners[mid].rawLayout;
+  }, [sandboxData, activeMiner, scenario]);
+
+  const effectiveRawLayout: RawPlacement[] = useMemo(() => {
+    if (editedLayout !== null) return editedLayout;
+    if (sandboxData) return sandboxData.rawLayout;
+    if (activeMiner === 'cheater') return activeAttackData.rawLayout;
+    return scenario.miners[activeMiner].rawLayout;
+  }, [editedLayout, sandboxData, activeMiner, activeAttackData, scenario]);
+
+  const liveEditedVerification = useMemo(() => {
+    if (!isHandEdited) return null;
+    return verifyPacking(activeContainer, activeManifest, effectiveRawLayout);
+  }, [isHandEdited, activeContainer, activeManifest, effectiveRawLayout]);
+
+  const activeVerification = liveEditedVerification
+    ? liveEditedVerification
+    : sandboxData
+      ? sandboxData.verification
+      : verifications[activeMiner];
   const baselineVerification = verifications.baseline_ffd;
 
   // Shared SSOT Vehicle Dynamics & Corridor Grade physics (drives both 3D scene & Vehicle sheet)
@@ -209,12 +294,26 @@ export const App: React.FC = () => {
   const activeVehicleSubmission = scenario.miners[effectiveVehicleMinerId];
 
   const vehicleReport: VehicleDynamicsReport | null = useMemo(() => {
-    if (sandboxData) {
-      const rawRes = verifyRawLayout(sandboxData.manifest, sandboxData.rawLayout);
+    if (isHandEdited || sandboxData) {
+      const rawRes = verifyRawLayout(activeManifest, effectiveRawLayout);
+      const mergedRaw: RawVerificationResult = {
+        ...rawRes,
+        cog_mm: rawRes.cog_mm ?? [
+          activeVerification.cogMm.x,
+          activeVerification.cogMm.z,
+          activeVerification.cogMm.y,
+        ],
+        payload_kg: rawRes.payload_kg ?? activeVerification.totalMassKg,
+        load_kg:
+          rawRes.load_kg && typeof rawRes.load_kg === 'object'
+            ? rawRes.load_kg
+            : activeVerification.loadAboveKg,
+        road_securement: rawRes.road_securement ?? activeVerification.roadSecurement,
+      };
       return evaluateDriveCycle(
-        sandboxData.manifest,
-        sandboxData.rawLayout,
-        rawRes,
+        activeManifest,
+        effectiveRawLayout,
+        mergedRaw,
         suspensionType,
         cabType,
       );
@@ -238,7 +337,17 @@ export const App: React.FC = () => {
       suspensionType,
       cabType,
     );
-  }, [sandboxData, activeVehicleSubmission, scenario, cabType, suspensionType]);
+  }, [
+    isHandEdited,
+    sandboxData,
+    activeManifest,
+    effectiveRawLayout,
+    activeVerification,
+    activeVehicleSubmission,
+    scenario,
+    cabType,
+    suspensionType,
+  ]);
 
   const activeFuelState = vehicleReport
     ? fuelPct === 100
@@ -247,14 +356,36 @@ export const App: React.FC = () => {
     : null;
 
   const gradeProfilesMap: Record<GradeProfileId, GradeComparisonEntry> = useMemo(() => {
-    if (sandboxData) {
-      return evaluateGradeProfiles(sandboxData.manifest, sandboxData.rawLayout);
+    if (isHandEdited || sandboxData) {
+      return evaluateGradeProfiles(activeManifest, effectiveRawLayout);
     }
     if (effectiveVehicleMinerId === 'beam_lns' && scenario.gradeProfiles) {
       return scenario.gradeProfiles;
     }
     return evaluateGradeProfiles(scenario.manifest, activeVehicleSubmission.rawLayout);
-  }, [sandboxData, effectiveVehicleMinerId, scenario, activeVehicleSubmission.rawLayout]);
+  }, [
+    isHandEdited,
+    sandboxData,
+    activeManifest,
+    effectiveRawLayout,
+    effectiveVehicleMinerId,
+    scenario,
+    activeVehicleSubmission.rawLayout,
+  ]);
+
+  const activeLoadingSequence: LoadingStep[] = useMemo(() => {
+    if (isHandEdited || sandboxData) {
+      return buildLoadingSequenceFromLayout(activeManifest, effectiveRawLayout, activeVerification);
+    }
+    return activeVehicleSubmission.loadingSequence;
+  }, [
+    isHandEdited,
+    sandboxData,
+    activeManifest,
+    effectiveRawLayout,
+    activeVerification,
+    activeVehicleSubmission.loadingSequence,
+  ]);
 
   const activeGrade = gradeProfilesMap[gradeProfile];
   const activeSuspensionReport =
@@ -393,7 +524,12 @@ export const App: React.FC = () => {
     setCompareMode((prev) => {
       const next = !prev;
       if (next) {
+        setEditMode(false);
         setSandboxData(null);
+        setEditedLayout(null);
+        setContainerPresetOverride(null);
+        setUndoStack([]);
+        setRedoStack([]);
         setActiveMiner('beam_lns');
         setSelectedBox(null);
         setHoveredBox(null);
@@ -416,6 +552,10 @@ export const App: React.FC = () => {
     setCompareMode(false);
     setGradeProfile('flat_interstate');
     setSandboxData(output);
+    setEditedLayout(null);
+    setContainerPresetOverride(null);
+    setUndoStack([]);
+    setRedoStack([]);
     setSelectedBox(null);
     setHoveredBox(null);
     setLoadingStepLimit(null);
@@ -427,10 +567,220 @@ export const App: React.FC = () => {
 
   const handleExitSandbox = () => {
     setSandboxData(null);
+    setEditedLayout(null);
+    setContainerPresetOverride(null);
+    setUndoStack([]);
+    setRedoStack([]);
+    setEditStatusMsg('');
     setSelectedBox(null);
     setHoveredBox(null);
     setLoadingStepLimit(null);
   };
+
+  const handleToggleEditMode = () => {
+    if (isRacing) return;
+    setEditMode((prev) => {
+      const next = !prev;
+      if (next) {
+        setCompareMode(false);
+        setExplodeOpen(false);
+        setExplodeAmount(0);
+        setLoadingStepLimit(null);
+        if (activeMiner === 'cheater' && !sandboxData) {
+          setActiveMiner('beam_lns');
+        }
+        setCompanionOverride(null);
+      }
+      return next;
+    });
+  };
+
+  const clonePlacements = (list: RawPlacement[]): RawPlacement[] =>
+    list.map((p) => ({
+      id: p.id,
+      pos: [p.pos[0], p.pos[1], p.pos[2]],
+      size: [p.size[0], p.size[1], p.size[2]],
+    }));
+
+  const handleCrateDragStart = useCallback(
+    (_boxId: string) => {
+      const current = editedLayoutRef.current ?? baseEditableRawLayout;
+      dragSnapshotRef.current = clonePlacements(current);
+    },
+    [baseEditableRawLayout],
+  );
+
+  const handleCrateDragMove = useCallback(
+    (boxId: string, rawXMm: number, rawYMm: number) => {
+      setEditedLayout((prev) => {
+        const list = prev ?? clonePlacements(baseEditableRawLayout);
+        const target = list.find((p) => p.id === boxId);
+        if (!target) return list;
+        const snapped = snapAndSeatCrate(
+          boxId,
+          rawXMm,
+          rawYMm,
+          target.size,
+          list,
+          activeManifest.container,
+          snapEnabled,
+        );
+        if (
+          target.pos[0] === snapped.pos[0] &&
+          target.pos[1] === snapped.pos[1] &&
+          target.pos[2] === snapped.pos[2]
+        ) {
+          return list;
+        }
+        return list.map((p) => (p.id === boxId ? { ...p, pos: snapped.pos } : p));
+      });
+    },
+    [baseEditableRawLayout, activeManifest.container, snapEnabled],
+  );
+
+  const handleCrateDragEnd = useCallback((boxId: string) => {
+    const snapBefore = dragSnapshotRef.current;
+    dragSnapshotRef.current = null;
+    const after = editedLayoutRef.current;
+    if (!snapBefore || !after) return;
+    const beforeItem = snapBefore.find((p) => p.id === boxId);
+    const afterItem = after.find((p) => p.id === boxId);
+    if (
+      beforeItem &&
+      afterItem &&
+      (beforeItem.pos[0] !== afterItem.pos[0] ||
+        beforeItem.pos[1] !== afterItem.pos[1] ||
+        beforeItem.pos[2] !== afterItem.pos[2])
+    ) {
+      setUndoStack((prev) => [...prev.slice(-49), snapBefore]);
+      setRedoStack([]);
+      setEditStatusMsg(`Moved ${boxId} to ${afterItem.pos.join(', ')} mm`);
+    }
+  }, []);
+
+  const handleRotateSelectedCrate = useCallback(() => {
+    const targetId = selectedBox?.id;
+    if (!targetId) return;
+    const current = editedLayoutRef.current ?? baseEditableRawLayout;
+    const item = current.find((p) => p.id === targetId);
+    if (!item) return;
+    const before = clonePlacements(current);
+    const next = rotateCrate90(targetId, current, activeManifest, snapEnabled);
+    setUndoStack((prev) => [...prev.slice(-49), before]);
+    setRedoStack([]);
+    setEditedLayout(next);
+    setEditStatusMsg(`Rotated ${targetId} 90°`);
+  }, [selectedBox?.id, baseEditableRawLayout, activeManifest, snapEnabled]);
+
+  const handleUndo = useCallback(() => {
+    setUndoStack((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1];
+      const current = clonePlacements(editedLayoutRef.current ?? baseEditableRawLayout);
+      setRedoStack((r) => [...r.slice(-49), current]);
+      setEditedLayout(last);
+      setEditStatusMsg('Undid last edit');
+      return prev.slice(0, -1);
+    });
+  }, [baseEditableRawLayout]);
+
+  const handleRedo = useCallback(() => {
+    setRedoStack((prev) => {
+      if (prev.length === 0) return prev;
+      const next = prev[prev.length - 1];
+      const current = clonePlacements(editedLayoutRef.current ?? baseEditableRawLayout);
+      setUndoStack((u) => [...u.slice(-49), current]);
+      setEditedLayout(next);
+      setEditStatusMsg('Redid edit');
+      return prev.slice(0, -1);
+    });
+  }, [baseEditableRawLayout]);
+
+  const handleResetEdits = useCallback(() => {
+    if (!isHandEdited) return;
+    const current = clonePlacements(editedLayoutRef.current ?? baseEditableRawLayout);
+    setUndoStack((prev) => [...prev.slice(-49), current]);
+    setRedoStack([]);
+    setEditedLayout(null);
+    setContainerPresetOverride(null);
+    setEditStatusMsg('Reset to verified layout');
+  }, [isHandEdited, baseEditableRawLayout]);
+
+  const handleAutoFix = useCallback(() => {
+    const current = clonePlacements(editedLayoutRef.current ?? baseEditableRawLayout);
+    setUndoStack((prev) => [...prev.slice(-49), current]);
+    setRedoStack([]);
+    const packed = repackManifestForPreset(activeManifest, activeContainerPresetId);
+    setEditedLayout(packed.rawLayout);
+    setEditStatusMsg(
+      packed.verification.passed
+        ? `Auto-Fixed (${packed.verification.packedCount}/${activeManifest.boxes.length} in ${packed.solveMs.toFixed(1)} ms)`
+        : `Repacked (${packed.verification.passedInvariantCount}/10 invariants)`,
+    );
+  }, [baseEditableRawLayout, activeManifest, activeContainerPresetId]);
+
+  const handleSelectContainerPreset = useCallback(
+    (presetId: ContainerPresetId) => {
+      if (presetId === activeContainerPresetId && editedLayoutRef.current !== null) {
+        return;
+      }
+      setCompareMode(false);
+      setExplodeOpen(false);
+      setExplodeAmount(0);
+      setLoadingStepLimit(null);
+      setSelectedBox(null);
+      setHoveredBox(null);
+      setUndoStack([]);
+      setRedoStack([]);
+
+      if (presetId === nativeContainerPresetId && !sandboxData) {
+        setContainerPresetOverride(null);
+        setEditedLayout(null);
+        setEditStatusMsg(`Restored ${CONTAINER_PRESETS[presetId].shortLabel}`);
+        return;
+      }
+
+      const base = sandboxData ? sandboxData.manifest : scenario.manifest;
+      const nextManifest = applyContainerPresetToManifest(base, presetId);
+      const packed = repackManifestForPreset(nextManifest, presetId);
+      setContainerPresetOverride(presetId);
+      setEditedLayout(packed.rawLayout);
+      setEditStatusMsg(
+        `${CONTAINER_PRESETS[presetId].shortLabel} (${packed.verification.packedCount}/${nextManifest.boxes.length} packed)`,
+      );
+    },
+    [activeContainerPresetId, nativeContainerPresetId, sandboxData, scenario.manifest],
+  );
+
+  // Keyboard shortcuts while Edit Crates is ON: R (Rotate 90 deg), Ctrl+Z (Undo), Ctrl+Y / Ctrl+Shift+Z (Redo)
+  useEffect(() => {
+    if (!editMode || proofOpen || erpPlanOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((e.ctrlKey || e.metaKey) && (key === 'y' || (key === 'z' && e.shiftKey))) {
+        e.preventDefault();
+        handleRedo();
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && key === 'r') {
+        e.preventDefault();
+        handleRotateSelectedCrate();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editMode, proofOpen, erpPlanOpen, handleUndo, handleRedo, handleRotateSelectedCrate]);
 
   // Synchronized Dual-Lane Compare Data (Baseline FFD vs PackTensor Beam+LNS Winner)
   const compareLaneData: CompareLaneData = useMemo(() => {
@@ -552,6 +902,26 @@ export const App: React.FC = () => {
 
   // Step-by-step Forklift Loading Sequence build-up in 3D when stepper is active
   const { visiblePlacements, activeStepBoxId } = useMemo(() => {
+    if (isHandEdited) {
+      const allBoxes = buildPlacedBoxesFromRaw(
+        effectiveRawLayout,
+        activeManifest,
+        activeContainer,
+        sandboxData ? sandboxData.placements : scenario.miners.beam_lns.placements,
+      );
+      if (loadingStepLimit === null || activeLoadingSequence.length === 0) {
+        return { visiblePlacements: allBoxes, activeStepBoxId: null };
+      }
+      const clamped = Math.max(1, Math.min(activeLoadingSequence.length, loadingStepLimit));
+      const allowedIds = new Set(
+        activeLoadingSequence.slice(0, clamped).map((step) => step.box_id),
+      );
+      const newestId = activeLoadingSequence[clamped - 1]?.box_id ?? null;
+      return {
+        visiblePlacements: allBoxes.filter((b) => !b.stranded && allowedIds.has(b.id)),
+        activeStepBoxId: newestId,
+      };
+    }
     if (sandboxData) {
       return { visiblePlacements: sandboxData.placements, activeStepBoxId: null };
     }
@@ -571,7 +941,24 @@ export const App: React.FC = () => {
       visiblePlacements: sub.placements.filter((b) => !b.stranded && allowedIds.has(b.id)),
       activeStepBoxId: newestId,
     };
-  }, [sandboxData, activeMiner, activeAttackData, scenario, loadingStepLimit]);
+  }, [
+    isHandEdited,
+    effectiveRawLayout,
+    activeManifest,
+    activeContainer,
+    activeLoadingSequence,
+    sandboxData,
+    activeMiner,
+    activeAttackData,
+    scenario,
+    loadingStepLimit,
+  ]);
+
+  // Keep selectedBox coordinates synchronized live during 3D drag, rotate, undo/redo, & Auto-Fix
+  const liveSelectedBox = useMemo(() => {
+    if (!selectedBox) return null;
+    return visiblePlacements.find((b) => b.id === selectedBox.id) ?? selectedBox;
+  }, [selectedBox, visiblePlacements]);
 
   // In Cheater mode, surface the offending crate telemetry automatically unless user clicked another crate
   const autoOffendingBox = useMemo(() => {
@@ -582,12 +969,12 @@ export const App: React.FC = () => {
     return visiblePlacements.find((b) => b.id === targetId) ?? null;
   }, [activeMiner, activeVerification.offendingBoxIds, visiblePlacements]);
 
-  const inspectedBox = selectedBox ?? hoveredBox ?? autoOffendingBox;
-  const isManualBoxPin = Boolean(selectedBox);
+  const inspectedBox = liveSelectedBox ?? hoveredBox ?? autoOffendingBox;
+  const isManualBoxPin = Boolean(liveSelectedBox);
 
-  // Bottom-left companion card automatically shows CoG reticle in Cheater/X-Ray mode and Baseline PiP otherwise
+  // Bottom-left companion card automatically shows CoG reticle in Cheater/X-Ray/Edit mode and Baseline PiP otherwise
   const effectiveCompanionMode: CompanionMode =
-    companionOverride ?? (activeMiner === 'cheater' || xrayMode ? 'cog' : 'baseline');
+    companionOverride ?? (activeMiner === 'cheater' || xrayMode || editMode ? 'cog' : 'baseline');
 
   const clearRaceTimers = () => {
     for (const t of raceTimersRef.current) {
@@ -602,6 +989,11 @@ export const App: React.FC = () => {
     clearRaceTimers();
     setIsRacing(false);
     setSandboxData(null);
+    setEditedLayout(null);
+    setContainerPresetOverride(null);
+    setUndoStack([]);
+    setRedoStack([]);
+    setEditStatusMsg('');
     setScenarioId(nextId);
     setActiveMiner('beam_lns');
     if (!DEFAULT_DATASET.scenarios[nextId].attacks[activeAttack]) {
@@ -619,7 +1011,13 @@ export const App: React.FC = () => {
   const handleSelectMiner = (mid: MinerId) => {
     if (isRacing) return;
     setSandboxData(null);
+    setEditedLayout(null);
+    setContainerPresetOverride(null);
+    setUndoStack([]);
+    setRedoStack([]);
+    setEditStatusMsg('');
     if (mid !== 'beam_lns') setCompareMode(false);
+    if (mid === 'cheater') setEditMode(false);
     setActiveMiner(mid);
     setSelectedBox(null);
     setHoveredBox(null);
@@ -631,6 +1029,11 @@ export const App: React.FC = () => {
     clearRaceTimers();
     setIsRacing(false);
     setSandboxData(null);
+    setEditedLayout(null);
+    setContainerPresetOverride(null);
+    setUndoStack([]);
+    setRedoStack([]);
+    setEditMode(false);
     setCompareMode(false);
     setActiveAttack(aid);
     setActiveMiner('cheater');
@@ -643,6 +1046,11 @@ export const App: React.FC = () => {
   const handleReplaySolutions = () => {
     clearRaceTimers();
     setSandboxData(null);
+    setEditedLayout(null);
+    setContainerPresetOverride(null);
+    setUndoStack([]);
+    setRedoStack([]);
+    setEditMode(false);
     setCompareMode(false);
     setIsRacing(true);
     setSelectedBox(null);
@@ -799,17 +1207,22 @@ export const App: React.FC = () => {
           container={activeContainer}
           placements={visiblePlacements}
           verification={activeVerification}
-          activeMiner={sandboxData ? 'beam_lns' : activeMiner}
+          activeMiner={sandboxData || isHandEdited ? 'beam_lns' : activeMiner}
           activeAttack={resolvedAttack}
           xrayMode={xrayMode}
           explodeAmount={explodeAmount}
           cameraPreset={cameraPreset}
           cameraResetNonce={cameraResetNonce}
           proofOpen={proofOpen || erpPlanOpen}
-          selectedBoxId={selectedBox?.id ?? null}
+          selectedBoxId={liveSelectedBox?.id ?? null}
           activeStepBoxId={activeStepBoxId}
           driveSim={driveSimConfig}
           compareLane={compareLaneData}
+          editMode={editMode}
+          snapEnabled={snapEnabled}
+          onCrateDragStart={handleCrateDragStart}
+          onCrateDragMove={handleCrateDragMove}
+          onCrateDragEnd={handleCrateDragEnd}
           onSelectBox={setSelectedBox}
           onHoverBox={setHoveredBox}
         />
@@ -817,9 +1230,15 @@ export const App: React.FC = () => {
 
       {/* Island 2: Top-Right Compact Floating Inspector Card */}
       <section className="inspector-card" aria-label="Solver summary and physics verification">
-        {sandboxData && (
+        {(sandboxData || isHandEdited) && (
           <div className="sandbox-banner" role="status">
-            <span className="sandbox-banner__label">Live Sandbox · {sandboxData.name}</span>
+            <span className="sandbox-banner__label">
+              {sandboxData
+                ? `Live Sandbox — ${sandboxData.name}`
+                : containerPresetOverride
+                  ? `${CONTAINER_PRESETS[containerPresetOverride].name} (Custom CAD)`
+                  : 'Hand-Edited 3D Layout'}
+            </span>
             <button
               type="button"
               className="sandbox-return-btn"
@@ -834,25 +1253,31 @@ export const App: React.FC = () => {
         <div className="inspector-card__header">
           <div className="inspector-card__headline-row">
             <h2 className="inspector-card__headline">
-              {sandboxData
+              {sandboxData && !isHandEdited
                 ? isSlashed
                   ? 'Sandbox Rejected'
                   : 'Sandbox Verified'
-                : isSlashed
-                  ? 'Disqualified'
-                  : isOneTruck
-                    ? '2 Trucks → 1 Truck'
-                    : '2 Trucks Required'}
+                : isHandEdited
+                  ? isSlashed
+                    ? 'Layout Violation'
+                    : isOneTruck
+                      ? 'Hand-Edited Pass'
+                      : '2 Trucks Required'
+                  : isSlashed
+                    ? 'Disqualified'
+                    : isOneTruck
+                      ? '2 Trucks → 1 Truck'
+                      : '2 Trucks Required'}
             </h2>
             {isSlashed && <span className="verdict-pill verdict-pill--fail">Fail</span>}
-            {!isSlashed && (isOneTruck || Boolean(sandboxData)) && (
+            {!isSlashed && (isOneTruck || Boolean(sandboxData) || isHandEdited) && (
               <span className="verdict-pill verdict-pill--pass">
-                {sandboxData ? '10/10 Pass' : 'Verified'}
+                {sandboxData || isHandEdited ? '10/10 Pass' : 'Verified'}
               </span>
             )}
           </div>
           <div className="inspector-card__sub">
-            {sandboxData ? (
+            {sandboxData || isHandEdited ? (
               isSlashed ? (
                 <span className="mono inspector-card__sub-danger">
                   {activeVerification.hazmatViolation
@@ -863,11 +1288,13 @@ export const App: React.FC = () => {
                 <>
                   <span>{activeContainer.name}</span>
                   <span className="mono">
-                    {(activeVerification.fillRatio * 100).toFixed(1)}% fill
+                    {activeContainer.lengthMm.toLocaleString()} ×{' '}
+                    {activeContainer.widthMm.toLocaleString()} ×{' '}
+                    {activeContainer.heightMm.toLocaleString()} mm
                   </span>
                   <span className="mono">
-                    {activeVerification.packedCount}/{sandboxData.manifest.boxes.length} ·{' '}
-                    {sandboxData.solveMs.toFixed(1)} ms
+                    {(activeVerification.fillRatio * 100).toFixed(1)}% ·{' '}
+                    {activeVerification.packedCount}/{activeManifest.boxes.length}
                   </span>
                 </>
               )
@@ -1233,6 +1660,128 @@ export const App: React.FC = () => {
           </div>
         )}
 
+        {editMode && (
+          <div
+            className="edit-popover"
+            role="toolbar"
+            aria-label="Direct 3D crate editing and ISO container selector"
+          >
+            <div className="edit-popover__row">
+              <div className="edit-group" role="group" aria-label="Snap and transform controls">
+                <button
+                  type="button"
+                  className="edit-tool-btn"
+                  aria-pressed={snapEnabled}
+                  title="Magnetic 40 mm face snap and vertical auto-seat"
+                  onClick={() => setSnapEnabled((s) => !s)}
+                >
+                  <Magnet size={12} aria-hidden="true" />
+                  <span>Snap</span>
+                </button>
+                <button
+                  type="button"
+                  className="edit-tool-btn"
+                  aria-disabled={!liveSelectedBox || Boolean(liveSelectedBox.stranded)}
+                  title="Rotate selected crate 90 degrees (R)"
+                  onClick={() => {
+                    if (liveSelectedBox && !liveSelectedBox.stranded) {
+                      handleRotateSelectedCrate();
+                    }
+                  }}
+                >
+                  <RotateCw size={12} aria-hidden="true" />
+                  <span>Rotate 90°</span>
+                </button>
+              </div>
+
+              <span className="cad-divider" role="separator" aria-orientation="vertical" />
+
+              <div className="edit-group" role="group" aria-label="History and repack controls">
+                <button
+                  type="button"
+                  className="edit-tool-btn"
+                  aria-disabled={undoStack.length === 0}
+                  title="Undo (Ctrl+Z)"
+                  onClick={() => {
+                    if (undoStack.length > 0) handleUndo();
+                  }}
+                >
+                  <Undo2 size={12} aria-hidden="true" />
+                  <span>Undo</span>
+                </button>
+                <button
+                  type="button"
+                  className="edit-tool-btn"
+                  aria-disabled={redoStack.length === 0}
+                  title="Redo (Ctrl+Y)"
+                  onClick={() => {
+                    if (redoStack.length > 0) handleRedo();
+                  }}
+                >
+                  <Redo2 size={12} aria-hidden="true" />
+                  <span>Redo</span>
+                </button>
+                <button
+                  type="button"
+                  className="edit-tool-btn"
+                  aria-disabled={!isHandEdited}
+                  title="Revert hand edits to verified layout"
+                  onClick={() => {
+                    if (isHandEdited) handleResetEdits();
+                  }}
+                >
+                  <RotateCcw size={12} aria-hidden="true" />
+                  <span>Reset</span>
+                </button>
+                <button
+                  type="button"
+                  className="edit-tool-btn edit-tool-btn--accent"
+                  title="One-click deterministic Auto-Fix repack"
+                  onClick={handleAutoFix}
+                >
+                  <Wand2 size={12} aria-hidden="true" />
+                  <span>Auto-Fix</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="edit-popover__row edit-popover__row--containers">
+              <div
+                className="container-size-seg"
+                role="group"
+                aria-label="ISO and US container size"
+              >
+                {CONTAINER_PRESET_ORDER.map((pid) => {
+                  const p = CONTAINER_PRESETS[pid];
+                  return (
+                    <button
+                      key={pid}
+                      type="button"
+                      className="container-size-btn"
+                      aria-pressed={activeContainerPresetId === pid}
+                      title={`${p.name}: ${p.lengthMm.toLocaleString()} × ${p.widthMm.toLocaleString()} × ${p.heightMm.toLocaleString()} mm, max payload ${p.maxPayloadKg.toLocaleString()} kg, tare ${p.tareKg.toLocaleString()} kg`}
+                      onClick={() => handleSelectContainerPreset(pid)}
+                    >
+                      {p.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <span className="edit-live-status mono" role="status" aria-live="polite">
+                {activeFuelState && !activeFuelState.axles.passed
+                  ? `Axle Overload (${Math.round(activeFuelState.axles.drive_tandem_kg).toLocaleString()} kg)`
+                  : isSlashed
+                    ? `${failedInvariants[0]?.label ?? activeVerification.violationType ?? 'Violation'}`
+                    : editStatusMsg ||
+                      (liveSelectedBox
+                        ? `${liveSelectedBox.id} (${liveSelectedBox.x}, ${liveSelectedBox.z}, ${liveSelectedBox.y} mm)`
+                        : 'Drag any crate, R to rotate')}
+              </span>
+            </div>
+          </div>
+        )}
+
         {explodeOpen && (
           <div className="explode-popover">
             <label className="explode-popover__label" htmlFor="explode-slider">
@@ -1291,6 +1840,16 @@ export const App: React.FC = () => {
               }}
             >
               Explode{explodeAmount > 0 ? ` ${Math.round(explodeAmount * 100)}%` : ''}
+            </button>
+            <button
+              type="button"
+              className="cad-pill-btn cad-pill-btn--toggle"
+              aria-expanded={editMode}
+              aria-pressed={editMode}
+              onClick={handleToggleEditMode}
+            >
+              <Move size={12} aria-hidden="true" />
+              <span>Edit Crates</span>
             </button>
             <button
               type="button"
@@ -1356,6 +1915,12 @@ export const App: React.FC = () => {
         sandboxActive={Boolean(sandboxData)}
         onLoadSandbox={handleLoadSandbox}
         onExitSandbox={handleExitSandbox}
+        activeContainer={activeContainer}
+        activeLoadingSequence={activeLoadingSequence}
+        activeTotalLashingDaN={activeVerification.roadSecurement.lashing_daN}
+        isHandEdited={isHandEdited}
+        activeContainerPresetId={activeContainerPresetId}
+        onSelectContainerPreset={handleSelectContainerPreset}
       />
     </div>
   );

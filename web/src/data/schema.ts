@@ -450,6 +450,8 @@ export interface RawManifest {
   cab_type?: CabType;
   grade_profile?: GradeProfileId | string;
   max_payload_kg?: number;
+  container_tare_kg?: number;
+  trailer_rear_mm?: number;
   reefer_max_load_height_mm?: number;
   lashing_capacity_daN?: number;
 }
@@ -493,6 +495,8 @@ export interface ContainerSpec {
   widthMm: number; // Three.js Z axis (Python Y: 0 = far wall, W = near wall)
   heightMm: number; // Three.js Y axis (Python Z: 0 = floor, H = ceiling)
   maxPayloadKg: number;
+  tareKg?: number;
+  trailerRearMm?: number;
   reeferMaxLoadHeightMm: number | null;
   /** Exact Python verifier CoG axle bounds: L 40–60%, W 35–65% */
   safeCogBox: {

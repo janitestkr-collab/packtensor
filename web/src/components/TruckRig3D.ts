@@ -246,7 +246,7 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
   const halfL = L * 0.5;
   const halfW = W * 0.5;
 
-  // Exact Class-8 longitudinal geometry from vehicleDynamics.ts (WB=4826, FIFTH=305, KINGPIN=762, REAR=10668)
+  // Exact Class-8 longitudinal geometry from vehicleDynamics.ts (dynamically scales 20ft -> 40ft -> 53ft trailer chassis)
   const xFront = -halfL;
   const xKingpin = xFront + 0.762;
   const xDriveCenter = xKingpin + 0.305;
@@ -254,7 +254,11 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
   const xSteer = xDriveCenter - 4.826;
   const xDrive1 = xDriveCenter - halfTandem;
   const xDrive2 = xDriveCenter + halfTandem;
-  const xTrailerCenter = Math.min(halfL - 1.32, xFront + 10.668);
+  const rearOffsetM = container.trailerRearMm ? container.trailerRearMm * MM : 10.668;
+  const xTrailerCenter = Math.max(
+    xDrive2 + 1.95,
+    Math.min(halfL - 1.15, xFront + rearOffsetM),
+  );
   const xTrailer1 = xTrailerCenter - halfTandem;
   const xTrailer2 = xTrailerCenter + halfTandem;
   const xNose = xSteer - 1.12;
@@ -433,7 +437,7 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
   const highwayGroup = new THREE.Group();
   roadAndAxlesGroup.add(highwayGroup);
 
-  const roadLen = Math.max(32, L + 20);
+  const roadLen = Math.max(32, L + 22);
   const roadWid = 4.35;
   const roadCenterX = (xNose + halfL) * 0.5 - 0.3;
 
@@ -770,8 +774,8 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
   kingpinPost.position.set(xKingpin, -0.06, 0);
   tractorSprungGroup.add(kingpinPost);
 
-  // Articulated Landing Gear Legs + X-Bracing + Sand Shoes (retracted highway clearance)
-  const xLanding = xFront + 2.65;
+  // Articulated Landing Gear Legs + X-Bracing + Sand Shoes (retracted highway clearance, scaled for 20ft..53ft)
+  const xLanding = Math.min(xTrailer1 - 0.92, Math.max(xDrive2 + 0.92, xFront + 2.65));
   const legGeom = regGeom(new THREE.BoxGeometry(0.13, 0.72, 0.13));
   const shoeGeom = regGeom(new THREE.BoxGeometry(0.28, 0.05, 0.24));
   for (const zLeg of [-0.72, 0.72]) {

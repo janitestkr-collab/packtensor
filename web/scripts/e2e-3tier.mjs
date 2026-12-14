@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = resolve(__dirname, '..');
-const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-stage512-profile';
-const PORT = 4189;
-const CDP_PORT = 9239;
+const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-stage513-profile';
+const PORT = 4191;
+const CDP_PORT = 9241;
 const CHROME_EXE = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -123,6 +123,45 @@ class CDPClient {
       x,
       y,
       button: 'left',
+      clickCount: 1,
+    });
+  }
+
+  async drag(x1, y1, x2, y2, steps = 10) {
+    await this.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: x1,
+      y: y1,
+      button: 'none',
+    });
+    await sleep(40);
+    await this.send('Input.dispatchMouseEvent', {
+      type: 'mousePressed',
+      x: x1,
+      y: y1,
+      button: 'left',
+      buttons: 1,
+      clickCount: 1,
+    });
+    await sleep(50);
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      await this.send('Input.dispatchMouseEvent', {
+        type: 'mouseMoved',
+        x: Math.round(x1 + (x2 - x1) * t),
+        y: Math.round(y1 + (y2 - y1) * t),
+        button: 'left',
+        buttons: 1,
+      });
+      await sleep(22);
+    }
+    await sleep(40);
+    await this.send('Input.dispatchMouseEvent', {
+      type: 'mouseReleased',
+      x: x2,
+      y: y2,
+      button: 'left',
+      buttons: 0,
       clickCount: 1,
     });
   }
@@ -279,6 +318,7 @@ try {
     diagnosticsToggleText: document.querySelector('.diagnostics-toggle__label')?.textContent?.trim(),
     diagnosticsInitiallyCollapsed: !document.querySelector('#verifier-diagnostics-tray'),
     driveSimInitiallyClosed: !document.querySelector('.drivesim-popover'),
+    editPopoverInitiallyClosed: !document.querySelector('.edit-popover'),
     pipCaption: document.querySelector('.pip-caption__main')?.textContent?.trim(),
     erpBtnText: document.querySelector('.erp-plan-btn')?.textContent?.trim(),
     faviconHref: document.querySelector('link[rel="icon"]')?.getAttribute('href')?.slice(0, 32),
@@ -290,6 +330,7 @@ try {
   assert(cold1440.minerCount === 4, `Expected 4 miner rows, got ${cold1440.minerCount}`);
   assert(cold1440.diagnosticsInitiallyCollapsed, 'Diagnostics tray should start collapsed');
   assert(cold1440.driveSimInitiallyClosed, 'Drive Sim popover should stay closed on cold load');
+  assert(cold1440.editPopoverInitiallyClosed, 'Edit Crates popover should stay closed on cold load');
   assert(cold1440.diagnosticsToggleText?.includes('10/10 Invariants Pass'), `Unexpected diagnostics toggle: ${cold1440.diagnosticsToggleText}`);
   assert(cold1440.erpBtnText === 'ERP / Plan', `Unexpected ERP button text: ${cold1440.erpBtnText}`);
   assert(cold1440.faviconHref?.startsWith('data:image/svg+xml'), 'Favicon data URI missing');
@@ -745,7 +786,7 @@ try {
     // Select I-70 7% so live 3D container tilts -4.0 deg with P019 Inertial Shift Vector!
     const i70Btn = gradeBtns.find((b) => b.textContent?.includes('I-70 7%'));
     i70Btn?.click();
-    await new Promise(r => setTimeout(r, 550));
+    await new Promise(r => setTimeout(r, 900));
     const live3dCallouts = [...document.querySelectorAll('.scene-callout')].map((el) =>
       el.textContent?.trim(),
     );
@@ -1024,6 +1065,15 @@ try {
       });
     }
 
+    // Stage 5.13 contrast polish check: inactive Drive Sim pill = #1d1d1f, active Action Blue pill = #ffffff on #0066cc
+    const activePill = presetBtns.find((b) => b.getAttribute('aria-pressed') === 'true');
+    const inactivePill = presetBtns.find((b) => b.getAttribute('aria-pressed') === 'false');
+    const contrastCheck = {
+      inactiveColor: inactivePill ? getComputedStyle(inactivePill).color : null,
+      activeColor: activePill ? getComputedStyle(activePill).color : null,
+      activeBg: activePill ? getComputedStyle(activePill).backgroundColor : null,
+    };
+
     const maneuvers = [];
     for (const pb of presetBtns) {
       pb.click();
@@ -1066,12 +1116,16 @@ try {
       afterSusp,
       playStateBefore,
       playStateAfter,
+      contrastCheck,
     };
   })()`);
   assert(
     driveSimTest.popoverOpen &&
       driveSimTest.presetCount === 5 &&
       driveSimTest.layerCount === 4 &&
+      driveSimTest.contrastCheck?.inactiveColor === 'rgb(29, 29, 31)' &&
+      driveSimTest.contrastCheck?.activeColor === 'rgb(255, 255, 255)' &&
+      driveSimTest.contrastCheck?.activeBg === 'rgb(0, 102, 204)' &&
       driveSimTest.layersInitial.every((l) => l.pressed === 'true') &&
       driveSimTest.layerToggles.every((l) => l.offState === 'false' && l.onState === 'true') &&
       driveSimTest.beforeSusp.includes('1.38×') &&
@@ -1100,6 +1154,238 @@ try {
     await new Promise(r => setTimeout(r, 700));
   })()`);
   report.pass2_meso.driveSim = driveSimTest;
+
+  // 5C. Stage 5.13 Direct 3D Mouse Crate Drag-and-Drop, 4 Pro CAD Controls, Hand-Edited Export & 5 ISO/US Containers
+  const editModeOpen = await cdp.eval(`(async () => {
+    const editBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.includes('Edit Crates'));
+    editBtn?.click();
+    await new Promise(r => setTimeout(r, 400));
+    const pop = document.querySelector('.edit-popover');
+    const snapBtn = [...(pop?.querySelectorAll('.edit-tool-btn') ?? [])].find(b => b.textContent?.includes('Snap'));
+    const sizeBtns = [...(pop?.querySelectorAll('.container-size-btn') ?? [])].map(b => ({
+      label: b.textContent?.trim(),
+      pressed: b.getAttribute('aria-pressed'),
+    }));
+    const autoCogOnEdit = !!document.querySelector('.cog-svg');
+    return {
+      editPressed: editBtn?.getAttribute('aria-pressed'),
+      popoverOpen: !!pop,
+      snapDefaultOn: snapBtn?.getAttribute('aria-pressed') === 'true',
+      sizeBtns,
+      autoCogOnEdit,
+    };
+  })()`);
+  assert(
+    editModeOpen.editPressed === 'true' &&
+      editModeOpen.popoverOpen &&
+      editModeOpen.snapDefaultOn &&
+      editModeOpen.sizeBtns.length === 5 &&
+      editModeOpen.sizeBtns.some((s) => s.label === '40ft HC' && s.pressed === 'true') &&
+      editModeOpen.autoCogOnEdit,
+    `Edit Crates open failed: ${JSON.stringify(editModeOpen)}`,
+  );
+
+  // Locate a crate in 3D canvas and perform a real 3D mouse drag-and-drop!
+  let draggedCrate = null;
+  const dragProbes = [
+    [680, 450],
+    [720, 470],
+    [620, 440],
+    [770, 490],
+    [560, 430],
+    [640, 480],
+  ];
+  for (const [px, py] of dragProbes) {
+    await cdp.clickAt(px, py);
+    await sleep(160);
+    const before = await cdp.eval(`(() => {
+      const el = document.querySelector('.box-inspector');
+      if (!el || !el.querySelector('.inspector-close')) return null;
+      return {
+        sku: el.querySelector('.box-inspector__sku')?.textContent?.trim(),
+        meta: el.querySelector('.box-inspector__meta')?.textContent?.trim(),
+        pos: el.querySelector('.box-inspector__pos')?.textContent?.trim(),
+      };
+    })()`);
+    if (before && before.pos?.startsWith('POS ')) {
+      await cdp.drag(px, py, px - 135, py - 35, 10);
+      await sleep(320);
+      const after = await cdp.eval(`(() => ({
+        sku: document.querySelector('.box-inspector__sku')?.textContent?.trim(),
+        meta: document.querySelector('.box-inspector__meta')?.textContent?.trim(),
+        pos: document.querySelector('.box-inspector__pos')?.textContent?.trim(),
+        banner: document.querySelector('.sandbox-banner__label')?.textContent?.trim(),
+        headline: document.querySelector('.inspector-card__headline')?.textContent?.trim(),
+      }))()`);
+      if (after.pos && after.pos !== before.pos) {
+        draggedCrate = { start: [px, py], before, after };
+        break;
+      }
+    }
+  }
+  assert(
+    draggedCrate && draggedCrate.before.pos !== draggedCrate.after.pos,
+    `3D mouse drag-and-drop did not move crate: ${JSON.stringify(draggedCrate)}`,
+  );
+  // Capture Stage 5.13 Edit Crates 3D drag screenshot!
+  report.screenshots.push(await cdp.screenshot('preview-stage513-edit-drag.png'));
+
+  // Test Snap toggle, Rotate 90 deg (R key + button), Undo, Redo, Auto-Fix, & Export Hand-Edited Layout
+  const cadToolsRes = await cdp.eval(`(async () => {
+    const pop = document.querySelector('.edit-popover');
+    const getTool = (txt) => [...(pop?.querySelectorAll('.edit-tool-btn') ?? [])].find(b => b.textContent?.includes(txt));
+    const snapBtn = getTool('Snap');
+    snapBtn?.click();
+    await new Promise(r => setTimeout(r, 100));
+    const snapOff = snapBtn?.getAttribute('aria-pressed');
+    snapBtn?.click();
+    await new Promise(r => setTimeout(r, 100));
+    const snapOn = snapBtn?.getAttribute('aria-pressed');
+
+    const beforeRotDims = document.querySelector('.box-inspector__meta')?.textContent?.trim();
+    const rotBtn = getTool('Rotate 90°');
+    rotBtn?.click();
+    await new Promise(r => setTimeout(r, 180));
+    const afterRotDims = document.querySelector('.box-inspector__meta')?.textContent?.trim();
+
+    const posBeforeUndo = document.querySelector('.box-inspector__pos')?.textContent?.trim();
+    const undoBtn = getTool('Undo');
+    undoBtn?.click();
+    await new Promise(r => setTimeout(r, 180));
+    const dimsAfterUndo = document.querySelector('.box-inspector__meta')?.textContent?.trim();
+
+    const redoBtn = getTool('Redo');
+    redoBtn?.click();
+    await new Promise(r => setTimeout(r, 180));
+    const dimsAfterRedo = document.querySelector('.box-inspector__meta')?.textContent?.trim();
+
+    const autoFixBtn = getTool('Auto-Fix');
+    autoFixBtn?.click();
+    await new Promise(r => setTimeout(r, 380));
+    const afterAutoFixDiag = document.querySelector('.diagnostics-toggle__label')?.textContent?.trim();
+
+    // Verify ERP / Plan reflects Hand-Edited 3D layout for Forklift Loading Plan & CSV/JSON export
+    document.querySelector('.erp-plan-btn')?.click();
+    await new Promise(r => setTimeout(r, 350));
+    const erpDialog = document.querySelector('dialog.erp-dialog');
+    erpDialog?.querySelector('#tab-forklift-plan')?.click();
+    await new Promise(r => setTimeout(r, 150));
+    const planHeading = erpDialog?.querySelector('#panel-forklift-plan .proof-section__title')?.textContent?.trim();
+    erpDialog?.querySelector('#tab-erp-sandbox')?.click();
+    await new Promise(r => setTimeout(r, 150));
+    const erpContainerBtns = [...(erpDialog?.querySelectorAll('.container-size-btn') ?? [])].map(b => b.textContent?.trim());
+    erpDialog?.querySelector('.proof-close-btn')?.click();
+    await new Promise(r => setTimeout(r, 250));
+
+    return {
+      snapOff,
+      snapOn,
+      beforeRotDims,
+      afterRotDims,
+      posBeforeUndo,
+      dimsAfterUndo,
+      dimsAfterRedo,
+      afterAutoFixDiag,
+      planHeading,
+      erpContainerBtns,
+    };
+  })()`);
+  assert(
+    cadToolsRes.snapOff === 'false' &&
+      cadToolsRes.snapOn === 'true' &&
+      cadToolsRes.afterRotDims !== cadToolsRes.beforeRotDims &&
+      cadToolsRes.dimsAfterUndo === cadToolsRes.beforeRotDims &&
+      cadToolsRes.dimsAfterRedo === cadToolsRes.afterRotDims &&
+      cadToolsRes.afterAutoFixDiag?.includes('10/10 Invariants Pass') &&
+      cadToolsRes.planHeading?.includes('Hand-Edited 3D') &&
+      cadToolsRes.erpContainerBtns.length === 5,
+    `CAD convenience tools / hand-edited export failed: ${JSON.stringify(cadToolsRes)}`,
+  );
+
+  // Switch ISO/US Container Size to 53ft Van (with Drive Sim ON to verify dynamic trailer length & 5-axle rig!)
+  const van53Res = await cdp.eval(`(async () => {
+    const pop = document.querySelector('.edit-popover');
+    const vanBtn = [...(pop?.querySelectorAll('.container-size-btn') ?? [])].find(b => b.textContent?.trim() === '53ft Van');
+    vanBtn?.click();
+    await new Promise(r => setTimeout(r, 950));
+    const driveBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.trim() === 'Drive Sim');
+    if (driveBtn?.getAttribute('aria-pressed') !== 'true') {
+      driveBtn?.click();
+      await new Promise(r => setTimeout(r, 850));
+    }
+    return {
+      pressed: vanBtn?.getAttribute('aria-pressed'),
+      sub: document.querySelector('.inspector-card__sub')?.textContent?.trim(),
+      diag: document.querySelector('.diagnostics-toggle__label')?.textContent?.trim(),
+      banner: document.querySelector('.sandbox-banner__label')?.textContent?.trim(),
+    };
+  })()`);
+  assert(
+    van53Res.pressed === 'true' &&
+      van53Res.sub?.includes('16,002') &&
+      van53Res.sub?.includes('2,500') &&
+      van53Res.sub?.includes('2,743') &&
+      van53Res.diag?.includes('10/10 Invariants Pass'),
+    `53ft Van container switch failed: ${JSON.stringify(van53Res)}`,
+  );
+  report.screenshots.push(await cdp.screenshot('preview-stage513-53ft-van.png'));
+
+  // Switch ISO/US Container Size to 20ft Std (turn Drive Sim OFF first so compact 20ft + staging dock is crystal clear!)
+  const std20Res = await cdp.eval(`(async () => {
+    const driveBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.trim() === 'Drive Sim');
+    if (driveBtn?.getAttribute('aria-pressed') === 'true') {
+      driveBtn?.click();
+      await new Promise(r => setTimeout(r, 450));
+    }
+    const pop = document.querySelector('.edit-popover');
+    const std20Btn = [...(pop?.querySelectorAll('.container-size-btn') ?? [])].find(b => b.textContent?.trim() === '20ft Std');
+    std20Btn?.click();
+    await new Promise(r => setTimeout(r, 950));
+    return {
+      pressed: std20Btn?.getAttribute('aria-pressed'),
+      sub: document.querySelector('.inspector-card__sub')?.textContent?.trim(),
+      diag: document.querySelector('.diagnostics-toggle__label')?.textContent?.trim(),
+      banner: document.querySelector('.sandbox-banner__label')?.textContent?.trim(),
+    };
+  })()`);
+  assert(
+    std20Res.pressed === 'true' &&
+      std20Res.sub?.includes('5,898') &&
+      std20Res.sub?.includes('2,352') &&
+      std20Res.sub?.includes('2,393'),
+    `20ft Std container switch failed: ${JSON.stringify(std20Res)}`,
+  );
+  report.screenshots.push(await cdp.screenshot('preview-stage513-20ft.png'));
+
+  // Return to Verified Epoch & close Edit Crates cleanly
+  const editCleanup = await cdp.eval(`(async () => {
+    document.querySelector('.sandbox-return-btn')?.click();
+    await new Promise(r => setTimeout(r, 550));
+    const editBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.includes('Edit Crates'));
+    if (editBtn?.getAttribute('aria-pressed') === 'true') {
+      editBtn?.click();
+      await new Promise(r => setTimeout(r, 350));
+    }
+    return {
+      headline: document.querySelector('.inspector-card__headline')?.textContent?.trim(),
+      sub: document.querySelector('.inspector-card__sub')?.textContent?.trim(),
+      editPopoverGone: !document.querySelector('.edit-popover'),
+    };
+  })()`);
+  assert(
+    editCleanup.headline === '2 Trucks → 1 Truck' &&
+      editCleanup.sub?.includes('12,032') &&
+      editCleanup.editPopoverGone,
+    `Edit Crates cleanup / Return to Verified Epoch failed: ${JSON.stringify(editCleanup)}`,
+  );
+  report.pass2_meso.stage513EditAndContainers = {
+    editModeOpen,
+    draggedCrate,
+    cadToolsRes,
+    van53Res,
+    std20Res,
+    editCleanup,
+  };
 
   // 6. Interactive crate click on 3D canvas + road_securement friction/blocking/lashing + close
   let cratePicked = null;
@@ -1281,7 +1567,7 @@ try {
   const viewportAudits = {};
   const viewports = [
     { name: '1440x900', width: 1440, height: 900, dpr: 1, mobile: false, shot: null },
-    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-stage512-390.png' },
+    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-stage513-390.png' },
     { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: 'preview-stage512-360.png' },
   ];
 

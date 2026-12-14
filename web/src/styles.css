@@ -1160,6 +1160,144 @@
     box-shadow: var(--shadow-pill);
   }
 
+  /* Stage 5.13: Floating CAD Edit Micro-Pill & ISO 5-Container Size Selector */
+  .edit-popover {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    background-color: var(--surface-island);
+    border: 1px solid var(--hairline);
+    box-shadow: var(--shadow-pill);
+    max-width: 100%;
+  }
+
+  .edit-popover__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .edit-popover__row--containers {
+    padding-block-start: 8px;
+    border-block-start: 1px solid var(--hairline-soft);
+    width: 100%;
+  }
+
+  .edit-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .edit-tool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--hairline-strong);
+    background-color: var(--surface-island);
+    color: var(--ink-primary);
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) var(--ease-studio),
+      border-color var(--dur-fast) var(--ease-studio),
+      color var(--dur-fast) var(--ease-studio);
+  }
+
+  .edit-tool-btn:hover:not([aria-disabled='true']):not([aria-pressed='true']) {
+    background-color: var(--surface-hover);
+    border-color: var(--hairline-strong);
+  }
+
+  .edit-tool-btn[aria-pressed='true'] {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .edit-tool-btn--accent {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .edit-tool-btn--accent:hover {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .edit-tool-btn[aria-disabled='true'] {
+    opacity: 0.44;
+    cursor: not-allowed;
+  }
+
+  .container-size-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-block-end: 8px;
+    border-block-end: 1px solid var(--hairline-soft);
+  }
+
+  .container-size-bar__label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  .container-size-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-xs);
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--hairline-soft);
+  }
+
+  .container-size-btn {
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-primary);
+    white-space: nowrap;
+  }
+
+  .container-size-btn:hover:not([aria-pressed='true']) {
+    background-color: var(--surface-hover);
+    color: var(--ink-primary);
+  }
+
+  .container-size-btn[aria-pressed='true'] {
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .edit-live-status {
+    font-size: 11px;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+
   /* Live 3D Drive Simulation Floating Pill */
   .drivesim-popover {
     display: flex;
@@ -1194,11 +1332,13 @@
   }
 
   .drivesim-pill-btn {
+    min-inline-size: 24px;
+    min-block-size: 24px;
     padding: 4px 8px;
     border-radius: var(--radius-xs);
     font-size: 11.5px;
     font-weight: 500;
-    color: var(--ink-muted);
+    color: var(--ink-primary);
     white-space: nowrap;
     transition:
       background-color var(--dur-fast) var(--ease-studio),
@@ -1207,6 +1347,7 @@
   }
 
   .drivesim-pill-btn:hover:not([aria-pressed='true']) {
+    background-color: var(--surface-hover);
     color: var(--ink-primary);
   }
 
@@ -3993,6 +4134,23 @@
       width: 100%;
       max-width: none;
       padding: 8px;
+    }
+
+    .edit-popover {
+      width: 100%;
+      max-width: none;
+      padding: 8px;
+    }
+
+    .edit-tool-btn,
+    .container-size-btn {
+      padding: 4px;
+      font-size: 10.5px;
+    }
+
+    .edit-live-status {
+      white-space: normal;
+      text-align: center;
     }
 
     .drivesim-pill-btn {

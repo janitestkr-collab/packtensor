@@ -97,6 +97,11 @@ interface ContainerArena3DProps {
   activeStepBoxId?: string | null;
   driveSim: DriveSimConfig;
   compareLane?: CompareLaneData;
+  editMode?: boolean;
+  snapEnabled?: boolean;
+  onCrateDragStart?: (boxId: string) => void;
+  onCrateDragMove?: (boxId: string, rawXMm: number, rawYMm: number) => void;
+  onCrateDragEnd?: (boxId: string) => void;
   onSelectBox: (box: PlacedBox | null) => void;
   onHoverBox: (box: PlacedBox | null) => void;
 }
@@ -358,6 +363,11 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   activeStepBoxId = null,
   driveSim,
   compareLane,
+  editMode = false,
+  snapEnabled = true,
+  onCrateDragStart,
+  onCrateDragMove,
+  onCrateDragEnd,
   onSelectBox,
   onHoverBox,
 }) => {
@@ -396,6 +406,8 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   const cargoGroupRef = useRef<THREE.Group | null>(null);
   const overlayGroupRef = useRef<THREE.Group | null>(null);
   const supportGroupRef = useRef<THREE.Group | null>(null);
+  const editSelectionCageRef = useRef<THREE.LineSegments | null>(null);
+  const ghostSnapGroupRef = useRef<THREE.Group | null>(null);
   const cogGroupRef = useRef<THREE.Group | null>(null);
   const cogTargetPosRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 1.0, 0));
   const cogCurrentPosRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 1.0, 0));
@@ -413,6 +425,16 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   const containerRef = useRef<ContainerSpec>(container);
   const proofOpenRef = useRef<boolean>(proofOpen);
   const driveSimRef = useRef<DriveSimConfig>(driveSim);
+  const editModeRef = useRef<boolean>(editMode);
+  const snapEnabledRef = useRef<boolean>(snapEnabled);
+  const dragStateRef = useRef<{
+    boxId: string;
+    pointerId: number;
+    planeY: number;
+    offsetX: number;
+    offsetZ: number;
+    hasDragged: boolean;
+  } | null>(null);
   const simClockRef = useRef<{ lastNow: number; phaseSec: number; roadOffset: number }>({
     lastNow: 0,
     phaseSec: 0,
@@ -453,11 +475,19 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   proofOpenRef.current = proofOpen;
   driveSimRef.current = driveSim;
   compareLaneRef.current = compareLane;
+  editModeRef.current = editMode;
+  snapEnabledRef.current = snapEnabled;
 
   const onSelectBoxRef = useRef(onSelectBox);
   const onHoverBoxRef = useRef(onHoverBox);
+  const onCrateDragStartRef = useRef(onCrateDragStart);
+  const onCrateDragMoveRef = useRef(onCrateDragMove);
+  const onCrateDragEndRef = useRef(onCrateDragEnd);
   onSelectBoxRef.current = onSelectBox;
   onHoverBoxRef.current = onHoverBox;
+  onCrateDragStartRef.current = onCrateDragStart;
+  onCrateDragMoveRef.current = onCrateDragMove;
+  onCrateDragEndRef.current = onCrateDragEnd;
 
   const hasStranded = verification.strandedCount > 0;
 
@@ -976,6 +1006,75 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     rigPivotGroup.add(supportGroup);
     supportGroupRef.current = supportGroup;
 
+    // ---- Direct 3D Edit Mode Selection Outline Cage & Ghost Snap Shadow ----
+    const editCageGeom = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+    const editSelectionCage = new THREE.LineSegments(
+      editCageGeom,
+      new THREE.LineBasicMaterial({
+        color: 0x0066cc,
+        transparent: true,
+        opacity: 0.96,
+        depthTest: false,
+      }),
+    );
+    editSelectionCage.visible = false;
+    editSelectionCage.renderOrder = 12;
+    rigPivotGroup.add(editSelectionCage);
+    editSelectionCageRef.current = editSelectionCage;
+
+    const ghostSnapGroup = new THREE.Group();
+    ghostSnapGroup.visible = false;
+    const ghostPad = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({
+        color: 0x0066cc,
+        transparent: true,
+        opacity: 0.2,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    ghostPad.rotation.x = -Math.PI / 2;
+    ghostPad.name = 'ghostPad';
+    ghostPad.renderOrder = 5;
+    ghostSnapGroup.add(ghostPad);
+
+    const ghostWire = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 0.016, 1)),
+      new THREE.LineBasicMaterial({
+        color: 0x0066cc,
+        transparent: true,
+        opacity: 0.88,
+      }),
+    );
+    ghostWire.name = 'ghostWire';
+    ghostWire.renderOrder = 6;
+    ghostSnapGroup.add(ghostWire);
+
+    const ghostDropGeom = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-0.5, 0, -0.5),
+      new THREE.Vector3(-0.5, 1, -0.5),
+      new THREE.Vector3(0.5, 0, -0.5),
+      new THREE.Vector3(0.5, 1, -0.5),
+      new THREE.Vector3(-0.5, 0, 0.5),
+      new THREE.Vector3(-0.5, 1, 0.5),
+      new THREE.Vector3(0.5, 0, 0.5),
+      new THREE.Vector3(0.5, 1, 0.5),
+    ]);
+    const ghostDrops = new THREE.LineSegments(
+      ghostDropGeom,
+      new THREE.LineBasicMaterial({
+        color: 0x0066cc,
+        transparent: true,
+        opacity: 0.56,
+      }),
+    );
+    ghostDrops.name = 'ghostDrops';
+    ghostDrops.visible = false;
+    ghostSnapGroup.add(ghostDrops);
+    rigPivotGroup.add(ghostSnapGroup);
+    ghostSnapGroupRef.current = ghostSnapGroup;
+
     // ---- Synchronized Compare Lane (Rear/Left: Baseline FFD · 2 Trucks, hidden on cold load) ----
     const compareGradePivot = new THREE.Group();
     compareGradePivot.visible = false;
@@ -1086,17 +1185,26 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     compareRigPivot.add(compareOverlayGroup);
     compareOverlayGroupRef.current = compareOverlayGroup;
 
-    // ---- Raycaster Hover & Click ----
+    // ---- Raycaster Hover, Click & Direct 3D Crate Drag-and-Drop ----
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    const dragPlane = new THREE.Plane();
+    const planeHitWorld = new THREE.Vector3();
+    const planeHitLocal = new THREE.Vector3();
+    const invRigMatrix = new THREE.Matrix4();
+    const localPlaneOrigin = new THREE.Vector3();
+    const localPlaneNormal = new THREE.Vector3();
     let pointerDownPos = { x: 0, y: 0 };
 
-    const getHitBox = (clientX: number, clientY: number): PlacedBox | null => {
+    const updatePointerFromClient = (clientX: number, clientY: number) => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
+    };
 
+    const getHitBox = (clientX: number, clientY: number): PlacedBox | null => {
+      updatePointerFromClient(clientX, clientY);
       const meshes: THREE.Object3D[] = [];
       boxMapRef.current.forEach((st) => meshes.push(st.mesh));
       const hits = raycaster.intersectObjects(meshes, false);
@@ -1107,30 +1215,139 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       return null;
     };
 
+    const intersectLocalHorizontalPlane = (
+      clientX: number,
+      clientY: number,
+      planeY: number,
+    ): THREE.Vector3 | null => {
+      updatePointerFromClient(clientX, clientY);
+      rigPivotGroup.updateMatrixWorld();
+      localPlaneOrigin.set(0, planeY, 0).applyMatrix4(rigPivotGroup.matrixWorld);
+      localPlaneNormal
+        .set(0, 1, 0)
+        .transformDirection(rigPivotGroup.matrixWorld)
+        .normalize();
+      dragPlane.setFromNormalAndCoplanarPoint(localPlaneNormal, localPlaneOrigin);
+      if (!raycaster.ray.intersectPlane(dragPlane, planeHitWorld)) {
+        return null;
+      }
+      invRigMatrix.copy(rigPivotGroup.matrixWorld).invert();
+      return planeHitLocal.copy(planeHitWorld).applyMatrix4(invRigMatrix);
+    };
+
+    const finishActiveDrag = (releasePointer = true): boolean => {
+      const drag = dragStateRef.current;
+      if (!drag) return false;
+      if (releasePointer) {
+        try {
+          if (renderer.domElement.hasPointerCapture(drag.pointerId)) {
+            renderer.domElement.releasePointerCapture(drag.pointerId);
+          }
+        } catch {
+          // Synthetic pointer events may not hold capture
+        }
+      }
+      dragStateRef.current = null;
+      controls.enabled = true;
+      if (ghostSnapGroupRef.current) {
+        ghostSnapGroupRef.current.visible = false;
+      }
+      renderer.domElement.style.cursor = editModeRef.current ? 'grab' : 'grab';
+      onCrateDragEndRef.current?.(drag.boxId);
+      return true;
+    };
+
     const onPointerMove = (ev: PointerEvent) => {
+      const drag = dragStateRef.current;
+      if (drag) {
+        const localHit = intersectLocalHorizontalPlane(ev.clientX, ev.clientY, drag.planeY);
+        const st = boxMapRef.current.get(drag.boxId);
+        if (localHit && st) {
+          const curContainer = containerRef.current;
+          const curHalfL = curContainer.lengthMm * MM * 0.5;
+          const curHalfW = curContainer.widthMm * MM * 0.5;
+          const nextCenterX = localHit.x + drag.offsetX;
+          const nextCenterZ = localHit.z + drag.offsetZ;
+          const rawXMm = Math.round((nextCenterX + curHalfL) / MM - st.data.lx * 0.5);
+          const rawYMm = Math.round((nextCenterZ + curHalfW) / MM - st.data.lz * 0.5);
+          drag.hasDragged = true;
+          onCrateDragMoveRef.current?.(drag.boxId, rawXMm, rawYMm);
+        }
+        return;
+      }
+
       const hit = getHitBox(ev.clientX, ev.clientY);
       const nextId = hit?.id ?? null;
       if (nextId !== hoveredIdRef.current) {
         hoveredIdRef.current = nextId;
-        renderer.domElement.style.cursor = nextId ? 'pointer' : 'grab';
+        renderer.domElement.style.cursor = nextId
+          ? editModeRef.current && !hit?.stranded
+            ? 'grab'
+            : 'pointer'
+          : 'grab';
         onHoverBoxRef.current(hit);
       }
     };
 
     const onPointerDown = (ev: PointerEvent) => {
       pointerDownPos = { x: ev.clientX, y: ev.clientY };
+      if (!editModeRef.current || ev.button !== 0) return;
+
+      const hit = getHitBox(ev.clientX, ev.clientY);
+      if (!hit || hit.stranded) return;
+
+      const curContainer = containerRef.current;
+      const boxCenter = boxWorldCenter(hit, curContainer, 0);
+      const planeY = boxCenter.y;
+      const localHit = intersectLocalHorizontalPlane(ev.clientX, ev.clientY, planeY);
+      if (!localHit) return;
+
+      if (camTransitionRef.current) camTransitionRef.current.active = false;
+      controls.enabled = false;
+      onSelectBoxRef.current(hit);
+
+      dragStateRef.current = {
+        boxId: hit.id,
+        pointerId: ev.pointerId,
+        planeY,
+        offsetX: boxCenter.x - localHit.x,
+        offsetZ: boxCenter.z - localHit.z,
+        hasDragged: false,
+      };
+
+      try {
+        renderer.domElement.setPointerCapture(ev.pointerId);
+      } catch {
+        // Ignore on synthetic events
+      }
+      renderer.domElement.style.cursor = 'grabbing';
+      onCrateDragStartRef.current?.(hit.id);
+      ev.stopPropagation();
     };
 
     const onPointerUp = (ev: PointerEvent) => {
+      if (finishActiveDrag(true)) {
+        return;
+      }
       const moved = Math.hypot(ev.clientX - pointerDownPos.x, ev.clientY - pointerDownPos.y);
       if (moved > 5) return;
       const hit = getHitBox(ev.clientX, ev.clientY);
       onSelectBoxRef.current(hit);
     };
 
+    const onPointerCancel = () => {
+      finishActiveDrag(false);
+    };
+
+    const onWindowPointerUp = () => {
+      finishActiveDrag(true);
+    };
+
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('pointerup', onPointerUp);
+    renderer.domElement.addEventListener('pointercancel', onPointerCancel);
+    window.addEventListener('pointerup', onWindowPointerUp);
 
     // ---- Resize Observer ----
     let lastAspect = width / height;
@@ -1605,6 +1822,50 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         }
       });
 
+      // Update Edit Mode Action Blue selection outline cage & ghost snap shadow
+      const editCage = editSelectionCageRef.current;
+      const ghostSnap = ghostSnapGroupRef.current;
+      const activeDrag = dragStateRef.current;
+      const editFocusId = activeDrag?.boxId ?? (editModeRef.current ? selectedIdRef.current : null);
+      const focusState = editFocusId ? boxMapRef.current.get(editFocusId) : undefined;
+
+      if (editCage) {
+        if (editModeRef.current && focusState && !focusState.data.stranded) {
+          editCage.visible = true;
+          editCage.position.copy(focusState.group.position);
+          editCage.scale.set(
+            focusState.data.lx * MM + 0.026,
+            focusState.data.ly * MM + 0.026,
+            focusState.data.lz * MM + 0.026,
+          );
+        } else {
+          editCage.visible = false;
+        }
+      }
+
+      if (ghostSnap) {
+        if (editModeRef.current && activeDrag && focusState && !focusState.data.stranded) {
+          ghostSnap.visible = true;
+          const bw = focusState.data.lx * MM;
+          const bd = focusState.data.lz * MM;
+          const botY = focusState.data.y * MM;
+          ghostSnap.position.set(focusState.group.position.x, 0.012, focusState.group.position.z);
+          const pad = ghostSnap.getObjectByName('ghostPad') as THREE.Mesh | undefined;
+          const wire = ghostSnap.getObjectByName('ghostWire') as THREE.LineSegments | undefined;
+          const drops = ghostSnap.getObjectByName('ghostDrops') as THREE.LineSegments | undefined;
+          if (pad) pad.scale.set(bw + 0.04, bd + 0.04, 1);
+          if (wire) wire.scale.set(bw + 0.04, 1, bd + 0.04);
+          if (drops) {
+            drops.visible = botY > 0.02;
+            if (botY > 0.02) {
+              drops.scale.set(bw, botY, bd);
+            }
+          }
+        } else {
+          ghostSnap.visible = false;
+        }
+      }
+
       // Update CoG 3D reticle cleanly (visible in X-Ray mode)
       if (cogGroupRef.current) {
         cogGroupRef.current.visible = isXray;
@@ -1770,8 +2031,8 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           });
         }
 
-        // Cheater violation callouts (100% SSOT real verifier diagnostics)
-        if (miner === 'cheater') {
+        // Cheater or Live Edit Mode violation callouts (100% SSOT real verifier diagnostics)
+        if (miner === 'cheater' || (editModeRef.current && !ver.passed)) {
           const atk = activeAttackRef.current;
           if (atk === 'clone_replay' && ver.cloneOfUid) {
             const pt = projectPoint(0, c.heightMm * MM + 0.24, 0, true);
@@ -1799,7 +2060,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
                 ...pt,
               });
             }
-            if (atk === 'floating_gravity' && ver.floating.length > 0) {
+            if ((atk === 'floating_gravity' || editModeRef.current) && ver.floating.length > 0) {
               const fl = [...ver.floating].sort((a, b) => b.gapMm - a.gapMm)[0];
               const fBox = curPlacements.find((b) => b.id === fl.boxId);
               if (fBox) {
@@ -2048,6 +2309,17 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      renderer.domElement.removeEventListener('pointercancel', onPointerCancel);
+      window.removeEventListener('pointerup', onWindowPointerUp);
+      dragStateRef.current = null;
+      editSelectionCage.geometry.dispose();
+      (editSelectionCage.material as THREE.Material).dispose();
+      ghostPad.geometry.dispose();
+      (ghostPad.material as THREE.Material).dispose();
+      ghostWire.geometry.dispose();
+      (ghostWire.material as THREE.Material).dispose();
+      ghostDrops.geometry.dispose();
+      (ghostDrops.material as THREE.Material).dispose();
       boxMapRef.current.forEach((st) => {
         st.mesh.geometry.dispose();
         st.material.dispose();
@@ -2167,15 +2439,31 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const wasStranded = Boolean(existing.data.stranded);
         const nowStranded = Boolean(box.stranded);
         const isDockFlight = wasStranded !== nowStranded;
+        const isLiveDragged = dragStateRef.current?.boxId === box.id;
 
-        existing.startPos.copy(existing.currentPos);
-        existing.targetPos.copy(targetPos);
-        existing.targetScale.copy(targetScale);
-        existing.animStartTime = now;
-        existing.animDuration = isDockFlight ? 760 : 420;
-        existing.delayMs = isDockFlight ? Math.min(flightIndex++ * 65, 360) : 0;
-        existing.arcHeight = isDockFlight ? 1.55 : 0.06;
-        existing.data = box;
+        if (isLiveDragged) {
+          existing.currentPos.copy(targetPos);
+          existing.startPos.copy(targetPos);
+          existing.targetPos.copy(targetPos);
+          existing.currentScale.copy(targetScale);
+          existing.targetScale.copy(targetScale);
+          existing.group.position.copy(targetPos);
+          existing.group.scale.copy(targetScale);
+          existing.animStartTime = now;
+          existing.animDuration = 0;
+          existing.delayMs = 0;
+          existing.arcHeight = 0;
+          existing.data = box;
+        } else {
+          existing.startPos.copy(existing.currentPos);
+          existing.targetPos.copy(targetPos);
+          existing.targetScale.copy(targetScale);
+          existing.animStartTime = now;
+          existing.animDuration = isDockFlight ? 760 : editModeRef.current ? 140 : 420;
+          existing.delayMs = isDockFlight ? Math.min(flightIndex++ * 65, 360) : 0;
+          existing.arcHeight = isDockFlight ? 1.55 : editModeRef.current ? 0 : 0.06;
+          existing.data = box;
+        }
       }
     }
 
@@ -2920,6 +3208,15 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     driveSim.active,
     driveSim.maneuver,
   ]);
+
+  // Ensure OrbitControls is always restored if Edit Crates mode is turned off
+  useEffect(() => {
+    if (!editMode) {
+      dragStateRef.current = null;
+      if (controlsRef.current) controlsRef.current.enabled = true;
+      if (ghostSnapGroupRef.current) ghostSnapGroupRef.current.visible = false;
+    }
+  }, [editMode]);
 
   // ---------------------------------------------------------------------------
   // 3. Smooth Ease-Out Camera Transitions (presets, dock inclusion, proof sheet, Drive Sim rig, Compare)
