@@ -19,17 +19,26 @@ import {
   createLoadingDockTexture,
   getCargoTexture,
 } from '../engine/boxTextures';
-import { formatCrushRatio, formatLoadKg } from '../engine/verifier';
+import { formatCrushRatio, formatLoadKg, FRICTION_MU } from '../engine/verifier';
 import {
   AxleForceSnapshot,
   createTruckRig3D,
   DriveLayerFlags,
+  StructuralStressSnapshot,
   TruckRigController,
 } from './TruckRig3D';
 
-export type { AxleForceSnapshot, DriveLayerFlags };
+export type { AxleForceSnapshot, DriveLayerFlags, StructuralStressSnapshot };
 
 export type CameraPreset = 'iso' | 'side' | 'top' | 'dock';
+export type SafetyFocusZone = 'frame' | 'axles' | 'cargo';
+
+export interface LiveSafetyTelemetry {
+  frameRatio: number;
+  axleRatio: number;
+  cargoRatio: number;
+  worstCrateId: string | null;
+}
 
 export type DriveManeuverId =
   | 'cruise'
@@ -57,6 +66,8 @@ export interface DriveSimConfig {
   kDynVertical: number;
   pitchTransferKg: number;
   gvwKg: number;
+  bulkheadImpactTons: number;
+  structuralStress: StructuralStressSnapshot;
   layers: DriveLayerFlags;
   axleLoads: AxleForceSnapshot;
 }
@@ -92,6 +103,8 @@ interface ContainerArena3DProps {
   explodeAmount: number;
   cameraPreset: CameraPreset;
   cameraResetNonce: number;
+  cameraFocusZone?: SafetyFocusZone | null;
+  cameraFocusNonce?: number;
   proofOpen: boolean;
   selectedBoxId: string | null;
   activeStepBoxId?: string | null;
@@ -102,8 +115,60 @@ interface ContainerArena3DProps {
   onCrateDragStart?: (boxId: string) => void;
   onCrateDragMove?: (boxId: string, rawXMm: number, rawYMm: number) => void;
   onCrateDragEnd?: (boxId: string) => void;
+  onSafetyTelemetry?: (telemetry: LiveSafetyTelemetry) => void;
   onSelectBox: (box: PlacedBox | null) => void;
   onHoverBox: (box: PlacedBox | null) => void;
+}
+
+interface CrateClearance {
+  forwardGapMm: number;
+  latPlusGapMm: number;
+  latMinusGapMm: number;
+  mu: number;
+}
+
+function computeCrateClearances(
+  placements: PlacedBox[],
+  container: ContainerSpec,
+): Map<string, CrateClearance> {
+  const out = new Map<string, CrateClearance>();
+  const activeBoxes = placements.filter((b) => !b.stranded);
+
+  for (const a of activeBoxes) {
+    let forwardGap = Math.max(0, a.x);
+    let latPlusGap = Math.max(0, container.widthMm - (a.z + a.lz));
+    let latMinusGap = Math.max(0, a.z);
+
+    for (const b of activeBoxes) {
+      if (a.id === b.id) continue;
+      const overlapY = a.y < b.y + b.ly && b.y < a.y + a.ly;
+      if (!overlapY) continue;
+
+      const overlapZ = a.z < b.z + b.lz && b.z < a.z + a.lz;
+      if (overlapZ && b.x + b.lx <= a.x + 1) {
+        forwardGap = Math.min(forwardGap, Math.max(0, a.x - (b.x + b.lx)));
+      }
+
+      const overlapX = a.x < b.x + b.lx && b.x < a.x + a.lx;
+      if (overlapX) {
+        if (b.z >= a.z + a.lz - 1) {
+          latPlusGap = Math.min(latPlusGap, Math.max(0, b.z - (a.z + a.lz)));
+        }
+        if (b.z + b.lz <= a.z + 1) {
+          latMinusGap = Math.min(latMinusGap, Math.max(0, a.z - (b.z + b.lz)));
+        }
+      }
+    }
+
+    const muRaw = FRICTION_MU[a.material] ?? 30;
+    out.set(a.id, {
+      forwardGapMm: forwardGap,
+      latPlusGapMm: latPlusGap,
+      latMinusGapMm: latMinusGap,
+      mu: muRaw / 100,
+    });
+  }
+  return out;
 }
 
 const MM = 0.001; // 1000 mm = 1 Three.js world unit
@@ -358,6 +423,8 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   explodeAmount,
   cameraPreset,
   cameraResetNonce,
+  cameraFocusZone = null,
+  cameraFocusNonce = 0,
   proofOpen,
   selectedBoxId,
   activeStepBoxId = null,
@@ -368,6 +435,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   onCrateDragStart,
   onCrateDragMove,
   onCrateDragEnd,
+  onSafetyTelemetry,
   onSelectBox,
   onHoverBox,
 }) => {
@@ -402,6 +470,14 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   const slopeBaselineRef = useRef<THREE.Line | null>(null);
   const slopeAngleArcRef = useRef<THREE.Line | null>(null);
   const gradeOverlayGroupRef = useRef<THREE.Group | null>(null);
+  const lashingGroupRef = useRef<THREE.Group | null>(null);
+  const impactRippleGroupRef = useRef<THREE.Group | null>(null);
+  const crateClearanceRef = useRef<Map<string, CrateClearance>>(new Map());
+  const worstCrateRef = useRef<{
+    id: string | null;
+    ratio: number;
+    pos: THREE.Vector3;
+  }>({ id: null, ratio: 0, pos: new THREE.Vector3(0, 0.9, 0) });
   const boxMapRef = useRef<Map<string, BoxAnimState>>(new Map());
   const cargoGroupRef = useRef<THREE.Group | null>(null);
   const overlayGroupRef = useRef<THREE.Group | null>(null);
@@ -483,11 +559,13 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   const onCrateDragStartRef = useRef(onCrateDragStart);
   const onCrateDragMoveRef = useRef(onCrateDragMove);
   const onCrateDragEndRef = useRef(onCrateDragEnd);
+  const onSafetyTelemetryRef = useRef(onSafetyTelemetry);
   onSelectBoxRef.current = onSelectBox;
   onHoverBoxRef.current = onHoverBox;
   onCrateDragStartRef.current = onCrateDragStart;
   onCrateDragMoveRef.current = onCrateDragMove;
   onCrateDragEndRef.current = onCrateDragEnd;
+  onSafetyTelemetryRef.current = onSafetyTelemetry;
 
   const hasStranded = verification.strandedCount > 0;
 
@@ -1001,6 +1079,41 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     const gradeOverlayGroup = new THREE.Group();
     rigPivotGroup.add(gradeOverlayGroup);
     gradeOverlayGroupRef.current = gradeOverlayGroup;
+
+    const lashingGroup = new THREE.Group();
+    rigPivotGroup.add(lashingGroup);
+    lashingGroupRef.current = lashingGroup;
+
+    // Crisp 3D Concentric Impact Ripple Ring on #1 Stressed Zone (hidden on cold load)
+    const impactRippleGroup = new THREE.Group();
+    impactRippleGroup.visible = false;
+    const rippleInnerMat = new THREE.MeshBasicMaterial({
+      color: 0xdc2626,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      depthTest: false,
+    });
+    const rippleInner = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.24, 36), rippleInnerMat);
+    rippleInner.name = 'rippleInner';
+    rippleInner.renderOrder = 14;
+    impactRippleGroup.add(rippleInner);
+
+    const rippleOuterMat = new THREE.MeshBasicMaterial({
+      color: 0xef4444,
+      transparent: true,
+      opacity: 0.55,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      depthTest: false,
+    });
+    const rippleOuter = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.37, 36), rippleOuterMat);
+    rippleOuter.name = 'rippleOuter';
+    rippleOuter.renderOrder = 14;
+    impactRippleGroup.add(rippleOuter);
+    rigPivotGroup.add(impactRippleGroup);
+    impactRippleGroupRef.current = impactRippleGroup;
 
     const supportGroup = new THREE.Group();
     rigPivotGroup.add(supportGroup);
@@ -1647,25 +1760,26 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         studioFloorRef.current.position.y = -0.062;
       }
 
-      // Update procedural Class-8 Semi-Truck Rig, Highway Strip, CFD Streamlines & 5-Axle Force Arrows
-      if (truckRigRef.current) {
-        truckRigRef.current.update({
-          active: dSim.active,
-          playing: dSim.playing,
-          reducedMotion: reduced,
-          dtSec,
-          phaseSec: simClock.phaseSec,
-          maneuver: dSim.maneuver,
-          cabType: dSim.cabType,
-          fuelPct: dSim.fuelPct,
-          suspension: dSim.suspension,
-          suspensionFnHz: dSim.suspensionFnHz,
-          heaveY: pose.heaveY,
-          bodyPitchZ: pose.bodyPitchZ,
-          layers: dSim.layers,
-          axleLoads: dSim.axleLoads,
-        });
-      }
+      // Update procedural Class-8 Semi-Truck Rig, Highway Strip, CFD Streamlines, Bump Wave & 5-Axle Force Arrows
+      const rigTelemetry = truckRigRef.current
+        ? truckRigRef.current.update({
+            active: dSim.active,
+            playing: dSim.playing,
+            reducedMotion: reduced,
+            dtSec,
+            phaseSec: simClock.phaseSec,
+            maneuver: dSim.maneuver,
+            cabType: dSim.cabType,
+            fuelPct: dSim.fuelPct,
+            suspension: dSim.suspension,
+            suspensionFnHz: dSim.suspensionFnHz,
+            heaveY: pose.heaveY,
+            bodyPitchZ: pose.bodyPitchZ,
+            layers: dSim.layers,
+            axleLoads: dSim.axleLoads,
+            structuralStress: dSim.structuralStress,
+          })
+        : null;
 
       // Update slope reference baseline & fallback ground dashes (only when Rig highway is hidden)
       const roadRef = roadRefGroupRef.current;
@@ -1709,7 +1823,106 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         dSim.gradeOffendingBoxIds.length > 0;
       const gradeAdvisorySet = new Set(gradeAdvisoryActive ? dSim.gradeOffendingBoxIds : []);
 
-      // Update each crate's tactile settlement + X-Ray / violation / grade advisory visual state
+      // Pass A: Compute live per-crate 3-tier dynamic stress ratio (Crush / Tipping / Hazmat / Bump Shockwave)
+      const isLeafSusp = dSim.suspension === 'leaf_spring';
+      const isBumpManeuver = dSim.active && dSim.maneuver === 'rough_road';
+      const isBrakeManeuver = dSim.active && dSim.maneuver === 'brake_downhill';
+      const isCornerManeuver = dSim.active && dSim.maneuver === 'corner_wind';
+      const bumpXWorld = rigTelemetry?.bumpX ?? 0;
+      const bumpSpeedWorld = Math.max(1, rigTelemetry?.bumpSpeed ?? 6.4);
+      const omegaSusp = 2 * Math.PI * dSim.suspensionFnHz;
+      const zetaSusp = isLeafSusp ? 0.15 : 0.25;
+      const cosBrakeGrade = Math.cos(Math.atan(Math.max(0.07, dSim.gradePct / 100)));
+      const contHeightMm = Math.max(1, containerRef.current.heightMm);
+      const clearances = crateClearanceRef.current;
+
+      const crateStressMap = new Map<string, number>();
+      let maxCargoStress = 0;
+      let worstCrateId: string | null = null;
+      let worstCrateCenter: THREE.Vector3 | null = null;
+      const stressActiveMode = dSim.active || editModeRef.current || activeMinerRef.current === 'cheater';
+
+      for (const [id, st] of boxMapRef.current.entries()) {
+        if (st.data.stranded) {
+          crateStressMap.set(id, 0);
+          continue;
+        }
+        const loadAbove = ver.loadAboveKg[id] ?? 0;
+        const staticCrush =
+          st.data.maxLoadKg > 0 ? loadAbove / st.data.maxLoadKg : loadAbove > 0 ? 1.5 : 0;
+
+        let kDynEff = 1.0;
+        if (dSim.active) {
+          if (isBumpManeuver) {
+            const dxBump = bumpXWorld - st.targetPos.x;
+            if (dxBump >= -0.6 && dxBump <= 6.8) {
+              const tAfter = Math.max(0, (dxBump + 0.6) / bumpSpeedWorld);
+              const env = Math.exp(-zetaSusp * omegaSusp * tAfter);
+              const wave = reduced ? 1.0 : 0.55 + 0.45 * Math.abs(Math.cos(omegaSusp * tAfter));
+              // Air-Ride damped ~1.62x vs Leaf-Spring harsh ~3.05x bottom-crate shock
+              const peakKDyn = isLeafSusp ? 3.12 : 1.62;
+              kDynEff = dSim.kDynVertical + (peakKDyn - dSim.kDynVertical) * env * wave;
+            } else {
+              kDynEff = dSim.kDynVertical;
+            }
+          } else {
+            kDynEff = dSim.kDynVertical;
+          }
+        }
+
+        let ratio = stressActiveMode ? staticCrush * kDynEff : 0;
+        if (offendingSet.has(id)) {
+          ratio = Math.max(ratio, 1.28);
+        }
+        if (gradeAdvisorySet.has(id)) {
+          ratio = Math.max(ratio, isBrakeManeuver ? 1.22 : 1.06);
+        }
+        if (ver.hazmatViolation && ver.hazmatViolation.boxIds.includes(id)) {
+          ratio = Math.max(ratio, 1.32);
+        }
+        if (isCornerManeuver && dSim.layers.inertia) {
+          const unit = ver.roadSecurement.units[id];
+          const cl = clearances.get(id);
+          const openLat = unit ? !unit.blocking['+y'] : (cl?.latPlusGapMm ?? 0) > 50;
+          const hFrac = (st.data.y + st.data.ly * 0.5) / contHeightMm;
+          if (openLat && hFrac > 0.42 && (cl?.mu ?? 0.3) < 0.46) {
+            ratio = Math.max(ratio, 0.84 + hFrac * 0.14);
+          }
+        }
+
+        crateStressMap.set(id, ratio);
+        if (ratio > maxCargoStress) {
+          maxCargoStress = ratio;
+          worstCrateId = id;
+          worstCrateCenter = st.currentPos;
+        }
+      }
+
+      worstCrateRef.current.id = worstCrateId;
+      worstCrateRef.current.ratio = maxCargoStress;
+      if (worstCrateCenter) {
+        worstCrateRef.current.pos.copy(worstCrateCenter);
+      }
+
+      // Safe-Ghost Spotlight activates in Drive Sim or Edit whenever any crate or structural part hits Danger (>=100%)
+      const rigFrameRatio = rigTelemetry?.frameRatio ?? 0;
+      const rigBulkheadRatio = rigTelemetry?.bulkheadRatio ?? 0;
+      const rigAxleRatio = rigTelemetry?.maxAxleRatio ?? 0;
+      const safeGhostSpotlight =
+        (dSim.active || editModeRef.current) &&
+        !isXray &&
+        !isCheaterSpotlight &&
+        (maxCargoStress >= 1.0 ||
+          rigBulkheadRatio >= 1.0 ||
+          rigFrameRatio >= 1.0 ||
+          rigAxleRatio >= 1.0 ||
+          (editModeRef.current && !ver.passed));
+
+      const criticalPulseIntensity = reduced
+        ? 0.44
+        : 0.28 + 0.26 * (0.5 + 0.5 * Math.sin(simClock.phaseSec * 9.0));
+
+      // Pass B: Update each crate's settlement, individual physical motion wave, 3-tier damage highlight & Safe-Ghost Spotlight
       boxMapRef.current.forEach((st, id) => {
         if (reduced) {
           st.currentPos.copy(st.targetPos);
@@ -1735,35 +1948,119 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const isGradeAdvisory = gradeAdvisorySet.has(id);
         const isHovered = hoveredIdRef.current === id;
         const isSelected = selectedIdRef.current === id || activeStepIdRef.current === id;
+        const stressRatio = crateStressMap.get(id) ?? 0;
 
-        // ONLY unblocked/tipping flagged boxes physically rock forward during Brake -7% when Inertia layer is ON
-        const shouldRock =
+        // Individual Per-Crate Physical Motion Wave (60fps, respects prefers-reduced-motion, exact SSOT reset on pause/exit)
+        let targetShiftX = 0;
+        let targetShiftY = 0;
+        let targetShiftZ = 0;
+        let targetRotZ = 0;
+        let targetRotX = 0;
+
+        const motionLive =
           dSim.active &&
+          dSim.playing &&
+          !reduced &&
           dSim.layers.inertia &&
-          dSim.maneuver === 'brake_downhill' &&
-          (isGradeAdvisory || isOffending) &&
-          !isStranded;
-        const targetBoxRockZ = shouldRock ? 0.085 * rockingPhase : 0;
-        const targetBoxShiftX = shouldRock ? -0.035 * rockingPhase : 0;
-        if (reduced) {
-          st.group.rotation.z = targetBoxRockZ;
-          if (shouldRock) st.group.position.x = st.currentPos.x + targetBoxShiftX;
-        } else {
-          st.group.rotation.z += (targetBoxRockZ - st.group.rotation.z) * 0.18;
-          if (shouldRock) {
-            st.group.position.x = st.currentPos.x + targetBoxShiftX;
+          !isStranded &&
+          dragStateRef.current?.boxId !== id;
+
+        if (motionLive) {
+          const unit = ver.roadSecurement.units[id];
+          const cl = clearances.get(id);
+          const mu = cl?.mu ?? 0.3;
+
+          if (isBrakeManeuver) {
+            const forwardGapMm = cl?.forwardGapMm ?? 0;
+            const slipMargin = Math.max(0, dSim.brakingG - mu * cosBrakeGrade);
+            const isFrontBlocked = Boolean(unit?.blocking['-x']) || forwardGapMm <= 5;
+
+            if (isFrontBlocked && !isGradeAdvisory && !isOffending) {
+              // Front-blocked crates stay rock-solid (tiny 2-3mm elastic compression)
+              targetShiftX = -0.0025 * rockingPhase;
+              targetRotZ = 0.004 * rockingPhase;
+            } else {
+              // Unblocked or tipping-flagged crates slide into real available gap (zero clipping) & pitch forward
+              const maxSlideM = Math.min(forwardGapMm * 0.84, 175) * MM;
+              const slipScale = Math.min(1, Math.max(0.25, slipMargin / 0.42));
+              targetShiftX = -maxSlideM * slipScale * rockingPhase;
+              const aspectTip = Math.min(1.6, st.data.ly / Math.max(250, st.data.lx));
+              targetRotZ =
+                Math.min(
+                  0.135,
+                  (isGradeAdvisory || isOffending ? 0.068 : 0.026) * aspectTip +
+                    slipMargin * 0.085,
+                ) * rockingPhase;
+            }
+          } else if (isBumpManeuver) {
+            // Traveling 3D bump jolt wave front -> middle -> rear; upper-tier bounces more on Leaf 3.5Hz vs Air 1.5Hz
+            const dxBump = bumpXWorld - st.currentPos.x;
+            if (dxBump >= -0.45 && dxBump <= 5.8) {
+              const tAfter = Math.max(0, (dxBump + 0.45) / bumpSpeedWorld);
+              const env = Math.exp(-zetaSusp * omegaSusp * tAfter);
+              const tierFactor = 1 + (st.data.y / contHeightMm) * 1.45;
+              const baseHop = isLeafSusp ? 0.068 : 0.021;
+              targetShiftY = Math.max(
+                0,
+                baseHop * tierFactor * env * Math.abs(Math.sin(omegaSusp * tAfter + 0.35)),
+              );
+              targetRotZ =
+                (isLeafSusp ? 0.044 : 0.013) * tierFactor * env * Math.sin(omegaSusp * tAfter);
+              targetRotX =
+                (isLeafSusp ? 0.024 : 0.007) * tierFactor * env * Math.cos(omegaSusp * 0.8 * tAfter);
+            }
+          } else if (isCornerManeuver) {
+            // Upper-tier crates with open lateral side lean gently outward bounded by real lateral gap
+            const latGapMm = cl?.latPlusGapMm ?? 0;
+            const isLatBlocked = Boolean(unit?.blocking['+y']) || latGapMm <= 5;
+            const hFrac = (st.data.y + st.data.ly * 0.5) / contHeightMm;
+            const latMargin = Math.max(0, 0.5 - mu);
+            if (!isLatBlocked && hFrac > 0.2) {
+              const gustPulse = 0.78 + 0.22 * Math.sin(simClock.phaseSec * 2.4);
+              targetRotX = Math.min(0.105, (0.032 + latMargin * 0.16) * hFrac) * gustPulse;
+              targetShiftZ =
+                Math.min(latGapMm * 0.72, 58) * MM * hFrac * Math.min(1, latMargin / 0.25) * gustPulse;
+            }
           }
         }
 
-        // Crisp translucent architectural glass in X-Ray / Cheater spotlight; solid matte PBR otherwise
+        if (!motionLive) {
+          // Exact SSOT reset when Drive Sim pauses/exits or prefers-reduced-motion
+          st.group.rotation.x = 0;
+          st.group.rotation.z = 0;
+          if (!reduced && now - st.animStartTime - st.delayMs >= st.animDuration) {
+            st.group.position.copy(st.currentPos);
+          }
+        } else {
+          st.group.rotation.z += (targetRotZ - st.group.rotation.z) * 0.22;
+          st.group.rotation.x += (targetRotX - st.group.rotation.x) * 0.22;
+          st.group.position.set(
+            st.currentPos.x + targetShiftX,
+            st.currentPos.y + targetShiftY,
+            st.currentPos.z + targetShiftZ,
+          );
+        }
+
+        // Opacity: Safe-Ghost Spotlight (~0.35 on healthy crates when any danger >=100%), X-Ray, or solid matte PBR
         const ghostMode = isXray || (isCheaterSpotlight && !isOffending && !isSelected);
+        const isSafeGhosted =
+          safeGhostSpotlight &&
+          !isOffending &&
+          !isGradeAdvisory &&
+          !isStranded &&
+          !isSelected &&
+          !isHovered &&
+          stressRatio < 0.8;
+
         const targetOpacity = isOffending
-          ? 0.48
+          ? 0.56
           : ghostMode
             ? isStranded || isSelected
               ? 0.64
               : 0.14
-            : 1.0;
+            : isSafeGhosted
+              ? 0.35
+              : 1.0;
 
         const wantTransparent = targetOpacity < 0.99;
         if (st.material.transparent !== wantTransparent) {
@@ -1774,21 +2071,35 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           ? targetOpacity
           : st.material.opacity + (targetOpacity - st.material.opacity) * 0.22;
         st.material.depthWrite = !wantTransparent || isStranded || isSelected;
-        st.mesh.renderOrder = isOffending || isGradeAdvisory ? 4 : ghostMode ? 1 : 2;
+        st.mesh.renderOrder =
+          isOffending || isGradeAdvisory || stressRatio >= 0.8 ? 5 : ghostMode || isSafeGhosted ? 1 : 2;
 
+        // 3-Tier Structural & Cargo Damage Highlight (Safe <80% | Caution 80-99% #d97706 | Danger 100-119% #dc2626 | Critical >=120% pulsing #ef4444)
         if (isOffending) {
           st.material.color.setHex(0xef4444);
-          st.material.emissive.setHex(0xd93025);
+          st.material.emissive.setHex(0xef4444);
           st.material.emissiveIntensity =
-            activeAttackRef.current === 'clone_replay' ? 0.16 : 0.28;
-          st.edgeMaterial.color.setHex(0xc5221f);
+            activeAttackRef.current === 'clone_replay' ? 0.18 : criticalPulseIntensity;
+          st.edgeMaterial.color.setHex(0xdc2626);
+          st.edgeMaterial.opacity = 0.98;
+        } else if (stressActiveMode && stressRatio >= 1.2) {
+          st.material.color.setHex(0xfee2e2);
+          st.material.emissive.setHex(0xef4444);
+          st.material.emissiveIntensity = criticalPulseIntensity;
+          st.edgeMaterial.color.setHex(0xef4444);
+          st.edgeMaterial.opacity = 1.0;
+        } else if (stressActiveMode && stressRatio >= 1.0) {
+          st.material.color.setHex(0xfee2e2);
+          st.material.emissive.setHex(0xdc2626);
+          st.material.emissiveIntensity = 0.34;
+          st.edgeMaterial.color.setHex(0xdc2626);
           st.edgeMaterial.opacity = 0.96;
-        } else if (isGradeAdvisory) {
-          st.material.color.setHex(0xfff1f0);
-          st.material.emissive.setHex(0xd93025);
-          st.material.emissiveIntensity = 0.18;
-          st.edgeMaterial.color.setHex(0xc5221f);
-          st.edgeMaterial.opacity = 0.96;
+        } else if (stressActiveMode && stressRatio >= 0.8) {
+          st.material.color.setHex(0xfef3c7);
+          st.material.emissive.setHex(0xd97706);
+          st.material.emissiveIntensity = 0.24;
+          st.edgeMaterial.color.setHex(0xd97706);
+          st.edgeMaterial.opacity = 0.92;
         } else if (isStranded) {
           st.material.color.setHex(0xfce4e2);
           st.material.emissive.setHex(0xc5221f);
@@ -1807,12 +2118,12 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           st.material.emissiveIntensity = 0.1;
           st.edgeMaterial.color.setHex(0x1d1d1f);
           st.edgeMaterial.opacity = 0.85;
-        } else if (ghostMode) {
+        } else if (ghostMode || isSafeGhosted) {
           st.material.color.setHex(0xf0f2f5);
           st.material.emissive.setHex(0x000000);
           st.material.emissiveIntensity = 0;
           st.edgeMaterial.color.setHex(0x9aa1ad);
-          st.edgeMaterial.opacity = 0.56;
+          st.edgeMaterial.opacity = isSafeGhosted ? 0.36 : 0.56;
         } else {
           st.material.color.setHex(0xffffff);
           st.material.emissive.setHex(0x000000);
@@ -1821,6 +2132,53 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           st.edgeMaterial.opacity = 0.42;
         }
       });
+
+      // Update 3D Concentric Impact Ripple Ring on #1 Stressed Zone (Drive Sim / Edit only)
+      const rippleGroup = impactRippleGroupRef.current;
+      if (rippleGroup) {
+        const showRipple =
+          (dSim.active || editModeRef.current) &&
+          !cmpActive &&
+          (maxCargoStress >= 0.8 || rigBulkheadRatio >= 1.0 || (editModeRef.current && !ver.passed));
+        rippleGroup.visible = showRipple;
+        if (showRipple) {
+          const contLHalf = containerRef.current.lengthMm * MM * 0.5;
+          const contH = containerRef.current.heightMm * MM;
+          let rippleHex = 0xd97706;
+
+          if (isBrakeManeuver && rigBulkheadRatio >= 0.8) {
+            rippleGroup.position.set(-contLHalf - 0.14, contH * 0.52, 0);
+            rippleGroup.rotation.set(0, Math.PI / 2, 0);
+            rippleHex = rigBulkheadRatio >= 1.2 ? 0xef4444 : rigBulkheadRatio >= 1.0 ? 0xdc2626 : 0xd97706;
+          } else if (worstCrateCenter) {
+            rippleGroup.position.set(
+              worstCrateCenter.x,
+              worstCrateCenter.y + 0.18,
+              worstCrateCenter.z + 0.55,
+            );
+            rippleGroup.rotation.set(0, 0, 0);
+            rippleHex = maxCargoStress >= 1.2 ? 0xef4444 : maxCargoStress >= 1.0 ? 0xdc2626 : 0xd97706;
+          }
+
+          const inner = rippleGroup.getObjectByName('rippleInner') as THREE.Mesh | undefined;
+          const outer = rippleGroup.getObjectByName('rippleOuter') as THREE.Mesh | undefined;
+          if (inner) {
+            (inner.material as THREE.MeshBasicMaterial).color.setHex(rippleHex);
+          }
+          if (outer) {
+            const outerMat = outer.material as THREE.MeshBasicMaterial;
+            outerMat.color.setHex(rippleHex);
+            if (reduced) {
+              outer.scale.setScalar(1.25);
+              outerMat.opacity = 0.58;
+            } else {
+              const cyc = (simClock.phaseSec * 1.15) % 1;
+              outer.scale.setScalar(1.0 + cyc * 0.95);
+              outerMat.opacity = 0.72 * (1 - cyc);
+            }
+          }
+        }
+      }
 
       // Update Edit Mode Action Blue selection outline cage & ghost snap shadow
       const editCage = editSelectionCageRef.current;
@@ -1911,9 +2269,18 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
 
       renderer.render(scene, camera);
 
-      // Update projected 3D -> 2D studio callouts at ~15 fps (zero React thrash)
-      if (now - lastCalloutUpdate > 65) {
+      // Update projected 3D -> 2D studio callouts & 3-Dot Safety Traffic Light telemetry at ~12 fps (zero React thrash)
+      if (now - lastCalloutUpdate > 80) {
         lastCalloutUpdate = now;
+        if (onSafetyTelemetryRef.current) {
+          onSafetyTelemetryRef.current({
+            frameRatio: rigFrameRatio,
+            axleRatio: rigAxleRatio,
+            cargoRatio: maxCargoStress,
+            worstCrateId,
+          });
+        }
+
         const rect = renderer.domElement.getBoundingClientRect();
         const nextCallouts: ProjectedCallout[] = [];
         const c = containerRef.current;
@@ -1923,9 +2290,22 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const miner = activeMinerRef.current;
 
         const isNarrow = rect.width <= 768;
-        const padX = isNarrow ? 104 : 160;
-        const minY = isNarrow ? 120 : 108;
-        const maxY = isNarrow ? rect.height - 220 : rect.height - 96;
+        const padX = isNarrow ? 116 : 152;
+        const minY = isNarrow ? 54 : 108;
+        const bottomReserve = isNarrow
+          ? 24
+          : dSim.active || editModeRef.current
+            ? 206
+            : 108;
+        const maxY = Math.max(minY + 24, rect.height - bottomReserve);
+        // Clamp strictly inside open canvas left of the right-hand floating inspector card (zero overlap!)
+        const inspectorOcc = rect.width <= 960 ? 284 : 316;
+        const openMaxRight = isNarrow
+          ? Math.max(padX, rect.width - padX)
+          : Math.max(padX, rect.width - inspectorOcc - 160);
+        const sheetMaxRight = isNarrow
+          ? Math.max(padX, rect.width - padX)
+          : Math.max(padX, rect.width - 636);
 
         const projectPoint = (
           wx: number,
@@ -1946,11 +2326,9 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           const rawX = (tmpVec.x * 0.5 + 0.5) * rect.width;
           const rawY = (-tmpVec.y * 0.5 + 0.5) * rect.height;
           const maxRight =
-            allowWithSheet && proofOpenRef.current && !isNarrow
-              ? Math.max(padX, rect.width - 570)
-              : Math.max(padX, rect.width - padX);
+            allowWithSheet && proofOpenRef.current ? sheetMaxRight : openMaxRight;
           const x = Math.min(Math.max(rawX, padX), maxRight);
-          const y = Math.min(Math.max(rawY, minY), Math.max(minY, maxY));
+          const y = Math.min(Math.max(rawY, minY), maxY);
           const visible =
             inFront &&
             (!proofOpenRef.current || allowWithSheet) &&
@@ -2184,7 +2562,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           }
         }
 
-        // Grade Tilt & Inertial Shift Vector 3D Callouts (live in both Vehicle Sheet & Drive Sim!)
+        // Grade Tilt, Bulkhead Impact, Bump Shock & Inertial Shift Micro-Pins (max 1-2 pins, strictly clamped!)
         const activeSim = driveSimRef.current;
         const allowInertiaCallout = !activeSim.active || activeSim.layers.inertia;
         const showDownhill =
@@ -2193,27 +2571,34 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         if (showDownhill && miner !== 'cheater' && !ver.hazmatViolation) {
           const effPct = activeSim.gradePct > 0.01 ? activeSim.gradePct : 7.0;
           const effDeg = THREE.MathUtils.radToDeg(Math.atan(effPct / 100));
-          const slopePt = projectPoint(
-            0,
-            activeSim.active && activeSim.layers.rig ? -1.35 : -0.18,
-            halfWid + 0.55,
-            true,
-            true,
-            activeSim.active && activeSim.layers.rig,
-          );
-          nextCallouts.push({
-            id: 'grade-slope',
-            title: `${effPct % 1 === 0 ? effPct.toFixed(0) : effPct.toFixed(1)}% Slope Downhill Grade (${effDeg.toFixed(1)}°)`,
-            tone: 'amber',
-            ...slopePt,
-          });
 
+          if (activeSim.active) {
+            // Micro-Pin #1: Front Cab Bulkhead Impact tonnage
+            const bhPt = projectPoint(-halfLen - 0.12, c.heightMm * MM * 0.85, 0, true, true, true);
+            nextCallouts.push({
+              id: 'bulkhead-impact',
+              title: `Bulkhead Impact ${activeSim.bulkheadImpactTons.toFixed(1)}t`,
+              detail: `${activeSim.brakingG.toFixed(2)}g · -${effPct % 1 === 0 ? effPct.toFixed(0) : effPct.toFixed(1)}% grade`,
+              tone: 'crimson',
+              ...bhPt,
+            });
+          } else {
+            const slopePt = projectPoint(0, -0.18, halfWid + 0.55, true, true, false);
+            nextCallouts.push({
+              id: 'grade-slope',
+              title: `${effPct % 1 === 0 ? effPct.toFixed(0) : effPct.toFixed(1)}% Downhill Grade (${effDeg.toFixed(1)}°)`,
+              tone: 'amber',
+              ...slopePt,
+            });
+          }
+
+          // Micro-Pin #2: Top unblocked tipping crate
           const tipId = activeSim.gradeOffendingBoxIds[0];
           const tipBox = tipId ? curPlacements.find((b) => b.id === tipId) : null;
           if (tipBox && allowInertiaCallout) {
             const tipPt = projectPoint(
               (tipBox.x + tipBox.lx * 0.5) * MM - halfLen,
-              (tipBox.y + tipBox.ly) * MM + 0.68,
+              (tipBox.y + tipBox.ly) * MM + 0.62,
               (tipBox.z + tipBox.lz * 0.5) * MM - halfWid,
               true,
               true,
@@ -2221,12 +2606,28 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
             );
             nextCallouts.push({
               id: 'grade-inertial',
-              title: `${tipBox.id} Inertial Shift Vector`,
-              detail: `${activeSim.brakingG.toFixed(2)}g forward`,
+              title: `${tipBox.id} Forward Shift`,
+              detail: `${activeSim.brakingG.toFixed(2)}g unblocked`,
               tone: 'crimson',
               ...tipPt,
             });
           }
+        } else if (activeSim.active && activeSim.maneuver === 'rough_road' && miner !== 'cheater') {
+          // Micro-Pin #1: Bump / Curb Shockwave pin on #1 stressed crate or bump contact zone
+          const anchor = worstCrateCenter
+            ? projectPoint(worstCrateCenter.x, worstCrateCenter.y + 0.72, worstCrateCenter.z, true, true, true)
+            : projectPoint(bumpXWorld, 1.35, 0, true, true, true);
+          const crushPct = Math.round(maxCargoStress * 100);
+          nextCallouts.push({
+            id: 'drive-bump-shock',
+            title: isLeafSusp ? 'Bump Shock · Leaf 3.5Hz' : 'Bump Damped · Air 1.5Hz',
+            detail:
+              worstCrateId && crushPct >= 80
+                ? `${worstCrateId} ${crushPct}% · ${isLeafSusp ? '2.8×' : '1.6×'}`
+                : `${isLeafSusp ? '2.8× Harsh' : '1.6× Damped'} · ${crushPct}%`,
+            tone: maxCargoStress >= 1.0 ? 'crimson' : maxCargoStress >= 0.8 ? 'amber' : 'emerald',
+            ...anchor,
+          });
         } else if (activeSim.active && activeSim.maneuver === 'uphill' && miner !== 'cheater') {
           const pt = projectPoint(
             0,
@@ -2252,8 +2653,8 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           const pt = projectPoint(0, c.heightMm * MM + 0.42, 0, true, true, true);
           nextCallouts.push({
             id: 'drive-wind',
-            title: '0.5g Turn + 50 mph Crosswind',
-            detail: `SRT ${activeSim.srtG.toFixed(3)}g Speed Advisory`,
+            title: '0.5g Turn + 50 mph Wind',
+            detail: `SRT ${activeSim.srtG.toFixed(3)}g Advisory`,
             tone: 'amber',
             ...pt,
           });
@@ -2295,6 +2696,15 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           });
         }
 
+        // Enforce clean vertical separation if two callouts sit near each other
+        for (let i = 1; i < nextCallouts.length; i++) {
+          const prev = nextCallouts[i - 1];
+          const cur = nextCallouts[i];
+          if (prev.visible && cur.visible && Math.abs(prev.x - cur.x) < 235 && Math.abs(prev.y - cur.y) < 42) {
+            cur.y = Math.min(maxY, Math.max(minY, prev.y + 44));
+          }
+        }
+
         setCallouts(nextCallouts);
         }
       }
@@ -2320,6 +2730,10 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       (ghostWire.material as THREE.Material).dispose();
       ghostDrops.geometry.dispose();
       (ghostDrops.material as THREE.Material).dispose();
+      rippleInner.geometry.dispose();
+      rippleInnerMat.dispose();
+      rippleOuter.geometry.dispose();
+      rippleOuterMat.dispose();
       boxMapRef.current.forEach((st) => {
         st.mesh.geometry.dispose();
         st.material.dispose();
@@ -2358,6 +2772,8 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     const overlayGroup = overlayGroupRef.current;
     const supportGroup = supportGroupRef.current;
     if (!cargoGroup || !overlayGroup || !supportGroup) return;
+
+    crateClearanceRef.current = computeCrateClearances(placements, container);
 
     if (dockMeshRef.current) {
       dockMeshRef.current.visible =
@@ -3209,6 +3625,153 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     driveSim.maneuver,
   ]);
 
+  // ---------------------------------------------------------------------------
+  // 2D. EN 12195-1 Tension Lashing Straps across Top Stressed Crates (Drive Sim only)
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    const lashingGroup = lashingGroupRef.current;
+    if (!lashingGroup) return;
+
+    while (lashingGroup.children.length > 0) {
+      const child = lashingGroup.children.pop()!;
+      lashingGroup.remove(child);
+      if (child instanceof THREE.Mesh) {
+        child.geometry.dispose();
+        if (Array.isArray(child.material)) {
+          child.material.forEach((m) => m.dispose());
+        } else {
+          child.material.dispose();
+        }
+      }
+    }
+
+    if (!driveSim.active || !driveSim.layers.inertia || activeMiner === 'cheater') return;
+
+    const units = verification.roadSecurement.units;
+    const offendingSet = new Set(driveSim.gradeOffendingBoxIds);
+    const maneuverFactor =
+      driveSim.maneuver === 'brake_downhill'
+        ? driveSim.brakingG / 0.8
+        : driveSim.maneuver === 'rough_road'
+          ? driveSim.suspension === 'leaf_spring'
+            ? 1.48
+            : 1.05
+          : driveSim.maneuver === 'corner_wind'
+            ? 1.24
+            : 0.82;
+
+    const candidates = placements
+      .filter((b) => !b.stranded)
+      .map((box) => {
+        const lashDaN = units[box.id]?.lashing_daN ?? 0;
+        const loadAbove = verification.loadAboveKg[box.id] ?? 0;
+        const staticCrush = box.maxLoadKg > 0 ? loadAbove / box.maxLoadKg : 0;
+        const isTipping = offendingSet.has(box.id) && driveSim.maneuver === 'brake_downhill';
+        const tensionRatio = Math.max(
+          (lashDaN * maneuverFactor) / 185,
+          staticCrush * driveSim.kDynVertical,
+          isTipping ? 1.18 : 0,
+        );
+        return { box, lashDaN, tensionRatio, isTipping };
+      })
+      .filter((item) => item.lashDaN > 40 || item.isTipping || item.tensionRatio >= 0.78)
+      .sort((a, b) => b.tensionRatio - a.tensionRatio)
+      .slice(0, 5);
+
+    const buckleMat = new THREE.MeshStandardMaterial({
+      color: 0xd4dae3,
+      roughness: 0.25,
+      metalness: 0.75,
+    });
+
+    for (const item of candidates) {
+      const { box, tensionRatio } = item;
+      const center = boxWorldCenter(box, container, explodeAmount);
+      const bx = box.lx * MM;
+      const by = box.ly * MM;
+      const bz = box.lz * MM;
+      const topY = center.y + by * 0.5 + 0.012;
+      const strapThick = 0.012;
+      const strapWidth = 0.042;
+      const legHeight = Math.max(0.18, topY - 0.015);
+
+      const strapHex =
+        tensionRatio >= 1.15
+          ? 0xef4444
+          : tensionRatio >= 0.96
+            ? 0xdc2626
+            : tensionRatio >= 0.78
+              ? 0xd97706
+              : 0x475569;
+      const strapMat = new THREE.MeshStandardMaterial({
+        color: strapHex,
+        emissive: tensionRatio >= 0.78 ? strapHex : 0x000000,
+        emissiveIntensity: tensionRatio >= 0.96 ? 0.3 : tensionRatio >= 0.78 ? 0.18 : 0,
+        roughness: 0.52,
+        metalness: 0.12,
+      });
+
+      // Top webbing strap across crate width (Z axis)
+      const topBand = new THREE.Mesh(
+        new THREE.BoxGeometry(strapWidth, strapThick, bz + 0.044),
+        strapMat,
+      );
+      topBand.position.set(center.x, topY, center.z);
+      topBand.renderOrder = 6;
+      lashingGroup.add(topBand);
+
+      // Two tensioned vertical side tie-down legs anchored to deck lashing rings
+      for (const sideSign of [-1, 1]) {
+        const leg = new THREE.Mesh(
+          new THREE.BoxGeometry(strapWidth, legHeight, strapThick),
+          strapMat,
+        );
+        leg.position.set(
+          center.x,
+          topY - legHeight * 0.5,
+          center.z + sideSign * (bz * 0.5 + 0.022),
+        );
+        leg.renderOrder = 6;
+        lashingGroup.add(leg);
+      }
+
+      // Crisp machined ratchet tension buckle on camera-facing (+Z) side
+      const buckle = new THREE.Mesh(
+        new THREE.BoxGeometry(strapWidth * 1.4, 0.068, 0.028),
+        buckleMat.clone(),
+      );
+      buckle.position.set(center.x, Math.max(0.24, center.y), center.z + bz * 0.5 + 0.032);
+      buckle.renderOrder = 7;
+      lashingGroup.add(buckle);
+
+      // Subtle longitudinal tie-down over-strap for long unblocked crates under braking
+      if (item.isTipping && bx > 0.6) {
+        const longBand = new THREE.Mesh(
+          new THREE.BoxGeometry(bx + 0.04, strapThick, strapWidth),
+          strapMat.clone(),
+        );
+        longBand.position.set(center.x, topY + 0.008, center.z);
+        longBand.renderOrder = 6;
+        lashingGroup.add(longBand);
+      }
+    }
+    buckleMat.dispose();
+  }, [
+    container,
+    placements,
+    verification.roadSecurement.units,
+    verification.loadAboveKg,
+    explodeAmount,
+    activeMiner,
+    driveSim.active,
+    driveSim.maneuver,
+    driveSim.brakingG,
+    driveSim.suspension,
+    driveSim.kDynVertical,
+    driveSim.gradeOffendingBoxIds,
+    driveSim.layers.inertia,
+  ]);
+
   // Ensure OrbitControls is always restored if Edit Crates mode is turned off
   useEffect(() => {
     if (!editMode) {
@@ -3254,6 +3817,51 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     driveSim.active,
     compareLane?.enabled,
   ]);
+
+  // ---------------------------------------------------------------------------
+  // 3B. 3-Dot Safety Traffic Light Camera Focus Zoom (Frame / Axles / Cargo)
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    if (!cameraFocusZone || cameraFocusNonce <= 0) return;
+    const cam = cameraRef.current;
+    const ctrl = controlsRef.current;
+    if (!cam || !ctrl) return;
+
+    const halfL = container.lengthMm * MM * 0.5;
+    const H = container.heightMm * MM;
+    const liftY = driveSim.active ? 1.48 : 0;
+
+    let target: THREE.Vector3;
+    let pos: THREE.Vector3;
+
+    if (cameraFocusZone === 'frame') {
+      // Zoom smoothly onto Front Cab Bulkhead, Fifth-Wheel Kingpin & Gooseneck Main Frame
+      target = new THREE.Vector3(-halfL - 0.55, liftY + 0.68, 0.0);
+      pos = new THREE.Vector3(-halfL - 4.6, liftY + 2.35, 6.4);
+    } else if (cameraFocusZone === 'axles') {
+      // Zoom low onto Highway Strip, Traveling 3D Road Bump, Suspension Struts & 5-Axle Arrows
+      target = new THREE.Vector3(-0.6, liftY - 0.55, 0.2);
+      pos = new THREE.Vector3(-3.4, liftY + 0.72, 11.4);
+    } else {
+      // Zoom smoothly onto #1 stressed cargo crate (or center cargo stack)
+      const wc = worstCrateRef.current.pos;
+      const cx = worstCrateRef.current.id ? wc.x : 0;
+      const cy = worstCrateRef.current.id ? wc.y : H * 0.48;
+      const cz = worstCrateRef.current.id ? wc.z : 0;
+      target = new THREE.Vector3(cx, liftY + cy, cz);
+      pos = new THREE.Vector3(cx + 2.6, liftY + cy + 2.35, cz + 6.4);
+    }
+
+    camTransitionRef.current = {
+      active: true,
+      startTime: performance.now(),
+      duration: 580,
+      fromPos: cam.position.clone(),
+      toPos: pos,
+      fromTarget: ctrl.target.clone(),
+      toTarget: target,
+    };
+  }, [cameraFocusZone, cameraFocusNonce, container, driveSim.active]);
 
   return (
     <div className="arena-canvas-host" ref={mountRef}>

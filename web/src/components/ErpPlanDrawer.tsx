@@ -53,7 +53,9 @@ import {
   BRIDGE_GROUP_ORDER,
   GRADE_ORDER,
   carbonSavings,
+  computeWeightDependentFuelEconomy,
 } from '../engine/vehicleDynamics';
+import type { DriveManeuverId } from './ContainerArena3D';
 
 export type ErpPlanTab = 'plan' | 'erp' | 'vehicle';
 
@@ -78,6 +80,7 @@ interface ErpPlanDrawerProps {
   vehicleReport: VehicleDynamicsReport | null;
   gradeProfilesMap: Record<GradeProfileId, GradeComparisonEntry>;
   driveSimActive: boolean;
+  driveManeuver?: DriveManeuverId;
   onToggleDriveSim: () => void;
   sandboxActive: boolean;
   onLoadSandbox: (output: SandboxPackOutput) => void;
@@ -233,6 +236,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   vehicleReport,
   gradeProfilesMap,
   driveSimActive,
+  driveManeuver = 'cruise',
   onToggleDriveSim,
   sandboxActive,
   onLoadSandbox,
@@ -317,6 +321,19 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
     scenario.miners.baseline_ffd.ssotTrucks,
     scenario.miners.beam_lns.ssotTrucks,
   ]);
+
+  const gvwFuelEconomy = useMemo(() => {
+    const safeMpg = Number.isFinite(fleetMpg) && fleetMpg > 0 ? Math.min(fleetMpg, 100) : null;
+    if (safeMpg === null || !activeFuelState) return null;
+    const uphillPct = driveSimActive && driveManeuver === 'uphill' ? 6.0 : 0;
+    return computeWeightDependentFuelEconomy(activeFuelState.axles.gvw_kg, safeMpg, uphillPct);
+  }, [fleetMpg, activeFuelState, driveSimActive, driveManeuver]);
+
+  const uphillFuelEconomy = useMemo(() => {
+    const safeMpg = Number.isFinite(fleetMpg) && fleetMpg > 0 ? Math.min(fleetMpg, 100) : null;
+    if (safeMpg === null || !activeFuelState) return null;
+    return computeWeightDependentFuelEconomy(activeFuelState.axles.gvw_kg, safeMpg, 6.0);
+  }, [fleetMpg, activeFuelState]);
 
   // Live strict ERP parser preview matching `subnet/packtensor/erp.py`
   const erpResult = useMemo(() => {
@@ -840,26 +857,32 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                   ))}
                 </div>
 
-                <p className="erp-note">
-                  Source sample: <code className="mono">{ERP_SAMPLES[erpFormat].sourceFile}</code>{' '}
-                  (strict parser matching <code className="mono">erp.py</code>, zero dimension
-                  guessing).
-                </p>
+                <details className="erp-raw-details">
+                  <summary className="erp-raw-summary">Raw EDI 204 / JSON / CSV Paste</summary>
+                  <div className="erp-raw-details__body">
+                    <p className="erp-note">
+                      Source sample:{' '}
+                      <code className="mono">{ERP_SAMPLES[erpFormat].sourceFile}</code> (strict
+                      parser matching <code className="mono">erp.py</code>, zero dimension
+                      guessing).
+                    </p>
 
-                <label className="sr-only" htmlFor="erp-payload-editor">
-                  ERP payload text
-                </label>
-                <textarea
-                  id="erp-payload-editor"
-                  className="erp-textarea mono"
-                  rows={5}
-                  spellCheck={false}
-                  value={erpPayload}
-                  onChange={(e) => {
-                    setErpPayload(e.target.value);
-                    setCustomRows(null);
-                  }}
-                />
+                    <label className="sr-only" htmlFor="erp-payload-editor">
+                      ERP payload text
+                    </label>
+                    <textarea
+                      id="erp-payload-editor"
+                      className="erp-textarea mono"
+                      rows={5}
+                      spellCheck={false}
+                      value={erpPayload}
+                      onChange={(e) => {
+                        setErpPayload(e.target.value);
+                        setCustomRows(null);
+                      }}
+                    />
+                  </div>
+                </details>
 
                 {erpResult.ok ? (
                   <div className="erp-preview">
@@ -1583,6 +1606,30 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                         <span className="co2-mini-field__unit mono">MPG</span>
                       </label>
                     </div>
+
+                    {gvwFuelEconomy && (
+                      <div className="co2-gvw-card" aria-label="GVW-adjusted effective fuel economy">
+                        <div className="co2-gvw-card__head">
+                          <span className="co2-gvw-card__title">GVW-Adjusted Fuel Economy</span>
+                          <span className="co2-gvw-card__metric mono">
+                            <strong>{gvwFuelEconomy.effective_mpg.toFixed(2)} MPG</strong>
+                            <span>· {gvwFuelEconomy.liters_per_100km.toFixed(1)} L/100km</span>
+                          </span>
+                        </div>
+                        <div className="co2-gvw-card__meta mono">
+                          <span>
+                            {gvwFuelEconomy.delta_pct >= 0 ? '+' : ''}
+                            {gvwFuelEconomy.delta_pct.toFixed(1)}% vs {gvwFuelEconomy.baseline_mpg.toFixed(1)} base
+                          </span>
+                          {uphillFuelEconomy && gvwFuelEconomy.uphill_grade_pct === 0 && (
+                            <span>+6% climb: {uphillFuelEconomy.effective_mpg.toFixed(2)} MPG</span>
+                          )}
+                        </div>
+                        <p className="co2-gvw-card__note">
+                          Physics-adjusted from GVW ({Math.round(gvwFuelEconomy.gvw_kg).toLocaleString()} kg) + Aero ({gvwFuelEconomy.p_aero_kw.toFixed(1)} kW) + Roll ({gvwFuelEconomy.p_roll_kw.toFixed(1)} kW, C_rr {gvwFuelEconomy.c_rr}){gvwFuelEconomy.p_grade_kw > 0 ? ` + +6% Grade (${gvwFuelEconomy.p_grade_kw.toFixed(1)} kW)` : ''}.
+                        </p>
+                      </div>
+                    )}
                   </section>
 
                   {/* ABOVE THE FOLD 4: Law 10 Hazmat Guard Single Crisp Green Shield Row */}

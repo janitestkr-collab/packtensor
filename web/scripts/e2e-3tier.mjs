@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = resolve(__dirname, '..');
-const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-stage513-profile';
-const PORT = 4191;
-const CDP_PORT = 9241;
+const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-stage514-profile';
+const PORT = 4192;
+const CDP_PORT = 9242;
 const CHROME_EXE = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -320,6 +320,7 @@ try {
     driveSimInitiallyClosed: !document.querySelector('.drivesim-popover'),
     editPopoverInitiallyClosed: !document.querySelector('.edit-popover'),
     pipCaption: document.querySelector('.pip-caption__main')?.textContent?.trim(),
+    dockButtons: [...document.querySelectorAll('.cad-toolbar .cad-pill-btn')].map(b => b.textContent?.trim()),
     erpBtnText: document.querySelector('.erp-plan-btn')?.textContent?.trim(),
     faviconHref: document.querySelector('link[rel="icon"]')?.getAttribute('href')?.slice(0, 32),
     overflowX: document.documentElement.scrollWidth > window.innerWidth,
@@ -330,15 +331,19 @@ try {
   assert(cold1440.minerCount === 4, `Expected 4 miner rows, got ${cold1440.minerCount}`);
   assert(cold1440.diagnosticsInitiallyCollapsed, 'Diagnostics tray should start collapsed');
   assert(cold1440.driveSimInitiallyClosed, 'Drive Sim popover should stay closed on cold load');
-  assert(cold1440.editPopoverInitiallyClosed, 'Edit Crates popover should stay closed on cold load');
+  assert(cold1440.editPopoverInitiallyClosed, 'Edit popover should stay closed on cold load');
+  assert(
+    JSON.stringify(cold1440.dockButtons) === JSON.stringify(['ISO', 'Top', 'X-Ray', 'Explode', 'Edit', 'Drive Sim', 'Compare']),
+    `Streamlined Stage 5.14 dock buttons mismatch: ${JSON.stringify(cold1440.dockButtons)}`,
+  );
   assert(cold1440.diagnosticsToggleText?.includes('10/10 Invariants Pass'), `Unexpected diagnostics toggle: ${cold1440.diagnosticsToggleText}`);
   assert(cold1440.erpBtnText === 'ERP / Plan', `Unexpected ERP button text: ${cold1440.erpBtnText}`);
   assert(cold1440.faviconHref?.startsWith('data:image/svg+xml'), 'Favicon data URI missing');
   assert(!cold1440.overflowX, 'Horizontal overflow on 1440px cold load');
   report.pass1_macro.coldLoad = cold1440;
 
-  // Capture 1440px Stage 5.12 calm static CAD studio workspace screenshot
-  report.screenshots.push(await cdp.screenshot('preview-stage512-1440.png'));
+  // Capture 1440px Stage 5.14 calm static CAD studio workspace screenshot
+  report.screenshots.push(await cdp.screenshot('preview-stage514-1440.png'));
 
   // Scenario switching (all 3 scenarios) + capture Insulated Pharma Reefer screenshot
   const scenarioReceipts = [];
@@ -539,15 +544,17 @@ try {
     document.querySelector('.pip-trigger')?.click();
     await new Promise(r => setTimeout(r, 750));
     const compareOnAfterPip = compareBtn?.getAttribute('aria-pressed') === 'true';
+    const pipHiddenInCompare = !document.querySelector('.companion-card');
     const brakeBtn = [...document.querySelectorAll('.drivesim-pill-btn')].find(b => b.textContent?.includes('Brake -7%'));
     brakeBtn?.click();
     await new Promise(r => setTimeout(r, 850));
     const compareBrakeCallouts = [...document.querySelectorAll('.scene-callout')].map(el => el.textContent?.trim());
-    return { compareInitiallyOff, compareOnAfterPip, compareBrakeCallouts };
+    return { compareInitiallyOff, compareOnAfterPip, pipHiddenInCompare, compareBrakeCallouts };
   })()`);
   assert(
     companionRes.compareInitiallyOff &&
       companionRes.compareOnAfterPip &&
+      companionRes.pipHiddenInCompare &&
       companionRes.compareBrakeCallouts.some((c) => c?.includes('Baseline FFD · 2 Trucks')) &&
       companionRes.compareBrakeCallouts.some((c) => c?.includes('PackTensor · 1 Truck')),
     `3D Compare mode failed: ${JSON.stringify(companionRes)}`,
@@ -625,9 +632,9 @@ try {
   assert(cadRes.mid === '60%' && cadRes.popoverClosed, 'Explode slider failed');
   report.pass2_meso.xrayAndExplode = cadRes;
 
-  // 3. Camera presets
+  // 3. Camera presets (streamlined ISO | Top in Stage 5.14)
   const camRes = [];
-  for (const preset of ['Side', 'Top', 'Dock', 'ISO']) {
+  for (const preset of ['Top', 'ISO']) {
     const r = await cdp.eval(`(async () => {
       const btns = [...document.querySelectorAll('.cad-group[aria-label="Camera views"] .cad-pill-btn')];
       const target = btns.find(b => b.textContent.trim() === ${JSON.stringify(preset)});
@@ -721,9 +728,16 @@ try {
     dialog?.querySelector('.stepper-reset-btn')?.click();
     await new Promise(r => setTimeout(r, 150));
 
-    // Switch to Tab 2: ERP Import & Freight
+    // Switch to Tab 2: ERP Import & Freight + Stage 5.14 collapsed native <details> Raw EDI textarea
     dialog?.querySelector('#tab-erp-sandbox')?.click();
     await new Promise(r => setTimeout(r, 200));
+    const rawEdiDetails = dialog?.querySelector('.erp-raw-details');
+    const rawEdiInitiallyCollapsed = rawEdiDetails ? !rawEdiDetails.open : false;
+    rawEdiDetails?.querySelector('summary')?.click();
+    await new Promise(r => setTimeout(r, 120));
+    const rawEdiOpenedWithTextarea = Boolean(rawEdiDetails?.open && rawEdiDetails?.querySelector('#erp-payload-editor'));
+    rawEdiDetails?.querySelector('summary')?.click();
+    await new Promise(r => setTimeout(r, 120));
     const sampleResults = [];
     for (const pill of [...(dialog?.querySelectorAll('.erp-sample-pill') ?? [])]) {
       pill.click();
@@ -747,6 +761,8 @@ try {
       vdPanel?.querySelector('.vd-gvw-strip__metric')?.textContent?.trim() ?? '';
 
     const day100Gvw = getGvwText();
+    const getGvwMpg = () => vdPanel?.querySelector('.co2-gvw-card__metric')?.textContent?.trim() ?? '';
+    const day100Mpg = getGvwMpg();
     const miniBtns = [...(vdPanel?.querySelectorAll('.vd-mini-seg__btn') ?? [])];
     const sleeperBtn = miniBtns.find((b) => b.textContent?.trim() === 'Sleeper');
     const dayBtn = miniBtns.find((b) => b.textContent?.trim() === 'Day');
@@ -756,10 +772,12 @@ try {
     sleeperBtn?.click();
     await new Promise(r => setTimeout(r, 180));
     const sleeper100Gvw = getGvwText();
+    const sleeper100Mpg = getGvwMpg();
 
     arrivalBtn?.click();
     await new Promise(r => setTimeout(r, 180));
     const sleeper10Gvw = getGvwText();
+    const sleeper10Mpg = getGvwMpg();
 
     // Restore Day Cab + 100% Fuel
     dayBtn?.click();
@@ -861,6 +879,10 @@ try {
       day100Gvw,
       sleeper100Gvw,
       sleeper10Gvw,
+      day100Mpg,
+      sleeper100Mpg,
+      sleeper10Mpg,
+      gvwMpgNoteOk: (vdPanel?.querySelector('.co2-gvw-card__note')?.textContent ?? '').includes('Physics-adjusted from GVW'),
       gradeReceipts,
       live3dCallouts,
       defaultCo2Has903,
@@ -870,9 +892,20 @@ try {
       vdDetailsInitiallyCollapsed,
       ...preservedChecks,
     };
-    return { isOpen: dialog?.open ?? false, stepBadge, stepRows, exportBtns, sampleResults, freightNote, vehicleCheck };
+    return {
+      isOpen: dialog?.open ?? false,
+      stepBadge,
+      stepRows,
+      exportBtns,
+      rawEdiInitiallyCollapsed,
+      rawEdiOpenedWithTextarea,
+      sampleResults,
+      freightNote,
+      vehicleCheck,
+    };
   })()`);
   assert(erpPlanTest.isOpen, 'ERP / Plan dialog failed to open');
+  assert(erpPlanTest.rawEdiInitiallyCollapsed && erpPlanTest.rawEdiOpenedWithTextarea, `Raw EDI <details> collapse failed: ${JSON.stringify(erpPlanTest)}`);
   assert(erpPlanTest.stepBadge === 'Step 12/36' && erpPlanTest.stepRows === 36, `Forklift stepper failed: ${JSON.stringify(erpPlanTest)}`);
   assert(erpPlanTest.exportBtns.includes('Export CSV') && erpPlanTest.exportBtns.includes('Export JSON'), 'Export CSV/JSON buttons missing');
   assert(
@@ -889,13 +922,18 @@ try {
       erpPlanTest.vehicleCheck.bridgeRows === 10 &&
       erpPlanTest.vehicleCheck.day100Gvw !== erpPlanTest.vehicleCheck.sleeper100Gvw &&
       erpPlanTest.vehicleCheck.sleeper100Gvw !== erpPlanTest.vehicleCheck.sleeper10Gvw &&
+      erpPlanTest.vehicleCheck.day100Mpg.includes('MPG') &&
+      erpPlanTest.vehicleCheck.day100Mpg.includes('L/100km') &&
+      erpPlanTest.vehicleCheck.day100Mpg !== erpPlanTest.vehicleCheck.sleeper100Mpg &&
+      erpPlanTest.vehicleCheck.sleeper100Mpg !== erpPlanTest.vehicleCheck.sleeper10Mpg &&
+      erpPlanTest.vehicleCheck.gvwMpgNoteOk &&
       erpPlanTest.vehicleCheck.gradeReceipts.length === 4 &&
       erpPlanTest.vehicleCheck.gradeReceipts[0].hasTippingAdvisory === false &&
       erpPlanTest.vehicleCheck.gradeReceipts[1].hasTippingAdvisory === true &&
       erpPlanTest.vehicleCheck.gradeReceipts[2].hasTippingAdvisory === true &&
       erpPlanTest.vehicleCheck.gradeReceipts[3].hasTippingAdvisory === true &&
-      erpPlanTest.vehicleCheck.live3dCallouts.some((c) => c?.includes('7% Slope Downhill Grade')) &&
-      erpPlanTest.vehicleCheck.live3dCallouts.some((c) => c?.includes('Inertial Shift Vector')) &&
+      erpPlanTest.vehicleCheck.live3dCallouts.some((c) => c?.includes('7% Downhill Grade')) &&
+      erpPlanTest.vehicleCheck.live3dCallouts.some((c) => c?.includes('Forward Shift')) &&
       erpPlanTest.vehicleCheck.defaultCo2Has903 &&
       erpPlanTest.vehicleCheck.customCo2Has316 &&
       erpPlanTest.vehicleCheck.invalidCo2ShowsAlert &&
@@ -1036,14 +1074,17 @@ try {
   );
   report.pass2_meso.liveCargoSandbox = { ...sandboxPassTest, sandboxReturn };
 
-  // 5B. Interactive 3D Real-Physics Drive Simulation ("Drive Sim": 5 presets + 4 layers + Air/Leaf + Play/Pause)
+  // 5B. Stage 5.14 Interactive 3D Real-Physics Drive Simulation (Bump / Curb Air vs Leaf, 3-Dot Safety Zoom, Brake Bulkhead Damage, PiP Auto-Hide, GVW-Adjusted MPG, Clamped Micro-Pins)
   const driveSimTest = await cdp.eval(`(async () => {
     const driveBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.trim() === 'Drive Sim');
     driveBtn?.click();
     await new Promise(r => setTimeout(r, 700));
     const pop = document.querySelector('.drivesim-popover');
+    const pipHiddenInDriveSim = !document.querySelector('.companion-card');
+    const noDoublePopover = !document.querySelector('.edit-popover') && !document.querySelector('.explode-popover');
     const presetBtns = [...(pop?.querySelectorAll('.drivesim-pill-btn') ?? [])];
     const layerBtns = [...(pop?.querySelectorAll('.drivesim-layer-chip') ?? [])];
+    const safetyBtns = [...(pop?.querySelectorAll('.safety-zone-btn') ?? [])];
 
     // Verify all 4 visual layers default ON (aria-pressed="true") and toggle independently
     const layersInitial = layerBtns.map(b => ({
@@ -1053,10 +1094,10 @@ try {
     const layerToggles = [];
     for (const lb of layerBtns) {
       lb.click();
-      await new Promise(r => setTimeout(r, 110));
+      await new Promise(r => setTimeout(r, 100));
       const offState = lb.getAttribute('aria-pressed');
       lb.click();
-      await new Promise(r => setTimeout(r, 110));
+      await new Promise(r => setTimeout(r, 100));
       const onState = lb.getAttribute('aria-pressed');
       layerToggles.push({
         label: lb.textContent?.trim(),
@@ -1065,7 +1106,7 @@ try {
       });
     }
 
-    // Stage 5.13 contrast polish check: inactive Drive Sim pill = #1d1d1f, active Action Blue pill = #ffffff on #0066cc
+    // Contrast polish check: inactive Drive Sim pill = #1d1d1f, active Action Blue pill = #ffffff on #0066cc
     const activePill = presetBtns.find((b) => b.getAttribute('aria-pressed') === 'true');
     const inactivePill = presetBtns.find((b) => b.getAttribute('aria-pressed') === 'false');
     const contrastCheck = {
@@ -1085,64 +1126,130 @@ try {
       });
     }
 
-    // Toggle Air-Ride <-> Leaf-Spring on Rough Road and check K_dyn change (1.38x -> 2.52x)
+    // Verify 3-Dot Safety Zone Zoom buttons (Frame / Axles / Cargo)
+    const safetyZoomRes = [];
+    for (const sb of safetyBtns) {
+      sb.click();
+      await new Promise(r => setTimeout(r, 200));
+      safetyZoomRes.push({
+        label: sb.textContent?.trim(),
+        pressed: sb.getAttribute('aria-pressed'),
+      });
+    }
+    // Click active Cargo dot again to smoothly return to ISO view
+    safetyBtns[safetyBtns.length - 1]?.click();
+    await new Promise(r => setTimeout(r, 220));
+
+    // Switch to Bump / Curb & compare Air-Ride (1.5Hz) vs Leaf-Spring (3.5Hz)
+    const bumpBtn = presetBtns.find(b => b.textContent?.includes('Bump / Curb'));
+    bumpBtn?.click();
+    await new Promise(r => setTimeout(r, 420));
     const suspBtn = pop?.querySelector('.drivesim-susp-btn');
     const beforeSusp = pop?.querySelector('.drivesim-readout')?.textContent?.trim() ?? '';
-    suspBtn?.click();
-    await new Promise(r => setTimeout(r, 220));
-    const afterSusp = pop?.querySelector('.drivesim-readout')?.textContent?.trim() ?? '';
+    const airCallouts = [...document.querySelectorAll('.scene-callout')].map(el => el.textContent?.trim());
 
-    // Restore Air-Ride and test Play/Pause, then settle on Brake -7% for hero screenshot
     suspBtn?.click();
-    await new Promise(r => setTimeout(r, 120));
-    const brakeBtn = presetBtns.find(b => b.textContent?.includes('Brake -7%'));
-    brakeBtn?.click();
-    await new Promise(r => setTimeout(r, 750));
-    const pauseBtn = pop?.querySelector('.drivesim-icon-btn');
-    const playStateBefore = pauseBtn?.getAttribute('aria-pressed');
-    pauseBtn?.click();
-    await new Promise(r => setTimeout(r, 120));
-    const playStateAfter = pauseBtn?.getAttribute('aria-pressed');
-    pauseBtn?.click();
-    await new Promise(r => setTimeout(r, 260));
+    await new Promise(r => setTimeout(r, 950));
+    const afterSusp = pop?.querySelector('.drivesim-readout')?.textContent?.trim() ?? '';
+    const leafCallouts = [...document.querySelectorAll('.scene-callout')].map(el => el.textContent?.trim());
+
+    // Verify every projected callout stays strictly left of right-hand .inspector-card (zero overlap!)
+    const inspRect = document.querySelector('.inspector-card')?.getBoundingClientRect();
+    const leafCalloutOverlap = [...document.querySelectorAll('.scene-callout')].some((el) => {
+      const r = el.getBoundingClientRect();
+      return inspRect && r.right > inspRect.left + 2 && r.bottom > inspRect.top && r.top < inspRect.bottom;
+    });
+
     return {
       popoverOpen: !!pop,
+      pipHiddenInDriveSim,
+      noDoublePopover,
       presetCount: presetBtns.length,
+      presetLabels: presetBtns.map(b => b.textContent?.trim()),
       layerCount: layerBtns.length,
+      safetyDotCount: safetyBtns.length,
+      safetyZoomRes,
       layersInitial,
       layerToggles,
       maneuvers,
       beforeSusp,
       afterSusp,
-      playStateBefore,
-      playStateAfter,
+      airCallouts,
+      leafCallouts,
+      leafCalloutOverlap,
       contrastCheck,
     };
   })()`);
   assert(
     driveSimTest.popoverOpen &&
+      driveSimTest.pipHiddenInDriveSim &&
+      driveSimTest.noDoublePopover &&
       driveSimTest.presetCount === 5 &&
+      driveSimTest.presetLabels.includes('Bump / Curb') &&
       driveSimTest.layerCount === 4 &&
+      driveSimTest.safetyDotCount === 3 &&
+      driveSimTest.safetyZoomRes.every((z) => z.pressed === 'true') &&
       driveSimTest.contrastCheck?.inactiveColor === 'rgb(29, 29, 31)' &&
       driveSimTest.contrastCheck?.activeColor === 'rgb(255, 255, 255)' &&
       driveSimTest.contrastCheck?.activeBg === 'rgb(0, 102, 204)' &&
       driveSimTest.layersInitial.every((l) => l.pressed === 'true') &&
       driveSimTest.layerToggles.every((l) => l.offState === 'false' && l.onState === 'true') &&
       driveSimTest.beforeSusp.includes('1.38×') &&
+      driveSimTest.beforeSusp.includes('MPG') &&
       driveSimTest.afterSusp.includes('2.52×') &&
-      driveSimTest.playStateBefore === 'true' &&
-      driveSimTest.playStateAfter === 'false',
-    `Drive Sim test failed: ${JSON.stringify(driveSimTest)}`,
+      driveSimTest.leafCallouts.some((c) => c?.includes('Bump Shock · Leaf 3.5Hz')) &&
+      !driveSimTest.leafCalloutOverlap,
+    `Drive Sim Stage 5.14 test failed: ${JSON.stringify(driveSimTest)}`,
   );
-  report.screenshots.push(await cdp.screenshot('preview-stage511-drivesim-brake.png'));
+  // Verify Uphill +6% drops GVW-adjusted MPG realistically vs flat Cruise
+  const cruiseReadout = driveSimTest.maneuvers.find((m) => m.label === 'Cruise')?.readout ?? '';
+  const uphillReadout = driveSimTest.maneuvers.find((m) => m.label === 'Uphill +6%')?.readout ?? '';
+  const parseMpg = (s) => {
+    const m = s.match(/(\d+(?:\.\d+)?)\s*MPG/);
+    return m ? Number(m[1]) : NaN;
+  };
+  assert(
+    parseMpg(cruiseReadout) > parseMpg(uphillReadout) && parseMpg(uphillReadout) > 1.0,
+    `Expected Uphill +6% MPG < Cruise MPG: cruise="${cruiseReadout}" uphill="${uphillReadout}"`,
+  );
 
-  // Capture Corner 0.5g + 50 mph crosswind 3D hero screenshot
-  await cdp.eval(`(async () => {
-    const cornerBtn = [...document.querySelectorAll('.drivesim-pill-btn')].find(b => b.textContent?.includes('Corner 0.5g'));
-    cornerBtn?.click();
+  // Capture Stage 5.14 Bump / Curb + Leaf 3.5Hz hero screenshot!
+  report.screenshots.push(await cdp.screenshot('preview-stage514-bump-leaf.png'));
+
+  // Now switch back to Air 1.5Hz, activate Brake -7%, test Play/Pause & Bulkhead Impact clamping, and capture screenshot!
+  const brakeDamageCheck = await cdp.eval(`(async () => {
+    const pop = document.querySelector('.drivesim-popover');
+    const suspBtn = pop?.querySelector('.drivesim-susp-btn');
+    if (suspBtn?.textContent?.includes('Leaf')) {
+      suspBtn.click();
+      await new Promise(r => setTimeout(r, 140));
+    }
+    const brakeBtn = [...(pop?.querySelectorAll('.drivesim-pill-btn') ?? [])].find(b => b.textContent?.includes('Brake -7%'));
+    brakeBtn?.click();
     await new Promise(r => setTimeout(r, 850));
+    const pauseBtn = pop?.querySelector('.drivesim-icon-btn');
+    const playStateBefore = pauseBtn?.getAttribute('aria-pressed');
+    pauseBtn?.click();
+    await new Promise(r => setTimeout(r, 120));
+    const playStateAfter = pauseBtn?.getAttribute('aria-pressed');
+    pauseBtn?.click();
+    await new Promise(r => setTimeout(r, 420));
+    const brakeCallouts = [...document.querySelectorAll('.scene-callout')].map(el => el.textContent?.trim());
+    const inspRect = document.querySelector('.inspector-card')?.getBoundingClientRect();
+    const brakeCalloutOverlap = [...document.querySelectorAll('.scene-callout')].some((el) => {
+      const r = el.getBoundingClientRect();
+      return inspRect && r.right > inspRect.left + 2 && r.bottom > inspRect.top && r.top < inspRect.bottom;
+    });
+    return { playStateBefore, playStateAfter, brakeCallouts, brakeCalloutOverlap };
   })()`);
-  report.screenshots.push(await cdp.screenshot('preview-stage511-drivesim-corner.png'));
+  assert(
+    brakeDamageCheck.playStateBefore === 'true' &&
+      brakeDamageCheck.playStateAfter === 'false' &&
+      brakeDamageCheck.brakeCallouts.some((c) => c?.includes('Bulkhead Impact')) &&
+      !brakeDamageCheck.brakeCalloutOverlap,
+    `Brake -7% bulkhead damage check failed: ${JSON.stringify(brakeDamageCheck)}`,
+  );
+  report.screenshots.push(await cdp.screenshot('preview-stage514-brake-damage.png'));
 
   // Turn Drive Sim OFF and reset grade to Flat 0% via Cruise so subsequent tests start clean
   await cdp.eval(`(async () => {
@@ -1153,36 +1260,39 @@ try {
     driveBtn?.click();
     await new Promise(r => setTimeout(r, 700));
   })()`);
-  report.pass2_meso.driveSim = driveSimTest;
+  report.pass2_meso.driveSim = { ...driveSimTest, brakeDamageCheck };
 
-  // 5C. Stage 5.13 Direct 3D Mouse Crate Drag-and-Drop, 4 Pro CAD Controls, Hand-Edited Export & 5 ISO/US Containers
+  // 5C. Direct 3D Mouse Crate Drag-and-Drop, 4 Pro CAD Controls, PiP Auto-Hide, Hand-Edited Export & 5 ISO/US Containers
   const editModeOpen = await cdp.eval(`(async () => {
-    const editBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.includes('Edit Crates'));
+    const editBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.trim() === 'Edit');
     editBtn?.click();
     await new Promise(r => setTimeout(r, 400));
     const pop = document.querySelector('.edit-popover');
+    const pipHiddenInEdit = !document.querySelector('.companion-card');
+    const noDoublePopover = !document.querySelector('.drivesim-popover') && !document.querySelector('.explode-popover');
     const snapBtn = [...(pop?.querySelectorAll('.edit-tool-btn') ?? [])].find(b => b.textContent?.includes('Snap'));
     const sizeBtns = [...(pop?.querySelectorAll('.container-size-btn') ?? [])].map(b => ({
       label: b.textContent?.trim(),
       pressed: b.getAttribute('aria-pressed'),
     }));
-    const autoCogOnEdit = !!document.querySelector('.cog-svg');
     return {
       editPressed: editBtn?.getAttribute('aria-pressed'),
       popoverOpen: !!pop,
+      pipHiddenInEdit,
+      noDoublePopover,
       snapDefaultOn: snapBtn?.getAttribute('aria-pressed') === 'true',
       sizeBtns,
-      autoCogOnEdit,
     };
   })()`);
   assert(
     editModeOpen.editPressed === 'true' &&
       editModeOpen.popoverOpen &&
+      editModeOpen.pipHiddenInEdit &&
+      editModeOpen.noDoublePopover &&
       editModeOpen.snapDefaultOn &&
       editModeOpen.sizeBtns.length === 5 &&
-      editModeOpen.sizeBtns.some((s) => s.label === '40ft HC' && s.pressed === 'true') &&
-      editModeOpen.autoCogOnEdit,
-    `Edit Crates open failed: ${JSON.stringify(editModeOpen)}`,
+      editModeOpen.sizeBtns.some((s) => s.label === '40ft HC' && s.pressed === 'true'),
+    `Edit mode open failed: ${JSON.stringify(editModeOpen)}`,
   );
 
   // Locate a crate in 3D canvas and perform a real 3D mouse drag-and-drop!
@@ -1302,19 +1412,20 @@ try {
     `CAD convenience tools / hand-edited export failed: ${JSON.stringify(cadToolsRes)}`,
   );
 
-  // Switch ISO/US Container Size to 53ft Van (with Drive Sim ON to verify dynamic trailer length & 5-axle rig!)
+  // Switch ISO/US Container Size to 53ft Van -> Drive Sim (verifies single sub-pill, zero double-stack!)
   const van53Res = await cdp.eval(`(async () => {
     const pop = document.querySelector('.edit-popover');
     const vanBtn = [...(pop?.querySelectorAll('.container-size-btn') ?? [])].find(b => b.textContent?.trim() === '53ft Van');
     vanBtn?.click();
-    await new Promise(r => setTimeout(r, 950));
+    await new Promise(r => setTimeout(r, 850));
+    const pressedBeforeDrive = vanBtn?.getAttribute('aria-pressed');
     const driveBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.trim() === 'Drive Sim');
-    if (driveBtn?.getAttribute('aria-pressed') !== 'true') {
-      driveBtn?.click();
-      await new Promise(r => setTimeout(r, 850));
-    }
+    driveBtn?.click();
+    await new Promise(r => setTimeout(r, 800));
+    const singleSubPill = Boolean(document.querySelector('.drivesim-popover')) && !document.querySelector('.edit-popover');
     return {
-      pressed: vanBtn?.getAttribute('aria-pressed'),
+      pressed: pressedBeforeDrive,
+      singleSubPill,
       sub: document.querySelector('.inspector-card__sub')?.textContent?.trim(),
       diag: document.querySelector('.diagnostics-toggle__label')?.textContent?.trim(),
       banner: document.querySelector('.sandbox-banner__label')?.textContent?.trim(),
@@ -1322,27 +1433,32 @@ try {
   })()`);
   assert(
     van53Res.pressed === 'true' &&
+      van53Res.singleSubPill &&
       van53Res.sub?.includes('16,002') &&
       van53Res.sub?.includes('2,500') &&
       van53Res.sub?.includes('2,743') &&
       van53Res.diag?.includes('10/10 Invariants Pass'),
     `53ft Van container switch failed: ${JSON.stringify(van53Res)}`,
   );
-  report.screenshots.push(await cdp.screenshot('preview-stage513-53ft-van.png'));
 
-  // Switch ISO/US Container Size to 20ft Std (turn Drive Sim OFF first so compact 20ft + staging dock is crystal clear!)
+  // Switch ISO/US Container Size to 20ft Std & verify "26 Stranded Units" callout stays strictly left of right-hand card!
   const std20Res = await cdp.eval(`(async () => {
-    const driveBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.trim() === 'Drive Sim');
-    if (driveBtn?.getAttribute('aria-pressed') === 'true') {
-      driveBtn?.click();
-      await new Promise(r => setTimeout(r, 450));
-    }
+    const editBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.trim() === 'Edit');
+    editBtn?.click();
+    await new Promise(r => setTimeout(r, 350));
+    const singleEditPill = Boolean(document.querySelector('.edit-popover')) && !document.querySelector('.drivesim-popover');
     const pop = document.querySelector('.edit-popover');
     const std20Btn = [...(pop?.querySelectorAll('.container-size-btn') ?? [])].find(b => b.textContent?.trim() === '20ft Std');
     std20Btn?.click();
     await new Promise(r => setTimeout(r, 950));
+    const inspRect = document.querySelector('.inspector-card')?.getBoundingClientRect();
+    const strandedCallout = [...document.querySelectorAll('.scene-callout')].find(el => el.textContent?.includes('Stranded'));
+    const cRect = strandedCallout?.getBoundingClientRect();
+    const calloutClampedLeft = !cRect || !inspRect || cRect.right <= inspRect.left + 2;
     return {
       pressed: std20Btn?.getAttribute('aria-pressed'),
+      singleEditPill,
+      calloutClampedLeft,
       sub: document.querySelector('.inspector-card__sub')?.textContent?.trim(),
       diag: document.querySelector('.diagnostics-toggle__label')?.textContent?.trim(),
       banner: document.querySelector('.sandbox-banner__label')?.textContent?.trim(),
@@ -1350,18 +1466,19 @@ try {
   })()`);
   assert(
     std20Res.pressed === 'true' &&
+      std20Res.singleEditPill &&
+      std20Res.calloutClampedLeft &&
       std20Res.sub?.includes('5,898') &&
       std20Res.sub?.includes('2,352') &&
       std20Res.sub?.includes('2,393'),
-    `20ft Std container switch failed: ${JSON.stringify(std20Res)}`,
+    `20ft Std container switch / callout clamp failed: ${JSON.stringify(std20Res)}`,
   );
-  report.screenshots.push(await cdp.screenshot('preview-stage513-20ft.png'));
 
-  // Return to Verified Epoch & close Edit Crates cleanly
+  // Return to Verified Epoch & close Edit cleanly (and verify CompanionCard returns!)
   const editCleanup = await cdp.eval(`(async () => {
     document.querySelector('.sandbox-return-btn')?.click();
     await new Promise(r => setTimeout(r, 550));
-    const editBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.includes('Edit Crates'));
+    const editBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.trim() === 'Edit');
     if (editBtn?.getAttribute('aria-pressed') === 'true') {
       editBtn?.click();
       await new Promise(r => setTimeout(r, 350));
@@ -1370,13 +1487,15 @@ try {
       headline: document.querySelector('.inspector-card__headline')?.textContent?.trim(),
       sub: document.querySelector('.inspector-card__sub')?.textContent?.trim(),
       editPopoverGone: !document.querySelector('.edit-popover'),
+      pipRestored: !!document.querySelector('.companion-card'),
     };
   })()`);
   assert(
     editCleanup.headline === '2 Trucks → 1 Truck' &&
       editCleanup.sub?.includes('12,032') &&
-      editCleanup.editPopoverGone,
-    `Edit Crates cleanup / Return to Verified Epoch failed: ${JSON.stringify(editCleanup)}`,
+      editCleanup.editPopoverGone &&
+      editCleanup.pipRestored,
+    `Edit cleanup / Return to Verified Epoch failed: ${JSON.stringify(editCleanup)}`,
   );
   report.pass2_meso.stage513EditAndContainers = {
     editModeOpen,
@@ -1567,8 +1686,8 @@ try {
   const viewportAudits = {};
   const viewports = [
     { name: '1440x900', width: 1440, height: 900, dpr: 1, mobile: false, shot: null },
-    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-stage513-390.png' },
-    { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: 'preview-stage512-360.png' },
+    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-stage514-390.png' },
+    { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: null },
   ];
 
   for (const vp of viewports) {

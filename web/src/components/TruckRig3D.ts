@@ -19,6 +19,26 @@ export interface AxleForceSnapshot {
   tandemAxleLimitKg: number;
 }
 
+export interface StructuralStressSnapshot {
+  bulkheadRatio: number;
+  frameRatio: number;
+  kingpinRatio: number;
+  tireLoadRatios: readonly [number, number, number, number, number];
+}
+
+export interface TruckRigFrameTelemetry {
+  bumpActive: boolean;
+  bumpX: number;
+  bumpSpeed: number;
+  axleShockMults: readonly [number, number, number, number, number];
+  axleRatios: readonly [number, number, number, number, number];
+  frameRatio: number;
+  bulkheadRatio: number;
+  kingpinRatio: number;
+  maxAxleRatio: number;
+  peakAxleIndex: number;
+}
+
 export interface TruckRigUpdateParams {
   active: boolean;
   playing: boolean;
@@ -34,6 +54,7 @@ export interface TruckRigUpdateParams {
   bodyPitchZ: number;
   layers: DriveLayerFlags;
   axleLoads: AxleForceSnapshot;
+  structuralStress?: StructuralStressSnapshot;
 }
 
 export interface TruckRigController {
@@ -47,7 +68,7 @@ export interface TruckRigController {
   axleXs: readonly [number, number, number, number, number];
   /** Frontmost tractor nose X in meters (used for camera framing). */
   noseX: number;
-  update: (params: TruckRigUpdateParams) => void;
+  update: (params: TruckRigUpdateParams) => TruckRigFrameTelemetry;
   dispose: () => void;
 }
 
@@ -57,12 +78,41 @@ const TIRE_RADIUS = 0.508; // m (295/75R22.5 Load Range G ~1016 mm OD)
 const AXLE_Y = -(DECK_HEIGHT - TIRE_RADIUS); // -0.712 m
 const ROAD_Y = -DECK_HEIGHT; // -1.22 m
 
-// Semantic 5-axle downward force arrow colors
+// Semantic 3-tier structural damage & 5-axle force colors
 const COLOR_EMERALD = new THREE.Color(0x1e8e3e);
-const COLOR_AMBER = new THREE.Color(0xd97706);
-const COLOR_CRIMSON = new THREE.Color(0xd93025);
+const COLOR_CAUTION = new THREE.Color(0xd97706); // 80-99% Caution amber
+const COLOR_DANGER = new THREE.Color(0xdc2626); // 100-119% Danger crimson
+const COLOR_CRITICAL = new THREE.Color(0xef4444); // >=120% Critical pulsing crimson
 const COLOR_FUEL_FULL = new THREE.Color(0x1e8e3e);
 const COLOR_FUEL_LOW = new THREE.Color(0xd97706);
+
+function applyStructuralDamageHighlight(
+  mat: THREE.MeshStandardMaterial,
+  baseHex: number,
+  ratio: number,
+  phaseSec: number,
+  reducedMotion: boolean,
+): void {
+  if (ratio >= 1.2) {
+    mat.color.copy(COLOR_CRITICAL);
+    mat.emissive.copy(COLOR_CRITICAL);
+    mat.emissiveIntensity = reducedMotion
+      ? 0.56
+      : 0.34 + 0.32 * (0.5 + 0.5 * Math.sin(phaseSec * 9.0));
+  } else if (ratio >= 1.0) {
+    mat.color.copy(COLOR_DANGER);
+    mat.emissive.copy(COLOR_DANGER);
+    mat.emissiveIntensity = 0.42;
+  } else if (ratio >= 0.8) {
+    mat.color.copy(COLOR_CAUTION);
+    mat.emissive.copy(COLOR_CAUTION);
+    mat.emissiveIntensity = 0.26;
+  } else {
+    mat.color.setHex(baseHex);
+    mat.emissive.setHex(0x000000);
+    mat.emissiveIntensity = 0;
+  }
+}
 
 /**
  * Builds a silky ribbon mesh sweeping along a CatmullRomCurve3 with smooth
@@ -223,6 +273,7 @@ function createRoadShadowTexture(): THREE.CanvasTexture {
 }
 
 interface SuspensionAnimNode {
+  axleIndex: number;
   axleX: number;
   airGroup: THREE.Group;
   leafGroup: THREE.Group;
@@ -337,6 +388,55 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
       metalness: 0.42,
     }),
   );
+  // Dedicated 3-tier damage-highlightable structural zone materials
+  const gooseneckFrameMat = regMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x3f4652,
+      roughness: 0.54,
+      metalness: 0.42,
+    }),
+  );
+  const kingpinMat = regMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x2c323c,
+      roughness: 0.48,
+      metalness: 0.48,
+    }),
+  );
+  const frontBulkheadMat = regMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x565f6e,
+      roughness: 0.42,
+      metalness: 0.5,
+    }),
+  );
+  const tireHubMats: THREE.MeshStandardMaterial[] = Array.from({ length: 5 }, () =>
+    regMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x3f4652,
+        roughness: 0.46,
+        metalness: 0.5,
+      }),
+    ),
+  );
+  const airStrutMats: THREE.MeshStandardMaterial[] = Array.from({ length: 4 }, () =>
+    regMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x0066cc,
+        roughness: 0.34,
+        metalness: 0.45,
+      }),
+    ),
+  );
+  const leafStrutMats: THREE.MeshStandardMaterial[] = Array.from({ length: 4 }, () =>
+    regMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x565f6e,
+        roughness: 0.44,
+        metalness: 0.62,
+      }),
+    ),
+  );
   const darkMetalMat = regMat(
     new THREE.MeshStandardMaterial({
       color: 0x2c323c,
@@ -363,20 +463,6 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
       color: 0x22262e,
       roughness: 0.72,
       metalness: 0.14,
-    }),
-  );
-  const shockBlueMat = regMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x0066cc,
-      roughness: 0.34,
-      metalness: 0.45,
-    }),
-  );
-  const leafSteelMat = regMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x565f6e,
-      roughness: 0.44,
-      metalness: 0.62,
     }),
   );
   const shackleAmberMat = regMat(
@@ -514,10 +600,61 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
   rigRoadShadow.position.set((xNose + halfL) * 0.5, ROAD_Y + 0.007, 0.06);
   highwayGroup.add(rigRoadShadow);
 
+  // Clean 3D Raised Road Bump / Bridge Expansion Joint (travels under tires in Bump / Curb preset)
+  const bumpStripGroup = new THREE.Group();
+  bumpStripGroup.visible = false;
+  highwayGroup.add(bumpStripGroup);
+
+  const bumpSpanZ = roadWid * 0.94;
+  const bumpShape = new THREE.Shape();
+  bumpShape.moveTo(-0.34, 0);
+  bumpShape.quadraticCurveTo(-0.18, 0.145, 0, 0.145);
+  bumpShape.quadraticCurveTo(0.18, 0.145, 0.34, 0);
+  bumpShape.closePath();
+
+  const bumpGeom = regGeom(
+    new THREE.ExtrudeGeometry(bumpShape, {
+      depth: bumpSpanZ,
+      bevelEnabled: false,
+      curveSegments: 12,
+    }),
+  );
+  bumpGeom.translate(0, 0, -bumpSpanZ * 0.5);
+  const bumpBodyMat = regMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x5c6470,
+      roughness: 0.72,
+      metalness: 0.16,
+    }),
+  );
+  const bumpBody = new THREE.Mesh(bumpGeom, bumpBodyMat);
+  bumpBody.castShadow = true;
+  bumpBody.receiveShadow = true;
+  bumpStripGroup.add(bumpBody);
+
+  // Crisp amber/slate expansion-joint lip markers so bump transit is unmistakable
+  const bumpStripeMat = regMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xd97706,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.18,
+      roughness: 0.42,
+      metalness: 0.18,
+    }),
+  );
+  const bumpStripeGeom = regGeom(new THREE.BoxGeometry(0.11, 0.025, 0.48));
+  for (let z = -bumpSpanZ * 0.4; z <= bumpSpanZ * 0.41; z += 0.78) {
+    const stripe = new THREE.Mesh(bumpStripeGeom, bumpStripeMat);
+    stripe.position.set(0, 0.14, z);
+    bumpStripGroup.add(stripe);
+  }
+  bumpStripGroup.position.set(xSteer - 1.2, ROAD_Y, 0);
+
   // ---- 1B. Unsprung 5 Rotating Axles & 18 Wheels (2 Steer + 16 Duals) ----
   const unsprungGroup = new THREE.Group();
   roadAndAxlesGroup.add(unsprungGroup);
 
+  const axleContainers: THREE.Group[] = [];
   const rotatingWheelGroups: THREE.Group[] = [];
   const tireWidth = 0.275;
   const tireGeom = regGeom(new THREE.CylinderGeometry(TIRE_RADIUS, TIRE_RADIUS, tireWidth, 28));
@@ -526,15 +663,20 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
   const sidewallGeom = regGeom(new THREE.TorusGeometry(TIRE_RADIUS - 0.055, 0.055, 10, 28));
   const rimGeom = regGeom(new THREE.CylinderGeometry(0.295, 0.295, tireWidth + 0.014, 22));
   rimGeom.rotateX(Math.PI / 2);
-  const hubGeom = regGeom(new THREE.CylinderGeometry(0.115, 0.125, tireWidth + 0.04, 16));
+  const hubGeom = regGeom(new THREE.CylinderGeometry(0.125, 0.135, tireWidth + 0.048, 16));
   hubGeom.rotateX(Math.PI / 2);
+  const hubCollarGeom = regGeom(new THREE.TorusGeometry(0.22, 0.024, 10, 22));
   const lugGeom = regGeom(new THREE.CylinderGeometry(0.022, 0.022, 0.04, 8));
   lugGeom.rotateX(Math.PI / 2);
   const axleShaftGeom = regGeom(new THREE.CylinderGeometry(0.065, 0.065, W * 0.88, 12));
   axleShaftGeom.rotateX(Math.PI / 2);
   const diffHousingGeom = regGeom(new THREE.SphereGeometry(0.17, 14, 12));
 
-  const buildTireWheel = (zPos: number, isOuterVisibleSide: boolean): THREE.Group => {
+  const buildTireWheel = (
+    zPos: number,
+    isOuterVisibleSide: boolean,
+    hubMat: THREE.MeshStandardMaterial,
+  ): THREE.Group => {
     const wheel = new THREE.Group();
     wheel.position.set(0, 0, zPos);
 
@@ -553,19 +695,22 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
     const rim = new THREE.Mesh(rimGeom, rimMat);
     wheel.add(rim);
 
-    const hub = new THREE.Mesh(hubGeom, chassisMat);
+    const hub = new THREE.Mesh(hubGeom, hubMat);
     wheel.add(hub);
 
-    // 6 machined lug markers so wheel rotation is crisp and unmistakable during Drive Sim
+    // Machined lug markers & stress-highlightable hub ring so rotation & tire hub stress are crisp
     if (isOuterVisibleSide) {
       const sign = Math.sign(zPos) || 1;
+      const collar = new THREE.Mesh(hubCollarGeom, hubMat);
+      collar.position.z = sign * (tireWidth * 0.5 + 0.012);
+      wheel.add(collar);
       for (let k = 0; k < 6; k++) {
         const ang = (k / 6) * Math.PI * 2;
         const lug = new THREE.Mesh(lugGeom, darkMetalMat);
         lug.position.set(
           Math.cos(ang) * 0.195,
           Math.sin(ang) * 0.195,
-          sign * (tireWidth * 0.5 + 0.012),
+          sign * (tireWidth * 0.5 + 0.014),
         );
         wheel.add(lug);
       }
@@ -577,6 +722,7 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
     const axleContainer = new THREE.Group();
     axleContainer.position.set(axX, AXLE_Y, 0);
     unsprungGroup.add(axleContainer);
+    axleContainers.push(axleContainer);
 
     // Non-rotating axle beam + differential pumpkin on drive axles
     const beam = new THREE.Mesh(axleShaftGeom, darkMetalMat);
@@ -591,19 +737,20 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
     axleContainer.add(spinGroup);
     rotatingWheelGroups.push(spinGroup);
 
+    const hubMat = tireHubMats[idx];
     const isSteer = idx === 0;
     if (isSteer) {
       // 2 Single steer tires
-      spinGroup.add(buildTireWheel(halfW - 0.19, true));
-      spinGroup.add(buildTireWheel(-(halfW - 0.19), true));
+      spinGroup.add(buildTireWheel(halfW - 0.19, true, hubMat));
+      spinGroup.add(buildTireWheel(-(halfW - 0.19), true, hubMat));
     } else {
       // 4 Dual tires per drive/trailer axle (8 drive + 8 trailer = 16 + 2 steer = 18 total!)
       const outerZ = halfW - 0.16;
       const innerZ = outerZ - 0.31;
-      spinGroup.add(buildTireWheel(outerZ, true));
-      spinGroup.add(buildTireWheel(innerZ, false));
-      spinGroup.add(buildTireWheel(-outerZ, true));
-      spinGroup.add(buildTireWheel(-innerZ, false));
+      spinGroup.add(buildTireWheel(outerZ, true, hubMat));
+      spinGroup.add(buildTireWheel(innerZ, false, hubMat));
+      spinGroup.add(buildTireWheel(-outerZ, true, hubMat));
+      spinGroup.add(buildTireWheel(-innerZ, false, hubMat));
     }
   });
 
@@ -621,10 +768,13 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
   // Add visible suspension assemblies on Drive (1, 2) & Trailer (3, 4) axles on both sides
   for (const axIdx of [1, 2, 3, 4]) {
     const axX = axleXs[axIdx];
+    const strutSlot = axIdx - 1;
+    const airMat = airStrutMats[strutSlot];
+    const leafMat = leafStrutMats[strutSlot];
     for (const sideSign of [1, -1]) {
       const zSusp = sideSign * 0.56;
 
-      // Air-Ride bellows + anodized blue damper
+      // Air-Ride bellows + anodized damper
       const airGroup = new THREE.Group();
       airGroup.position.set(axX, AXLE_Y + 0.08, zSusp);
       suspensionStrutGroup.add(airGroup);
@@ -645,18 +795,18 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
       upperPlate.position.y = 0.35;
       airGroup.add(upperPlate);
 
-      const shock = new THREE.Mesh(shockTubeGeom, shockBlueMat);
+      const shock = new THREE.Mesh(shockTubeGeom, airMat);
       shock.position.set(0.18, 0.19, sideSign * 0.06);
       shock.rotation.z = -0.18;
       airGroup.add(shock);
 
-      // Leaf-Spring multi-leaf steel arch + amber shackles
+      // Leaf-Spring multi-leaf steel arch + shackles
       const leafGroup = new THREE.Group();
       leafGroup.position.set(axX, AXLE_Y + 0.1, zSusp);
       leafGroup.visible = false;
       suspensionStrutGroup.add(leafGroup);
 
-      const leafArch = new THREE.Mesh(leafStackGeom, leafSteelMat);
+      const leafArch = new THREE.Mesh(leafStackGeom, leafMat);
       leafArch.position.y = 0.12;
       leafGroup.add(leafArch);
 
@@ -674,6 +824,7 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
       }
 
       suspensionNodes.push({
+        axleIndex: axIdx,
         axleX: axX,
         airGroup,
         leafGroup,
@@ -732,12 +883,12 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
   const tractorSprungGroup = new THREE.Group();
   tractorSprungGroup.visible = false;
 
-  // ---- 2A. Gooseneck Chassis Frame, Crossmembers, Fifth Wheel & Landing Gear ----
+  // ---- 2A. Gooseneck Chassis Frame, Crossmembers, Fifth Wheel, Front Bulkhead & Landing Gear ----
   const railLength = halfL - (xNose + 0.18);
   const railCenterX = (halfL + xNose + 0.18) * 0.5;
   const railGeom = regGeom(new THREE.BoxGeometry(railLength, 0.2, 0.1));
   for (const zRail of [-0.52, 0.52]) {
-    const rail = new THREE.Mesh(railGeom, chassisMat);
+    const rail = new THREE.Mesh(railGeom, gooseneckFrameMat);
     rail.position.set(railCenterX, -0.17, zRail);
     rail.castShadow = true;
     rail.receiveShadow = true;
@@ -747,9 +898,27 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
   // Crossmembers along gooseneck frame
   const crossGeom = regGeom(new THREE.BoxGeometry(0.11, 0.15, 1.04));
   for (let x = xFront + 0.3; x < halfL - 0.2; x += 1.65) {
-    const cm = new THREE.Mesh(crossGeom, chassisMat);
+    const cm = new THREE.Mesh(crossGeom, gooseneckFrameMat);
     cm.position.set(x, -0.17, 0);
     tractorSprungGroup.add(cm);
+  }
+
+  // Front Cab Bulkhead / ISO Headerboard Shield (highlights on 0.87g forward braking slam)
+  const bulkheadPanel = new THREE.Mesh(
+    regGeom(new THREE.BoxGeometry(0.08, H * 0.96, W * 0.96)),
+    frontBulkheadMat,
+  );
+  bulkheadPanel.position.set(xFront - 0.055, H * 0.48, 0);
+  bulkheadPanel.castShadow = true;
+  bulkheadPanel.receiveShadow = true;
+  tractorSprungGroup.add(bulkheadPanel);
+
+  // Structural vertical headerboard ribs on front face
+  const bhRibGeom = regGeom(new THREE.BoxGeometry(0.05, H * 0.94, 0.07));
+  for (const zRib of [-W * 0.32, 0, W * 0.32]) {
+    const bhRib = new THREE.Mesh(bhRibGeom, frontBulkheadMat);
+    bhRib.position.set(xFront - 0.105, H * 0.48, zRib);
+    tractorSprungGroup.add(bhRib);
   }
 
   // Gooseneck front bolster + Rear ICC underride bumper guard
@@ -760,18 +929,18 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
   rearBar.position.set(halfL - 0.12, -0.72, 0);
   tractorSprungGroup.add(rearBar);
 
-  // Fifth-Wheel Coupling Plate at xKingpin
+  // Fifth-Wheel Coupling Plate & Kingpin at xKingpin
   const fifthWheelPlate = new THREE.Mesh(
-    regGeom(new THREE.CylinderGeometry(0.42, 0.45, 0.08, 24)),
-    darkMetalMat,
+    regGeom(new THREE.CylinderGeometry(0.44, 0.48, 0.09, 24)),
+    kingpinMat,
   );
   fifthWheelPlate.position.set(xKingpin, -0.11, 0);
   tractorSprungGroup.add(fifthWheelPlate);
   const kingpinPost = new THREE.Mesh(
-    regGeom(new THREE.CylinderGeometry(0.09, 0.09, 0.14, 12)),
-    chassisMat,
+    regGeom(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 12)),
+    kingpinMat,
   );
-  kingpinPost.position.set(xKingpin, -0.06, 0);
+  kingpinPost.position.set(xKingpin, -0.05, 0);
   tractorSprungGroup.add(kingpinPost);
 
   // Articulated Landing Gear Legs + X-Bracing + Sand Shoes (retracted highway clearance, scaled for 20ft..53ft)
@@ -1280,13 +1449,33 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
     }
   }
 
-  // Mutable animation state (zero allocations per frame)
+  // Mutable animation & telemetry state (zero allocations per frame)
   let wheelAngle = 0;
   let dashOffset = 0;
   let cfdTime = 0;
   let currentFuelRatio = 1.0;
+  const bumpStartX = xNose - 2.2;
+  const bumpEndX = halfL + 3.2;
+  const bumpTravelLen = Math.max(12, bumpEndX - bumpStartX);
+  let bumpX = xDrive1;
+  const axleShockMults: [number, number, number, number, number] = [1, 1, 1, 1, 1];
+  const axleRatiosOut: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+  const axleLiftYs: [number, number, number, number, number] = [0, 0, 0, 0, 0];
 
-  const update = (params: TruckRigUpdateParams) => {
+  const telemetryOut: TruckRigFrameTelemetry = {
+    bumpActive: false,
+    bumpX,
+    bumpSpeed: 6.4,
+    axleShockMults,
+    axleRatios: axleRatiosOut,
+    frameRatio: 0,
+    bulkheadRatio: 0,
+    kingpinRatio: 0,
+    maxAxleRatio: 0,
+    peakAxleIndex: 1,
+  };
+
+  const update = (params: TruckRigUpdateParams): TruckRigFrameTelemetry => {
     const {
       active,
       playing,
@@ -1302,6 +1491,7 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
       bodyPitchZ,
       layers,
       axleLoads,
+      structuralStress,
     } = params;
 
     const showRig = active && layers.rig;
@@ -1316,7 +1506,15 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
     tractorSprungGroup.visible = showRig;
     aeroGroup.visible = showAero;
 
-    if (!active) return;
+    if (!active) {
+      bumpStripGroup.visible = false;
+      telemetryOut.bumpActive = false;
+      telemetryOut.frameRatio = 0;
+      telemetryOut.bulkheadRatio = 0;
+      telemetryOut.kingpinRatio = 0;
+      telemetryOut.maxAxleRatio = 0;
+      return telemetryOut;
+    }
 
     // 1. LIVE Day Cab vs Sleeper Cab switch
     const isSleeper = cabType === 'sleeper_cab';
@@ -1336,26 +1534,136 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
     fuelFillMat.color.copy(fuelCol);
     fuelFillMat.emissive.copy(fuelCol);
 
-    // 3. Vehicle Speed -> Wheel Spin & Scrolling Highway Lane Markings
+    // 3. Vehicle Speed -> Wheel Spin, Scrolling Highway Markings & Sequential 3D Road Bump
+    const isBump = maneuver === 'rough_road';
+    const isLeaf = suspension === 'leaf_spring';
     const visualSpeedMps =
       maneuver === 'brake_downhill'
         ? 6.2
-        : maneuver === 'rough_road'
+        : isBump
           ? 8.8
           : maneuver === 'uphill'
             ? 9.4
             : 13.5;
+    const bumpSpeed = visualSpeedMps * 0.72;
 
     if (playing && !reducedMotion) {
       wheelAngle += (dtSec * visualSpeedMps) / TIRE_RADIUS;
       dashOffset = (dashOffset + dtSec * visualSpeedMps * 0.65) % dashSpacing;
       cfdTime += dtSec;
+      if (isBump) {
+        bumpX += dtSec * bumpSpeed;
+        if (bumpX > bumpEndX) {
+          bumpX = bumpStartX + ((bumpX - bumpEndX) % bumpTravelLen);
+        }
+      }
+    } else if (reducedMotion && isBump) {
+      // Deterministic static shock snapshot under Drive Tandem when reduced motion is active
+      bumpX = xDrive1 + 0.08;
     }
 
+    bumpStripGroup.visible = showRig && isBump;
+    if (isBump) {
+      bumpStripGroup.position.set(bumpX, ROAD_Y, 0);
+    }
+
+    // Sequential 5-Axle Bump Impact Wave: Steer (0) -> Drive (1,2) -> Trailer (3,4)
+    const omega = 2 * Math.PI * suspensionFnHz;
+    const zeta = isLeaf ? 0.15 : 0.25;
+    const peakBoost = isLeaf ? 1.82 : 0.62; // Air-Ride damped ~1.62x vs Leaf-Spring harsh ~2.82x
+
+    for (let i = 0; i < 5; i++) {
+      if (isBump) {
+        const dx = bumpX - axleXs[i];
+        const lift = Math.abs(dx) < 0.76 ? 0.135 * Math.exp(-((dx / 0.32) ** 2)) : 0;
+        axleLiftYs[i] = lift;
+
+        if (dx >= -0.34 && dx <= 7.2) {
+          const tAfter = Math.max(0, (dx + 0.34) / Math.max(1, bumpSpeed));
+          const envelope = Math.exp(-zeta * omega * tAfter);
+          const wave = reducedMotion
+            ? 1.0
+            : 0.48 + 0.52 * Math.abs(Math.cos(omega * tAfter));
+          axleShockMults[i] = 1 + peakBoost * envelope * wave;
+        } else {
+          axleShockMults[i] = isLeaf ? 1.12 : 1.03;
+        }
+      } else {
+        axleLiftYs[i] = 0;
+        axleShockMults[i] = 1.0;
+      }
+    }
+
+    const loads = [
+      axleLoads.steerKg,
+      axleLoads.driveFrontKg,
+      axleLoads.driveRearKg,
+      axleLoads.trailerFrontKg,
+      axleLoads.trailerRearKg,
+    ];
+    const limits = [
+      axleLoads.steerLimitKg,
+      axleLoads.tandemAxleLimitKg,
+      axleLoads.tandemAxleLimitKg,
+      axleLoads.tandemAxleLimitKg,
+      axleLoads.tandemAxleLimitKg,
+    ];
+
+    let maxAxleRatio = 0;
+    let peakAxleIndex = 1;
+    let maxBumpShock = 1.0;
+    for (let i = 0; i < 5; i++) {
+      const r = (loads[i] * axleShockMults[i]) / Math.max(1, limits[i]);
+      axleRatiosOut[i] = r;
+      if (r > maxAxleRatio) {
+        maxAxleRatio = r;
+        peakAxleIndex = i;
+      }
+      if (axleShockMults[i] > maxBumpShock) {
+        maxBumpShock = axleShockMults[i];
+      }
+    }
+
+    // Live 3-tier structural ratios for underbody/chassis parts
+    const baseBulkhead = structuralStress?.bulkheadRatio ?? 0.25;
+    const baseFrame = structuralStress?.frameRatio ?? 0.35;
+    const baseKingpin = structuralStress?.kingpinRatio ?? 0.65;
+    const baseTireRatios = structuralStress?.tireLoadRatios ?? [0.65, 0.65, 0.65, 0.65, 0.65];
+
+    const drivePeakShock = Math.max(axleShockMults[1], axleShockMults[2]);
+    const trailerPeakShock = Math.max(axleShockMults[3], axleShockMults[4]);
+    const liveFrameRatio = isBump
+      ? Math.max(baseFrame * (0.45 + 0.55 * maxBumpShock), (isLeaf ? 0.52 : 0.34) * maxBumpShock)
+      : maneuver === 'brake_downhill'
+        ? Math.max(baseFrame, 0.88)
+        : baseFrame;
+    const liveKingpinRatio =
+      maneuver === 'brake_downhill'
+        ? Math.max(baseKingpin * 1.28, 0.96)
+        : isBump
+          ? baseKingpin * (0.52 + 0.48 * drivePeakShock)
+          : baseKingpin;
+    const liveBulkheadRatio =
+      maneuver === 'brake_downhill' ? Math.max(baseBulkhead, 1.08) : baseBulkhead * 0.28;
+
     if (showRig) {
-      // Spin all 5 axles forward (truck travels toward -x => counter-clockwise around +z)
-      for (const wg of rotatingWheelGroups) {
-        wg.rotation.z = wheelAngle;
+      // Spin all 5 axles forward + apply sequential bump vertical wheel hop
+      for (let i = 0; i < 5; i++) {
+        rotatingWheelGroups[i].rotation.z = wheelAngle;
+        axleContainers[i].position.y = AXLE_Y + axleLiftYs[i];
+
+        // 295/75R22.5 Tire Hub 3-tier structural highlight per axle
+        const tireStressRatio = Math.max(
+          baseTireRatios[i] * (0.55 + 0.45 * axleShockMults[i]),
+          axleRatiosOut[i] * (maneuver === 'corner_wind' ? 1.06 : 0.94),
+        );
+        applyStructuralDamageHighlight(
+          tireHubMats[i],
+          0x3f4652,
+          tireStressRatio,
+          phaseSec,
+          reducedMotion,
+        );
       }
 
       // Scroll highway center lane dashes smoothly along +x
@@ -1365,20 +1673,47 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
         dash.position.x = startX + idx * dashSpacing + dashOffset;
       }
 
-      // 4. Visible Air-Ride (1.5Hz) vs Leaf-Spring (3.5Hz) Compression & Bounce
-      const isLeaf = suspension === 'leaf_spring';
-      const omega = 2 * Math.PI * suspensionFnHz;
-      const pulseAmp =
-        maneuver === 'rough_road' ? (isLeaf ? 0.24 : 0.1) : isLeaf ? 0.09 : 0.045;
+      // 4. Visible Air-Ride (1.5Hz) vs Leaf-Spring (3.5Hz) Sequential Compression & Stress Highlight
+      const pulseAmp = isBump ? (isLeaf ? 0.2 : 0.08) : isLeaf ? 0.08 : 0.04;
       const bounceWave = reducedMotion ? 0 : Math.sin(omega * phaseSec) * pulseAmp;
+
+      for (let slot = 0; slot < 4; slot++) {
+        const axIdx = slot + 1;
+        const strutRatio =
+          isBump
+            ? axleRatiosOut[axIdx] * (isLeaf ? 0.96 : 0.72) + (axleShockMults[axIdx] - 1) * (isLeaf ? 0.48 : 0.25)
+            : axleRatiosOut[axIdx];
+        applyStructuralDamageHighlight(
+          airStrutMats[slot],
+          0x0066cc,
+          strutRatio,
+          phaseSec,
+          reducedMotion,
+        );
+        applyStructuralDamageHighlight(
+          leafStrutMats[slot],
+          0x565f6e,
+          strutRatio,
+          phaseSec,
+          reducedMotion,
+        );
+      }
 
       for (const node of suspensionNodes) {
         node.airGroup.visible = !isLeaf;
         node.leafGroup.visible = isLeaf;
 
-        // Local vertical gap delta at this axle from body heave + pitch
-        const axleLocalDelta = heaveY + node.axleX * Math.sin(bodyPitchZ);
-        const compScale = THREE.MathUtils.clamp(1 + axleLocalDelta * 1.6 + bounceWave, 0.66, 1.32);
+        const liftComp = axleLiftYs[node.axleIndex] * 3.1;
+        const shockOsc = isBump
+          ? ((axleShockMults[node.axleIndex] - 1) / Math.max(0.5, peakBoost)) * (isLeaf ? 0.22 : 0.1)
+          : 0;
+        // Local vertical gap delta at this axle from body heave + pitch + sequential bump wheel lift
+        const axleLocalDelta = heaveY + node.axleX * Math.sin(bodyPitchZ) - liftComp;
+        const compScale = THREE.MathUtils.clamp(
+          1 + axleLocalDelta * 1.45 + bounceWave - shockOsc,
+          0.56,
+          1.34,
+        );
 
         if (!isLeaf) {
           node.airGroup.scale.y = compScale;
@@ -1388,6 +1723,29 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
           node.leafArch.position.y = 0.12 * compScale;
         }
       }
+
+      // Highlight Front Cab Bulkhead, Gooseneck Main Frame, and Fifth-Wheel Kingpin
+      applyStructuralDamageHighlight(
+        frontBulkheadMat,
+        0x565f6e,
+        liveBulkheadRatio,
+        phaseSec,
+        reducedMotion,
+      );
+      applyStructuralDamageHighlight(
+        gooseneckFrameMat,
+        0x3f4652,
+        liveFrameRatio,
+        phaseSec,
+        reducedMotion,
+      );
+      applyStructuralDamageHighlight(
+        kingpinMat,
+        0x2c323c,
+        liveKingpinRatio,
+        phaseSec,
+        reducedMotion,
+      );
     }
 
     // 5. Update 3D CFD Aerodynamic & Crosswind Ribbons
@@ -1412,47 +1770,48 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
       }
     }
 
-    // 6. Update Live 5-Axle Downward Force Field Arrows (Length + Semantic Color)
+    // 6. Update Live 5-Axle Downward Force Field Arrows (Sequential Bump Spike + 3-Tier Semantic Color)
     if (showAxles) {
-      const loads = [
-        axleLoads.steerKg,
-        axleLoads.driveFrontKg,
-        axleLoads.driveRearKg,
-        axleLoads.trailerFrontKg,
-        axleLoads.trailerRearKg,
-      ];
-      const limits = [
-        axleLoads.steerLimitKg,
-        axleLoads.tandemAxleLimitKg,
-        axleLoads.tandemAxleLimitKg,
-        axleLoads.tandemAxleLimitKg,
-        axleLoads.tandemAxleLimitKg,
-      ];
-
-      // Subtle dynamic vertical pulse during Rough Road proportional to suspension Fn
-      const roughPulse =
-        maneuver === 'rough_road' && !reducedMotion
-          ? 1 + (suspension === 'leaf_spring' ? 0.24 : 0.09) * Math.sin(2 * Math.PI * suspensionFnHz * phaseSec)
-          : 1;
-
       for (let i = 0; i < 5; i++) {
         const node = axleArrowNodes[i];
-        const ratio = Math.max(0.15, (loads[i] * roughPulse) / Math.max(1, limits[i]));
-        const targetLen = THREE.MathUtils.clamp(0.28 + ratio * 0.68, 0.34, 1.24);
+        const ratio = Math.max(0.15, axleRatiosOut[i]);
+        const targetLen = THREE.MathUtils.clamp(0.28 + ratio * 0.62, 0.34, 1.56);
         node.currentLen = reducedMotion
           ? targetLen
-          : node.currentLen + (targetLen - node.currentLen) * 0.16;
+          : node.currentLen + (targetLen - node.currentLen) * 0.24;
 
         node.shaft.scale.y = node.currentLen;
         node.shaft.position.y = -node.currentLen * 0.5;
         node.cone.position.y = -node.currentLen - 0.13;
 
         const targetCol =
-          ratio > 1.0 ? COLOR_CRIMSON : ratio >= 0.9 ? COLOR_AMBER : COLOR_EMERALD;
+          ratio >= 1.2
+            ? COLOR_CRITICAL
+            : ratio >= 1.0
+              ? COLOR_DANGER
+              : ratio >= 0.8
+                ? COLOR_CAUTION
+                : COLOR_EMERALD;
         node.material.color.copy(targetCol);
         node.material.emissive.copy(targetCol);
+        node.material.emissiveIntensity =
+          ratio >= 1.2 && !reducedMotion
+            ? 0.32 + 0.26 * (0.5 + 0.5 * Math.sin(phaseSec * 9.0))
+            : ratio >= 1.0
+              ? 0.34
+              : 0.2;
       }
     }
+
+    telemetryOut.bumpActive = isBump;
+    telemetryOut.bumpX = bumpX;
+    telemetryOut.bumpSpeed = bumpSpeed;
+    telemetryOut.frameRatio = Math.max(liveFrameRatio, liveBulkheadRatio, liveKingpinRatio, trailerPeakShock > 2.2 ? 1.05 : 0);
+    telemetryOut.bulkheadRatio = liveBulkheadRatio;
+    telemetryOut.kingpinRatio = liveKingpinRatio;
+    telemetryOut.maxAxleRatio = maxAxleRatio;
+    telemetryOut.peakAxleIndex = peakAxleIndex;
+    return telemetryOut;
   };
 
   const dispose = () => {

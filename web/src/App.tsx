@@ -53,6 +53,7 @@ import {
 } from './engine/verifier';
 import {
   AXLE_LIMITS_KG,
+  computeWeightDependentFuelEconomy,
   evaluateDriveCycle,
   SUSPENSION_SPECTRA,
 } from './engine/vehicleDynamics';
@@ -65,6 +66,9 @@ import {
   DriveLayerFlags,
   DriveManeuverId,
   DriveSimConfig,
+  LiveSafetyTelemetry,
+  SafetyFocusZone,
+  StructuralStressSnapshot,
 } from './components/ContainerArena3D';
 import { CompanionCard, CompanionMode } from './components/CompanionCard';
 import { EpochProofDrawer } from './components/EpochProofDrawer';
@@ -97,9 +101,7 @@ const DISPLAY_MINER_ORDER: MinerId[] = [
 
 const CAMERA_LABELS: Array<{ id: CameraPreset; label: string }> = [
   { id: 'iso', label: 'ISO' },
-  { id: 'side', label: 'Side' },
   { id: 'top', label: 'Top' },
-  { id: 'dock', label: 'Dock' },
 ];
 
 const BLOCKING_DIRS: BlockingDirection[] = ['-x', '+x', '-y', '+y'];
@@ -109,8 +111,16 @@ const DRIVE_MANEUVERS: Array<{ id: DriveManeuverId; label: string }> = [
   { id: 'uphill', label: 'Uphill +6%' },
   { id: 'brake_downhill', label: 'Brake -7%' },
   { id: 'corner_wind', label: 'Corner 0.5g' },
-  { id: 'rough_road', label: 'Rough Road' },
+  { id: 'rough_road', label: 'Bump / Curb' },
 ];
+
+type TrafficTone = 'emerald' | 'amber' | 'crimson';
+
+function ratioToTrafficTone(ratio: number): TrafficTone {
+  if (ratio >= 1.0) return 'crimson';
+  if (ratio >= 0.8) return 'amber';
+  return 'emerald';
+}
 
 const DRIVE_LAYERS: Array<{ id: keyof DriveLayerFlags; label: string }> = [
   { id: 'rig', label: 'Rig' },
@@ -135,6 +145,23 @@ export const App: React.FC = () => {
   const [explodeOpen, setExplodeOpen] = useState<boolean>(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('iso');
   const [cameraResetNonce, setCameraResetNonce] = useState<number>(0);
+  const [cameraFocusZone, setCameraFocusZone] = useState<SafetyFocusZone | null>(null);
+  const [cameraFocusNonce, setCameraFocusNonce] = useState<number>(0);
+  const [safetyZones, setSafetyZones] = useState<{
+    frameTone: TrafficTone;
+    framePct: number;
+    axleTone: TrafficTone;
+    axlePct: number;
+    cargoTone: TrafficTone;
+    cargoPct: number;
+  }>({
+    frameTone: 'emerald',
+    framePct: 35,
+    axleTone: 'emerald',
+    axlePct: 68,
+    cargoTone: 'emerald',
+    cargoPct: 50,
+  });
   const [selectedBox, setSelectedBox] = useState<PlacedBox | null>(null);
   const [hoveredBox, setHoveredBox] = useState<PlacedBox | null>(null);
   const [proofOpen, setProofOpen] = useState<boolean>(false);
@@ -463,6 +490,66 @@ export const App: React.FC = () => {
       tandemAxleLimitKg: AXLE_LIMITS_KG.drive_tandem_kg * 0.5,
     };
 
+    const tires = activeFuelState?.tires ?? vehicleReport?.tires;
+    const steerTireRatio = tires
+      ? (driveManeuver === 'corner_wind' ? tires.steer.outer_crosswind_kg : tires.steer.static_kg) /
+        Math.max(1, tires.steer.rating_kg)
+      : steerKg / Math.max(1, AXLE_LIMITS_KG.steer_kg);
+    const driveTireRatio = tires
+      ? (driveManeuver === 'corner_wind'
+          ? tires.drive_tandem.outer_crosswind_kg
+          : tires.drive_tandem.static_kg) / Math.max(1, tires.drive_tandem.rating_kg)
+      : (driveFrontKg + driveRearKg) / Math.max(1, AXLE_LIMITS_KG.drive_tandem_kg);
+    const trailerTireRatio = tires
+      ? (driveManeuver === 'corner_wind'
+          ? tires.trailer_tandem.outer_crosswind_kg
+          : tires.trailer_tandem.static_kg) / Math.max(1, tires.trailer_tandem.rating_kg)
+      : (trailerFrontKg + trailerRearKg) / Math.max(1, AXLE_LIMITS_KG.trailer_tandem_kg);
+
+    // Real equation-driven Front Cab Bulkhead slam tonnage (0.87g forward braking minus friction on front bay + unblocked units)
+    const boxesMap = new Map(activeManifest.boxes.map((b) => [b.id, b]));
+    const secUnits = activeVerification.roadSecurement.units;
+    let frontSlamMassKg = 0;
+    for (const p of effectiveRawLayout) {
+      const b = boxesMap.get(p.id);
+      if (!b) continue;
+      const u = secUnits[p.id];
+      const nearFront = p.pos[0] < 2600;
+      const unblockedFront = u ? !u.blocking['-x'] : false;
+      if (nearFront || unblockedFront) {
+        frontSlamMassKg += b.kg * (nearFront && unblockedFront ? 1.0 : nearFront ? 0.65 : 0.45);
+      }
+    }
+    const netBrakeG = Math.max(0.25, brakeGradeEntry.braking_g - 0.3);
+    const bulkheadImpactTons = Math.max(
+      0.8,
+      (frontSlamMassKg * netBrakeG) / 1000,
+    );
+    const maxPay = Math.max(10000, activeContainer.maxPayloadKg);
+    const bulkheadRatio =
+      driveManeuver === 'brake_downhill'
+        ? Math.max(1.06, (bulkheadImpactTons * 1000) / (0.095 * maxPay))
+        : 0.22;
+    const peakFloorKgM2 = vehicleReport?.floor.peak_kg_m2 ?? 1000;
+    const frameRatio = Math.max(
+      (peakFloorKgM2 * activeSuspensionReport.k_dyn_vertical) / 4500,
+      (baseAx?.gvw_kg ?? 31213) / Math.max(1, AXLE_LIMITS_KG.gvw_kg) * 0.72,
+    );
+    const kingpinRatio = (baseAx?.kingpin_kg ?? 10901) / 14500;
+
+    const structuralStress: StructuralStressSnapshot = {
+      bulkheadRatio,
+      frameRatio,
+      kingpinRatio,
+      tireLoadRatios: [
+        steerTireRatio,
+        driveTireRatio * 1.02,
+        driveTireRatio * 0.98,
+        trailerTireRatio * 1.02,
+        trailerTireRatio * 0.98,
+      ],
+    };
+
     return {
       active: driveSimActive,
       playing: driveSimPlaying,
@@ -485,6 +572,8 @@ export const App: React.FC = () => {
       kDynVertical: activeSuspensionReport.k_dyn_vertical,
       pitchTransferKg: brakeState?.pitch_transfer_kg ?? 3200,
       gvwKg: baseAx?.gvw_kg ?? 31213,
+      bulkheadImpactTons,
+      structuralStress,
       layers: driveLayers,
       axleLoads,
     };
@@ -501,6 +590,10 @@ export const App: React.FC = () => {
     vehicleReport,
     activeFuelState,
     activeSuspensionReport,
+    activeManifest.boxes,
+    activeVerification.roadSecurement.units,
+    effectiveRawLayout,
+    activeContainer.maxPayloadKg,
     driveLayers,
   ]);
 
@@ -508,12 +601,17 @@ export const App: React.FC = () => {
     setDriveSimActive((prev) => {
       const next = !prev;
       if (next) {
+        setEditMode(false);
         setDriveSimPlaying(true);
         setDriveLayers(DEFAULT_DRIVE_LAYERS);
         setExplodeOpen(false);
+        setCameraFocusZone(null);
         if (gradeProfile !== 'flat_interstate') {
           setDriveManeuver('brake_downhill');
         }
+      } else {
+        setCompareMode(false);
+        setCameraFocusZone(null);
       }
       return next;
     });
@@ -536,11 +634,13 @@ export const App: React.FC = () => {
         setLoadingStepLimit(null);
         setExplodeOpen(false);
         setExplodeAmount(0);
+        setCameraFocusZone(null);
         setDriveSimActive(true);
         setDriveSimPlaying(true);
         setDriveLayers(DEFAULT_DRIVE_LAYERS);
       } else {
         setDriveSimActive(false);
+        setCameraFocusZone(null);
       }
       return next;
     });
@@ -582,9 +682,11 @@ export const App: React.FC = () => {
     setEditMode((prev) => {
       const next = !prev;
       if (next) {
+        setDriveSimActive(false);
         setCompareMode(false);
         setExplodeOpen(false);
         setExplodeAmount(0);
+        setCameraFocusZone(null);
         setLoadingStepLimit(null);
         if (activeMiner === 'cheater' && !sandboxData) {
           setActiveMiner('beam_lns');
@@ -593,6 +695,46 @@ export const App: React.FC = () => {
       }
       return next;
     });
+  };
+
+  const handleSafetyTelemetry = useCallback((t: LiveSafetyTelemetry) => {
+    const fPct = Math.round(t.frameRatio * 100);
+    const aPct = Math.round(t.axleRatio * 100);
+    const cPct = Math.round(t.cargoRatio * 100);
+    const fTone = ratioToTrafficTone(t.frameRatio);
+    const aTone = ratioToTrafficTone(t.axleRatio);
+    const cTone = ratioToTrafficTone(t.cargoRatio);
+    setSafetyZones((prev) => {
+      if (
+        prev.frameTone === fTone &&
+        prev.axleTone === aTone &&
+        prev.cargoTone === cTone &&
+        Math.abs(prev.framePct - fPct) < 4 &&
+        Math.abs(prev.axlePct - aPct) < 4 &&
+        Math.abs(prev.cargoPct - cPct) < 4
+      ) {
+        return prev;
+      }
+      return {
+        frameTone: fTone,
+        framePct: fPct,
+        axleTone: aTone,
+        axlePct: aPct,
+        cargoTone: cTone,
+        cargoPct: cPct,
+      };
+    });
+  }, []);
+
+  const handleFocusSafetyZone = (zone: SafetyFocusZone) => {
+    if (cameraFocusZone === zone) {
+      setCameraFocusZone(null);
+      setCameraPreset('iso');
+      setCameraResetNonce((n) => n + 1);
+      return;
+    }
+    setCameraFocusZone(zone);
+    setCameraFocusNonce((n) => n + 1);
   };
 
   const clonePlacements = (list: RawPlacement[]): RawPlacement[] =>
@@ -846,18 +988,31 @@ export const App: React.FC = () => {
     }
   };
 
+  // Live GVW- & Grade-Dependent Fuel Economy (normalized to 7.0 MPG @ 31,213 kg flat interstate cruise)
+  const driveFuelEconomy = useMemo(
+    () =>
+      computeWeightDependentFuelEconomy(
+        driveSimConfig.gvwKg,
+        7.0,
+        driveManeuver === 'uphill' ? 6.0 : 0,
+      ),
+    [driveSimConfig.gvwKg, driveManeuver],
+  );
+
   // Compact 1-line live physics telemetry for Drive Sim floating pill
   const driveSimReadout = useMemo(() => {
-    const suspName = suspensionType === 'air_ride' ? 'Air-Ride 1.5Hz' : 'Leaf-Spring 3.5Hz';
-    const kDynStr = `${activeSuspensionReport.k_dyn_vertical.toFixed(2)}× K_dyn`;
+    const suspName = suspensionType === 'air_ride' ? 'Air 1.5Hz' : 'Leaf 3.5Hz';
+    const kDynStr = `${activeSuspensionReport.k_dyn_vertical.toFixed(2)}×`;
+    const mpgStr = `${driveFuelEconomy.effective_mpg.toFixed(1)} MPG (${driveFuelEconomy.liters_per_100km.toFixed(1)} L/100km)`;
     if (driveManeuver === 'brake_downhill') {
       const deg = (Math.atan(driveSimConfig.gradePct / 100) * 180) / Math.PI;
       const tipId = driveSimConfig.gradeOffendingBoxIds[0];
       return {
         gText: `${driveSimConfig.brakingG.toFixed(2)}g brake`,
         angleText: `-${deg.toFixed(1)}° pitch`,
-        suspText: `${suspName} (${kDynStr})`,
-        advisoryText: tipId ? `${tipId} Restraint Advisory` : 'All Units Locked',
+        suspText: `Bulkhead ${driveSimConfig.bulkheadImpactTons.toFixed(1)}t`,
+        mpgText: mpgStr,
+        advisoryText: tipId ? `${tipId} Forward Shift` : 'All Units Locked',
         advisoryTone: tipId ? ('amber' as const) : ('emerald' as const),
       };
     }
@@ -866,8 +1021,9 @@ export const App: React.FC = () => {
         gText: '-0.35g climb',
         angleText: '+3.4° pitch',
         suspText: `${suspName} (${kDynStr})`,
-        advisoryText: 'Rear Axle Weight Shift',
-        advisoryTone: 'emerald' as const,
+        mpgText: mpgStr,
+        advisoryText: `+${Math.round(driveFuelEconomy.p_grade_kw)} kW Grade Load`,
+        advisoryTone: 'amber' as const,
       };
     }
     if (driveManeuver === 'corner_wind') {
@@ -877,6 +1033,7 @@ export const App: React.FC = () => {
         gText: '0.50g + 50mph wind',
         angleText: `${rollDeg.toFixed(1)}° roll`,
         suspText: `SRT ${driveSimConfig.srtG.toFixed(3)}g`,
+        mpgText: mpgStr,
         advisoryText: 'SRT Speed Advisory',
         advisoryTone: 'amber' as const,
       };
@@ -884,21 +1041,23 @@ export const App: React.FC = () => {
     if (driveManeuver === 'rough_road') {
       return {
         gText: `${activeSuspensionReport.grms_sprung.toFixed(3)}g rms`,
-        angleText: 'ASTM D4169 PSD',
+        angleText: suspensionType === 'air_ride' ? '~1.6× Damped' : '~2.8× Harsh',
         suspText: `${suspName} (${kDynStr})`,
+        mpgText: mpgStr,
         advisoryText:
-          suspensionType === 'air_ride' ? 'Damped Low-Freq' : 'High-Freq Shock',
+          suspensionType === 'air_ride' ? 'Bump Damped' : 'Bottom-Crate Shock',
         advisoryTone: suspensionType === 'air_ride' ? ('emerald' as const) : ('amber' as const),
       };
     }
     return {
       gText: '100 km/h cruise',
-      angleText: '0.0° grade',
+      angleText: `${(vehicleReport?.aerodynamics.P_drag_kW ?? 83.02).toFixed(1)} kW Aero`,
       suspText: `${suspName} (${kDynStr})`,
-      advisoryText: `${(vehicleReport?.aerodynamics.P_drag_kW ?? 83.02).toFixed(1)} kW drag avoided`,
+      mpgText: mpgStr,
+      advisoryText: `${Math.round(driveSimConfig.gvwKg).toLocaleString()} kg GVW`,
       advisoryTone: 'emerald' as const,
     };
-  }, [driveManeuver, driveSimConfig, suspensionType, activeSuspensionReport, vehicleReport]);
+  }, [driveManeuver, driveSimConfig, suspensionType, activeSuspensionReport, vehicleReport, driveFuelEconomy]);
 
   // Step-by-step Forklift Loading Sequence build-up in 3D when stepper is active
   const { visiblePlacements, activeStepBoxId } = useMemo(() => {
@@ -1083,6 +1242,7 @@ export const App: React.FC = () => {
   };
 
   const handleCameraPreset = (preset: CameraPreset) => {
+    setCameraFocusZone(null);
     setCameraPreset(preset);
     setCameraResetNonce((n) => n + 1);
   };
@@ -1213,6 +1373,8 @@ export const App: React.FC = () => {
           explodeAmount={explodeAmount}
           cameraPreset={cameraPreset}
           cameraResetNonce={cameraResetNonce}
+          cameraFocusZone={cameraFocusZone}
+          cameraFocusNonce={cameraFocusNonce}
           proofOpen={proofOpen || erpPlanOpen}
           selectedBoxId={liveSelectedBox?.id ?? null}
           activeStepBoxId={activeStepBoxId}
@@ -1223,6 +1385,7 @@ export const App: React.FC = () => {
           onCrateDragStart={handleCrateDragStart}
           onCrateDragMove={handleCrateDragMove}
           onCrateDragEnd={handleCrateDragEnd}
+          onSafetyTelemetry={handleSafetyTelemetry}
           onSelectBox={setSelectedBox}
           onHoverBox={setHoveredBox}
         />
@@ -1572,18 +1735,20 @@ export const App: React.FC = () => {
         </div>
       </section>
 
-      {/* Island 3: Bottom-Left Floating Companion Card (Baseline FFD PiP <-> 2D CoG Reticle) */}
-      <CompanionCard
-        mode={effectiveCompanionMode}
-        onModeChange={(next) => setCompanionOverride(next)}
-        container={activeContainer}
-        activeMiner={activeMiner}
-        activeVerification={activeVerification}
-        baselineVerification={baselineVerification}
-        isRacing={isRacing}
-        compareMode={compareMode}
-        onToggleCompare={handleToggleCompare}
-      />
+      {/* Island 3: Bottom-Left Floating Companion Card (auto-hidden when Drive Sim, Compare, or Edit is active) */}
+      {!driveSimActive && !compareMode && !editMode && (
+        <CompanionCard
+          mode={effectiveCompanionMode}
+          onModeChange={(next) => setCompanionOverride(next)}
+          container={activeContainer}
+          activeMiner={activeMiner}
+          activeVerification={activeVerification}
+          baselineVerification={baselineVerification}
+          isRacing={isRacing}
+          compareMode={compareMode}
+          onToggleCompare={handleToggleCompare}
+        />
+      )}
 
       {/* Island 4: Bottom-Center Floating Shapr3D Pill Toolbar */}
       <footer className="cad-toolbar-wrap" aria-label="3D camera and inspection controls">
@@ -1628,7 +1793,7 @@ export const App: React.FC = () => {
               </button>
             </div>
 
-            <div className="drivesim-layers" role="group" aria-label="3D physics visualization layers">
+            <div className="drivesim-layers" role="group" aria-label="3D physics visualization layers and safety zoom">
               {DRIVE_LAYERS.map((layer) => (
                 <button
                   key={layer.id}
@@ -1644,13 +1809,56 @@ export const App: React.FC = () => {
                   <span>{layer.label}</span>
                 </button>
               ))}
+
+              <span className="cad-divider" role="separator" aria-orientation="vertical" />
+
+              <div className="safety-zone-strip" role="group" aria-label="3-zone structural safety zoom">
+                {(
+                  [
+                    {
+                      zone: 'frame' as SafetyFocusZone,
+                      label: 'Frame',
+                      tone: safetyZones.frameTone,
+                      pct: safetyZones.framePct,
+                    },
+                    {
+                      zone: 'axles' as SafetyFocusZone,
+                      label: 'Axles',
+                      tone: safetyZones.axleTone,
+                      pct: safetyZones.axlePct,
+                    },
+                    {
+                      zone: 'cargo' as SafetyFocusZone,
+                      label: 'Cargo',
+                      tone: safetyZones.cargoTone,
+                      pct: safetyZones.cargoPct,
+                    },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.zone}
+                    type="button"
+                    className="safety-zone-btn"
+                    aria-pressed={cameraFocusZone === item.zone}
+                    aria-label={`Zoom camera to ${item.label} zone (${item.pct}% load)`}
+                    title={`Click to glide camera to ${item.label} (${item.pct}% live stress)`}
+                    onClick={() => handleFocusSafetyZone(item.zone)}
+                  >
+                    <span>{item.label}</span>
+                    <span
+                      className={`safety-dot safety-dot--${item.tone}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="drivesim-readout mono" role="status" aria-live="polite">
-              <span>{(vehicleReport?.aerodynamics.P_drag_kW ?? 83.02).toFixed(1)} kW Aero</span>
               <span>{driveSimReadout.gText}</span>
               <span>{driveSimReadout.angleText}</span>
               <span>{driveSimReadout.suspText}</span>
+              <span className="drivesim-readout__mpg">{driveSimReadout.mpgText}</span>
               <span
                 className={`drivesim-readout__chip drivesim-readout__chip--${driveSimReadout.advisoryTone}`}
               >
@@ -1835,8 +2043,15 @@ export const App: React.FC = () => {
               aria-expanded={explodeOpen}
               aria-pressed={explodeOpen || explodeAmount > 0}
               onClick={() => {
-                setExplodeOpen((v) => !v);
-                if (!explodeOpen) setDriveSimActive(false);
+                setExplodeOpen((v) => {
+                  const next = !v;
+                  if (next) {
+                    setDriveSimActive(false);
+                    setCompareMode(false);
+                    setEditMode(false);
+                  }
+                  return next;
+                });
               }}
             >
               Explode{explodeAmount > 0 ? ` ${Math.round(explodeAmount * 100)}%` : ''}
@@ -1846,10 +2061,11 @@ export const App: React.FC = () => {
               className="cad-pill-btn cad-pill-btn--toggle"
               aria-expanded={editMode}
               aria-pressed={editMode}
+              aria-label="Edit crates in 3D"
               onClick={handleToggleEditMode}
             >
               <Move size={12} aria-hidden="true" />
-              <span>Edit Crates</span>
+              <span>Edit</span>
             </button>
             <button
               type="button"
@@ -1911,6 +2127,7 @@ export const App: React.FC = () => {
         vehicleReport={vehicleReport}
         gradeProfilesMap={gradeProfilesMap}
         driveSimActive={driveSimActive}
+        driveManeuver={driveManeuver}
         onToggleDriveSim={handleToggleDriveSim}
         sandboxActive={Boolean(sandboxData)}
         onLoadSandbox={handleLoadSandbox}

@@ -808,3 +808,69 @@ export function evaluateDriveCycle(
     stress_warning: hasStressWarning,
   };
 }
+
+export const TIRE_CRR = 0.0055; // Double Coin 295/75R22.5 Load Range G highway rolling resistance
+export const REFERENCE_GVW_KG = 31213; // Reference Class-8 40ft freight GVW at flat cruise calibration
+const US_MPG_TO_L_PER_100KM = (3.785411784 / 1.609344) * 100; // 235.214583...
+
+export interface WeightDependentFuelEconomy {
+  gvw_kg: number;
+  reference_gvw_kg: number;
+  baseline_mpg: number;
+  effective_mpg: number;
+  liters_per_100km: number;
+  delta_pct: number;
+  uphill_grade_pct: number;
+  c_rr: number;
+  p_aero_kw: number;
+  p_roll_kw: number;
+  p_grade_kw: number;
+  p_total_kw: number;
+  p_ref_kw: number;
+}
+
+/**
+ * Live physics-adjusted fuel economy (MPG & L/100km) from real GVW, SAE J1252
+ * cruise aero drag (100 km/h), 295/75R22.5 rolling resistance (C_rr = 0.0055),
+ * and uphill climb power, normalized to the user's baseline fleet MPG at
+ * reference 31,213 kg flat interstate cruise.
+ */
+export function computeWeightDependentFuelEconomy(
+  gvwKg: number,
+  baselineMpg = 7,
+  uphillGradePct = 0,
+): WeightDependentFuelEconomy {
+  const safeGvw = Number.isFinite(gvwKg) && gvwKg > 0 ? gvwKg : REFERENCE_GVW_KG;
+  const safeBaseline = Number.isFinite(baselineMpg) && baselineMpg > 0 ? baselineMpg : 7;
+  const safeGradePct = Number.isFinite(uphillGradePct) ? Math.max(0, uphillGradePct) : 0;
+
+  const pAeroKw = (DRAG * SPEED) / 1000;
+  const pRollRefKw = (TIRE_CRR * REFERENCE_GVW_KG * G * SPEED) / 1000;
+  const pRefKw = pAeroKw + pRollRefKw;
+
+  const pRollKw = (TIRE_CRR * safeGvw * G * SPEED) / 1000;
+  const slope = safeGradePct / 100;
+  const sinTheta = slope / Math.sqrt(1 + slope * slope);
+  const pGradeKw = Math.max(0, (safeGvw * G * sinTheta * SPEED) / 1000);
+  const pTotalKw = Math.max(1e-6, pAeroKw + pRollKw + pGradeKw);
+
+  const effectiveMpg = safeBaseline * (pRefKw / pTotalKw);
+  const litersPer100Km = US_MPG_TO_L_PER_100KM / Math.max(0.1, effectiveMpg);
+  const deltaPct = ((effectiveMpg - safeBaseline) / safeBaseline) * 100;
+
+  return {
+    gvw_kg: safeGvw,
+    reference_gvw_kg: REFERENCE_GVW_KG,
+    baseline_mpg: safeBaseline,
+    effective_mpg: effectiveMpg,
+    liters_per_100km: litersPer100Km,
+    delta_pct: deltaPct,
+    uphill_grade_pct: safeGradePct,
+    c_rr: TIRE_CRR,
+    p_aero_kw: pAeroKw,
+    p_roll_kw: pRollKw,
+    p_grade_kw: pGradeKw,
+    p_total_kw: pTotalKw,
+    p_ref_kw: pRefKw,
+  };
+}
