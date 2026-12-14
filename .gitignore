@@ -22,6 +22,7 @@ tmp/
 npm-cache/
 preview-*.png
 web/dist/
+design-mockups/
 **/coldkey.json
 **/hotkeys/*.json
 cr_state_*.json*

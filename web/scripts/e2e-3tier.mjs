@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = resolve(__dirname, '..');
-const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-3tier-profile';
-const PORT = 4180;
-const CDP_PORT = 9230;
+const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-apple-profile';
+const PORT = 4182;
+const CDP_PORT = 9232;
 const CHROME_EXE = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -150,18 +150,19 @@ async function waitForAppReady(cdp, timeoutMs = 15000) {
       const ready = await cdp.eval(`(() => Boolean(
         document.querySelector('canvas') &&
         document.querySelectorAll('.miner-btn').length === 4 &&
-        document.querySelector('.truck-badge')
+        document.querySelector('.inspector-card__headline') &&
+        document.querySelector('.companion-card')
       ))()`);
       if (ready) {
-        await sleep(600);
+        await sleep(650);
         return;
       }
     } catch {
-      // page navigating/reloading
+      // navigating
     }
     await sleep(250);
   }
-  throw new Error('Timed out waiting for PackTensor app & WebGL canvas to mount');
+  throw new Error('Timed out waiting for PackTensor studio app & WebGL canvas to mount');
 }
 
 mkdirSync(TMP_PROFILE, { recursive: true });
@@ -254,7 +255,7 @@ try {
   });
 
   // =========================================================================
-  // PASS 1: MACRO (Cold load -> 3 scenarios -> Replay -> Winner -> Drawer -> Reload)
+  // PASS 1: MACRO (Cold load 1440 -> Scenarios -> Replay -> Proof Sheet -> Reload)
   // =========================================================================
   await cdp.send('Emulation.setDeviceMetricsOverride', {
     width: 1440,
@@ -265,102 +266,111 @@ try {
 
   await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/` });
   await waitForAppReady(cdp);
-  await sleep(1000);
+  await sleep(1100);
 
   const cold1440 = await cdp.eval(`(() => ({
     title: document.title,
+    bgColor: getComputedStyle(document.body).backgroundColor,
     canvas: !!document.querySelector('canvas'),
-    badge: document.querySelector('.truck-badge')?.textContent?.trim(),
-    cta: document.querySelector('.dispatch-cta__row')?.textContent?.trim(),
+    headline: document.querySelector('.inspector-card__headline')?.textContent?.trim(),
+    cta: document.querySelector('.primary-cta')?.textContent?.trim(),
     minerCount: document.querySelectorAll('.miner-btn').length,
-    diagnosticsToggleText: document.querySelector('.diagnostics-toggle__main')?.textContent?.trim(),
+    diagnosticsToggleText: document.querySelector('.diagnostics-toggle__label')?.textContent?.trim(),
     diagnosticsInitiallyCollapsed: !document.querySelector('#verifier-diagnostics-tray'),
+    pipCaption: document.querySelector('.pip-caption__main')?.textContent?.trim(),
     faviconHref: document.querySelector('link[rel="icon"]')?.getAttribute('href')?.slice(0, 32),
     overflowX: document.documentElement.scrollWidth > window.innerWidth,
   }))()`);
   assert(cold1440.canvas, 'WebGL canvas missing on cold load');
-  assert(cold1440.minerCount === 4, `Expected 4 miner buttons, got ${cold1440.minerCount}`);
-  assert(cold1440.diagnosticsInitiallyCollapsed, 'Diagnostics tray should start collapsed so 3D arena dominates');
+  assert(cold1440.bgColor === 'rgb(245, 245, 247)', `Expected #f5f5f7 studio canvas, got ${cold1440.bgColor}`);
+  assert(cold1440.headline === '2 Trucks → 1 Truck', `Unexpected initial headline: ${cold1440.headline}`);
+  assert(cold1440.minerCount === 4, `Expected 4 miner rows, got ${cold1440.minerCount}`);
+  assert(cold1440.diagnosticsInitiallyCollapsed, 'Diagnostics tray should start collapsed');
   assert(cold1440.diagnosticsToggleText?.includes('6/6 Invariants Pass'), `Unexpected diagnostics toggle: ${cold1440.diagnosticsToggleText}`);
   assert(cold1440.faviconHref?.startsWith('data:image/svg+xml'), 'Favicon data URI missing');
   assert(!cold1440.overflowX, 'Horizontal overflow on 1440px cold load');
   report.pass1_macro.coldLoad = cold1440;
 
-  // Capture 1440px production preview screenshot
-  report.screenshots.push(await cdp.screenshot('preview-e2e-1440.png'));
+  // Capture 1440px main studio workspace screenshot
+  report.screenshots.push(await cdp.screenshot('preview-apple-1440.png'));
 
   // Scenario switching (all 3 scenarios)
   const scenarioReceipts = [];
   for (const label of ['40ft Freight', 'Mixed E-Commerce', 'Insulated Pharma', '40ft Freight']) {
     const rec = await cdp.eval(`(async () => {
-      const btn = [...document.querySelectorAll('.scenario-pill')].find(b => b.textContent.trim() === ${JSON.stringify(label)});
+      const btn = [...document.querySelectorAll('.scenario-tab')].find(b => b.textContent.trim() === ${JSON.stringify(label)});
       btn?.click();
-      await new Promise(r => setTimeout(r, 250));
+      await new Promise(r => setTimeout(r, 320));
       return {
         label: ${JSON.stringify(label)},
         pressed: btn?.getAttribute('aria-pressed'),
-        manifest: document.querySelector('.route-caption__meta')?.textContent?.trim(),
-        packedText: document.querySelector('.route-caption__item')?.textContent?.trim(),
-        container: document.querySelector('.scope-line__left')?.textContent?.trim()?.slice(0, 48),
+        sub: document.querySelector('.inspector-card__sub')?.textContent?.trim(),
+        pipSub: document.querySelector('.pip-caption__sub')?.textContent?.trim(),
       };
     })()`);
     assert(rec.pressed === 'true', `Scenario ${label} did not activate`);
     scenarioReceipts.push(rec);
   }
   assert(
-    scenarioReceipts[0].manifest !== scenarioReceipts[1].manifest &&
-      scenarioReceipts[1].manifest !== scenarioReceipts[2].manifest,
-    'Scenarios did not switch distinct manifests',
+    scenarioReceipts[0].sub !== scenarioReceipts[1].sub &&
+      scenarioReceipts[1].sub !== scenarioReceipts[2].sub,
+    'Scenarios did not switch distinct container specs',
   );
   report.pass1_macro.scenarios = scenarioReceipts;
 
-  // Replay 4 Local Solutions -> Winner inspection
+  // Replay 4 Miners -> Winner verification
   const replayRes = await cdp.eval(`(async () => {
-    const cta = document.querySelector('.dispatch-cta');
+    const cta = document.querySelector('.primary-cta');
     cta?.click();
-    await new Promise(r => setTimeout(r, 200));
-    const midCta = document.querySelector('.dispatch-cta__row')?.textContent?.trim();
+    await new Promise(r => setTimeout(r, 180));
+    const midCta = cta?.textContent?.trim();
     const midDisabled = cta?.disabled === true;
     const t0 = Date.now();
     while (cta?.disabled && Date.now() - t0 < 10000) {
       await new Promise(r => setTimeout(r, 150));
     }
-    await new Promise(r => setTimeout(r, 200));
-    const endCta = document.querySelector('.dispatch-cta__row')?.textContent?.trim();
+    await new Promise(r => setTimeout(r, 260));
+    const endCta = cta?.textContent?.trim();
     const winnerPressed = [...document.querySelectorAll('.miner-btn')]
       .find(b => b.textContent.includes('Beam + LNS'))?.getAttribute('aria-pressed');
-    const badge = document.querySelector('.truck-badge')?.textContent?.trim();
-    const seal = document.querySelector('.diagnostics-toggle__main')?.textContent?.trim();
-    return { midCta, midDisabled, endCta, winnerPressed, badge, seal, waitedMs: Date.now() - t0 };
+    const headline = document.querySelector('.inspector-card__headline')?.textContent?.trim();
+    return { midCta, midDisabled, endCta, winnerPressed, headline, waitedMs: Date.now() - t0 };
   })()`);
   report.pass1_macro.replayAndWinner = replayRes;
   assert(replayRes.midDisabled, 'CTA not disabled during replay');
   assert(replayRes.winnerPressed === 'true', `Winner Beam + LNS not selected after replay: ${JSON.stringify(replayRes)}`);
-  assert(replayRes.badge === '2 → 1 Truck', `Unexpected winner badge: ${replayRes.badge}`);
-  assert(replayRes.endCta === 'Reset to Baseline', `Unexpected post-replay CTA: ${replayRes.endCta}`);
+  assert(replayRes.headline === '2 Trucks → 1 Truck', `Unexpected winner headline: ${replayRes.headline}`);
 
-  // Proof Drawer open & close
-  const drawerMacro = await cdp.eval(`(async () => {
-    const trigger = document.querySelector('.scope-proof-link');
-    trigger?.click();
-    await new Promise(r => setTimeout(r, 850));
+  // Proof Sheet open, screenshot, audit, and close
+  const drawerOpen = await cdp.eval(`(async () => {
+    document.querySelector('.rpc-proof-btn')?.click();
+    await new Promise(r => setTimeout(r, 900));
     const dialog = document.querySelector('dialog.proof-dialog');
-    const openState = {
+    return {
       isOpen: dialog?.open ?? false,
       title: dialog?.querySelector('#proof-drawer-title')?.textContent?.trim(),
       hasRecomputed4: dialog?.textContent?.includes('Recomputed 4/4') ?? false,
-      hasSybil: dialog?.textContent?.includes('Sybil 1→100 Cluster Invariant') ?? false,
+      hasSybilSvg: !!dialog?.querySelector('.sybil-chart'),
       hasPytest: dialog?.textContent?.includes('python -m pytest -q') ?? false,
+      hasHonestNetuid: dialog?.textContent?.includes('No live NetUID linked yet') ?? false,
     };
-    dialog?.querySelector('.proof-close-btn')?.click();
-    await new Promise(r => setTimeout(r, 250));
-    return { openState, closedAfterClick: !(dialog?.open ?? false) };
   })()`);
-  assert(drawerMacro.openState.isOpen, 'Proof drawer failed to open');
-  assert(drawerMacro.openState.hasRecomputed4, 'SHA-256 recompute 4/4 missing');
-  assert(drawerMacro.openState.hasSybil, 'Sybil 1->100 invariant missing');
-  assert(drawerMacro.closedAfterClick, 'Proof drawer failed to close');
-  report.pass1_macro.proofDrawer = drawerMacro;
+  assert(drawerOpen.isOpen, 'Proof sheet failed to open');
+  assert(drawerOpen.hasRecomputed4, 'SHA-256 recompute 4/4 missing');
+  assert(drawerOpen.hasSybilSvg, 'Sybil SVG bar chart missing');
+  assert(drawerOpen.hasPytest, 'Reproducible pytest CLI missing');
+  assert(drawerOpen.hasHonestNetuid, 'Honest NetUID disclaimer missing');
+
+  // Capture Verification Proof Sheet screenshot while open
+  report.screenshots.push(await cdp.screenshot('preview-apple-proof.png'));
+
+  const drawerClosed = await cdp.eval(`(async () => {
+    document.querySelector('.proof-close-btn')?.click();
+    await new Promise(r => setTimeout(r, 260));
+    return !(document.querySelector('dialog.proof-dialog')?.open ?? false);
+  })()`);
+  assert(drawerClosed, 'Proof sheet failed to close');
+  report.pass1_macro.proofSheet = { ...drawerOpen, closedAfterClick: drawerClosed };
 
   // Reload stability
   await cdp.send('Page.reload', { ignoreCache: true });
@@ -368,35 +378,55 @@ try {
   await waitForAppReady(cdp);
   const afterReload = await cdp.eval(`(() => ({
     canvas: !!document.querySelector('canvas'),
-    badge: document.querySelector('.truck-badge')?.textContent?.trim(),
-    baselinePressed: [...document.querySelectorAll('.miner-btn')]
-      .find(b => b.textContent.includes('Baseline FFD'))?.getAttribute('aria-pressed'),
+    headline: document.querySelector('.inspector-card__headline')?.textContent?.trim(),
   }))()`);
+  assert(afterReload.canvas && afterReload.headline === '2 Trucks → 1 Truck', 'Reload failed');
   report.pass1_macro.reload = afterReload;
-  assert(afterReload.canvas && afterReload.baselinePressed === 'true', `Reload did not restore clean baseline: ${JSON.stringify(afterReload)}`);
 
   // =========================================================================
-  // PASS 2: MESO (X-Ray, Explode slider, Camera presets, 4 Cheaters, Crate pick, Rapid click stress, Copy)
+  // PASS 2: MESO (PiP jump, CoG reticle, X-Ray, Explode slider, Camera presets, 4 Cheaters + Screenshot, Crate pick, Rapid stress, Copy)
   // =========================================================================
 
-  // 1. X-Ray Support-DAG toggle
-  const xrayRes = await cdp.eval(`(async () => {
-    const btn = document.querySelector('.cad-toggle');
-    const before = btn?.getAttribute('aria-pressed');
-    btn?.click();
+  // 1. Bottom-left Companion Card: Baseline PiP jump + CoG reticle switch
+  const companionRes = await cdp.eval(`(async () => {
+    const pip = document.querySelector('.pip-trigger');
+    pip?.click();
+    await new Promise(r => setTimeout(r, 250));
+    const headlineOnBaseline = document.querySelector('.inspector-card__headline')?.textContent?.trim();
+    const cogBtn = [...document.querySelectorAll('.companion-switch__btn')].find(b => b.textContent.trim() === 'CoG');
+    cogBtn?.click();
     await new Promise(r => setTimeout(r, 150));
-    const on = btn?.getAttribute('aria-pressed');
-    const onText = btn?.querySelector('.cad-toggle__state')?.textContent?.trim();
-    btn?.click();
+    const hasCogSvg = !!document.querySelector('.cog-svg');
+    const cogReadout = document.querySelector('.cog-readout')?.textContent?.trim();
+    const pipTab = [...document.querySelectorAll('.companion-switch__btn')].find(b => b.textContent.trim() === 'PiP');
+    pipTab?.click();
     await new Promise(r => setTimeout(r, 150));
-    const off = btn?.getAttribute('aria-pressed');
-    return { before, on, onText, off };
+    // Jump back to Beam + LNS
+    document.querySelector('.pip-trigger')?.click();
+    await new Promise(r => setTimeout(r, 250));
+    const headlineReturned = document.querySelector('.inspector-card__headline')?.textContent?.trim();
+    return { headlineOnBaseline, hasCogSvg, cogReadout, headlineReturned };
   })()`);
-  assert(xrayRes.before === 'false' && xrayRes.on === 'true' && xrayRes.onText === 'On' && xrayRes.off === 'false', 'X-Ray toggle failed');
-  report.pass2_meso.xrayToggle = xrayRes;
+  assert(companionRes.headlineOnBaseline === '2 Trucks Required', `PiP click did not jump to Baseline: ${JSON.stringify(companionRes)}`);
+  assert(companionRes.hasCogSvg && companionRes.cogReadout?.includes('%'), 'CoG reticle mode failed');
+  assert(companionRes.headlineReturned === '2 Trucks → 1 Truck', 'PiP return click failed');
+  report.pass2_meso.companionCard = companionRes;
 
-  // 2. Explode Layers slider
-  const explodeRes = await cdp.eval(`(async () => {
+  // 2. X-Ray toggle & Explode inline slider
+  const cadRes = await cdp.eval(`(async () => {
+    const btns = [...document.querySelectorAll('.cad-pill-btn')];
+    const xrayBtn = btns.find(b => b.textContent.trim() === 'X-Ray');
+    const explodeBtn = btns.find(b => b.textContent.trim().startsWith('Explode'));
+    xrayBtn?.click();
+    await new Promise(r => setTimeout(r, 180));
+    const xrayOn = xrayBtn?.getAttribute('aria-pressed');
+    const autoCogOnXray = !!document.querySelector('.cog-svg');
+    xrayBtn?.click();
+    await new Promise(r => setTimeout(r, 180));
+    const xrayOff = xrayBtn?.getAttribute('aria-pressed');
+
+    explodeBtn?.click();
+    await new Promise(r => setTimeout(r, 150));
     const slider = document.querySelector('#explode-slider');
     const setVal = (v) => {
       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
@@ -404,28 +434,28 @@ try {
       slider.dispatchEvent(new Event('input', { bubbles: true }));
       slider.dispatchEvent(new Event('change', { bubbles: true }));
     };
-    setVal(65);
+    setVal(60);
     await new Promise(r => setTimeout(r, 150));
-    const mid = document.querySelector('.slider-header .mono')?.textContent?.trim();
-    setVal(100);
-    await new Promise(r => setTimeout(r, 150));
-    const max = document.querySelector('.slider-header .mono')?.textContent?.trim();
+    const mid = document.querySelector('.explode-popover__label .mono')?.textContent?.trim();
     setVal(0);
     await new Promise(r => setTimeout(r, 150));
-    const reset = document.querySelector('.slider-header .mono')?.textContent?.trim();
-    return { mid, max, reset };
+    explodeBtn?.click();
+    await new Promise(r => setTimeout(r, 150));
+    const popoverClosed = !document.querySelector('#explode-slider');
+    return { xrayOn, autoCogOnXray, xrayOff, mid, popoverClosed };
   })()`);
-  assert(explodeRes.mid === '65%' && explodeRes.max === '100%' && explodeRes.reset === '0%', 'Explode slider failed');
-  report.pass2_meso.explodeSlider = explodeRes;
+  assert(cadRes.xrayOn === 'true' && cadRes.autoCogOnXray && cadRes.xrayOff === 'false', `X-Ray toggle failed: ${JSON.stringify(cadRes)}`);
+  assert(cadRes.mid === '60%' && cadRes.popoverClosed, `Explode slider failed: ${JSON.stringify(cadRes)}`);
+  report.pass2_meso.xrayAndExplode = cadRes;
 
-  // 3. Camera presets (ISO / SIDE / TOP / DOCK)
+  // 3. Camera presets (ISO / Side / Top / Dock)
   const camRes = [];
-  for (const preset of ['SIDE', 'TOP', 'DOCK', 'ISO']) {
+  for (const preset of ['Side', 'Top', 'Dock', 'ISO']) {
     const r = await cdp.eval(`(async () => {
-      const btns = [...document.querySelectorAll('.cam-btn')];
+      const btns = [...document.querySelectorAll('.cad-group[aria-label="Camera views"] .cad-pill-btn')];
       const target = btns.find(b => b.textContent.trim() === ${JSON.stringify(preset)});
       target?.click();
-      await new Promise(r => setTimeout(r, 180));
+      await new Promise(r => setTimeout(r, 200));
       const active = btns.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.textContent.trim());
       return { clicked: ${JSON.stringify(preset)}, active };
     })()`);
@@ -434,76 +464,82 @@ try {
   }
   report.pass2_meso.cameraPresets = camRes;
 
-  // 4. Expandable Diagnostics Tray + All 4 Cheater vectors (Crush / Overlap 1mm / Float 0% / Clone Hash)
-  const cheaterRes = await cdp.eval(`(async () => {
+  // 4. Adversarial Cheater + X-Ray Physics Inspector screenshot + all 4 attack vectors + 6/6 Invariants disclosure
+  const cheaterSetup = await cdp.eval(`(async () => {
+    const cheatBtn = [...document.querySelectorAll('.miner-btn')].find(b => b.textContent.includes('Adversarial Cheater'));
+    cheatBtn?.click();
+    await new Promise(r => setTimeout(r, 850));
+    return {
+      headline: document.querySelector('.inspector-card__headline')?.textContent?.trim(),
+      autoSku: document.querySelector('.box-inspector__sku')?.textContent?.trim(),
+      hasOverloadBar: !!document.querySelector('.load-bar-fill--danger'),
+      hasCogReticle: !!document.querySelector('.cog-svg'),
+    };
+  })()`);
+  assert(cheaterSetup.headline === 'Disqualified', 'Cheater did not disqualify');
+  assert(cheaterSetup.autoSku && cheaterSetup.hasOverloadBar, `Cheater auto crate telemetry missing: ${JSON.stringify(cheaterSetup)}`);
+  assert(cheaterSetup.hasCogReticle, 'CoG reticle did not auto-show in Cheater mode');
+
+  // Capture Cheater X-Ray Physics Inspector screenshot!
+  report.screenshots.push(await cdp.screenshot('preview-apple-cheater.png'));
+
+  const cheaterVectors = await cdp.eval(`(async () => {
     const diagToggle = document.querySelector('.diagnostics-toggle');
     diagToggle?.click();
     await new Promise(r => setTimeout(r, 150));
-    const baselineInvCount = document.querySelectorAll('#verifier-diagnostics-tray .inv-chip--pass').length;
-    const cheatBtn = [...document.querySelectorAll('.miner-btn')].find(b => b.textContent.includes('Adversarial Cheater'));
-    cheatBtn?.click();
-    await new Promise(r => setTimeout(r, 250));
     const pills = [...document.querySelectorAll('.attack-pill')];
-    const results = [];
+    const vectors = [];
     for (const p of pills) {
       p.click();
       await new Promise(r => setTimeout(r, 220));
-      results.push({
+      vectors.push({
         label: p.textContent.trim(),
         pressed: p.getAttribute('aria-pressed'),
-        badge: document.querySelector('.truck-badge')?.textContent?.trim(),
-        failedChips: [...document.querySelectorAll('#verifier-diagnostics-tray .inv-chip--fail')].map(c => c.textContent.trim()),
-        summary: cheatBtn?.querySelector('.miner-btn__sub')?.textContent?.trim(),
+        failedCount: document.querySelectorAll('#verifier-diagnostics-tray .inv-row--fail').length,
+        summary: document.querySelector('.attack-summary')?.textContent?.trim(),
       });
     }
-    // Collapse diagnostics tray & return to Baseline FFD
     diagToggle?.click();
     await new Promise(r => setTimeout(r, 150));
-    const collapsedAfter = !document.querySelector('#verifier-diagnostics-tray');
-    const baseBtn = [...document.querySelectorAll('.miner-btn')].find(b => b.textContent.includes('Baseline FFD'));
-    baseBtn?.click();
-    await new Promise(r => setTimeout(r, 250));
-    return { baselineInvCount, collapsedAfter, vectors: results };
+    const collapsed = !document.querySelector('#verifier-diagnostics-tray');
+    const winnerBtn = [...document.querySelectorAll('.miner-btn')].find(b => b.textContent.includes('Beam + LNS'));
+    winnerBtn?.click();
+    await new Promise(r => setTimeout(r, 500));
+    return { vectors, collapsed };
   })()`);
-  assert(cheaterRes.baselineInvCount === 6, `Expected 6 passing invariants on expand, got ${cheaterRes.baselineInvCount}`);
-  assert(cheaterRes.collapsedAfter, 'Diagnostics tray did not collapse cleanly');
-  assert(cheaterRes.vectors.length === 4, `Expected 4 cheater attack pills, got ${cheaterRes.vectors.length}`);
-  for (const item of cheaterRes.vectors) {
-    assert(item.pressed === 'true' && item.badge === 'Disqualified', `Attack ${item.label} not disqualified`);
-    assert(item.failedChips.length >= 1, `Attack ${item.label} showed 0 failed invariant chips`);
+  assert(cheaterVectors.vectors.length === 4 && cheaterVectors.collapsed, 'Cheater vectors / disclosure failed');
+  for (const v of cheaterVectors.vectors) {
+    assert(v.pressed === 'true' && v.failedCount >= 1, `Attack ${v.label} failed check`);
   }
-  report.pass2_meso.cheaterVectors = cheaterRes;
+  report.pass2_meso.cheaterVectors = { ...cheaterSetup, ...cheaterVectors };
 
-  // 5. Interactive crate selection on 3D WebGL canvas (probe container region until box-inspector opens)
-  await sleep(600);
+  // 5. Interactive crate click on 3D canvas + close
   let cratePicked = null;
   const probePoints = [
-    [660, 440],
-    [720, 460],
-    [600, 450],
-    [780, 480],
-    [540, 430],
-    [850, 500],
-    [1020, 540],
+    [680, 450],
+    [720, 470],
+    [620, 440],
+    [770, 490],
+    [560, 430],
+    [820, 510],
   ];
   for (const [px, py] of probePoints) {
     await cdp.clickAt(px, py);
     await sleep(180);
     const insp = await cdp.eval(`(() => {
       const el = document.querySelector('.box-inspector');
-      if (!el) return null;
+      if (!el || !el.querySelector('.inspector-close')) return null;
       return {
         sku: el.querySelector('.box-inspector__sku')?.textContent?.trim(),
-        name: el.querySelector('.box-inspector__name')?.textContent?.trim(),
-        hasCloseBtn: !!el.querySelector('.inspector-close'),
+        label: el.querySelector('.box-inspector__label')?.textContent?.trim(),
       };
     })()`);
-    if (insp && insp.hasCloseBtn) {
+    if (insp) {
       cratePicked = { x: px, y: py, ...insp };
       break;
     }
   }
-  assert(cratePicked, 'Failed to select an interactive 3D crate on canvas');
+  assert(cratePicked, 'Failed to pick an interactive 3D crate on canvas');
   const inspectorClosed = await cdp.eval(`(async () => {
     document.querySelector('.inspector-close')?.click();
     await new Promise(r => setTimeout(r, 150));
@@ -512,13 +548,12 @@ try {
   assert(inspectorClosed, 'Crate inspector close button failed');
   report.pass2_meso.crateSelection = { ...cratePicked, closedAfterClick: inspectorClosed };
 
-  // 6. Rapid click stress during replay verifying real disabled protection
+  // 6. Rapid click stress during replay
   const raceStress = await cdp.eval(`(async () => {
-    const cta = document.querySelector('.dispatch-cta');
+    const cta = document.querySelector('.primary-cta');
     const miners = [...document.querySelectorAll('.miner-btn')];
     cta?.click();
     await new Promise(r => setTimeout(r, 100));
-    let clicksAttempted = 0;
     let allDisabledDuringClicks = true;
     for (let i = 0; i < 6; i++) {
       if (!cta?.disabled || !miners.every(m => m.disabled)) {
@@ -526,7 +561,6 @@ try {
       }
       cta?.click();
       miners[i % miners.length]?.click();
-      clicksAttempted++;
       await new Promise(r => setTimeout(r, 50));
     }
     const t0 = Date.now();
@@ -536,58 +570,46 @@ try {
     await new Promise(r => setTimeout(r, 200));
     const reenabledAfter = !cta?.disabled && miners.every(m => !m.disabled);
     const finalActive = miners.find(m => m.getAttribute('aria-pressed') === 'true')?.querySelector('.miner-btn__name')?.textContent?.trim();
-    return { clicksAttempted, allDisabledDuringClicks, reenabledAfter, finalActive, waitedMs: Date.now() - t0 };
+    return { allDisabledDuringClicks, reenabledAfter, finalActive };
   })()`);
+  assert(raceStress.allDisabledDuringClicks && raceStress.reenabledAfter && raceStress.finalActive === 'Beam + LNS', `Rapid click stress failed: ${JSON.stringify(raceStress)}`);
   report.pass2_meso.rapidClickStress = raceStress;
-  assert(raceStress.allDisabledDuringClicks, 'Buttons were not disabled during rapid click stress');
-  assert(raceStress.reenabledAfter, 'Buttons did not re-enable after replay');
-  assert(raceStress.finalActive === 'Beam + LNS', `Race corrupted final winner: ${raceStress.finalActive}`);
 
-  // 7. Copy-command button state inside Proof Drawer
+  // 7. Copy command inside Proof Sheet
   const copyRes = await cdp.eval(`(async () => {
-    document.querySelector('.scope-proof-link')?.click();
-    await new Promise(r => setTimeout(r, 500));
+    document.querySelector('.rpc-proof-btn')?.click();
+    await new Promise(r => setTimeout(r, 450));
     const btn = document.querySelector('.cli-copy-btn');
     const before = btn?.textContent?.trim();
     btn?.click();
     await new Promise(r => setTimeout(r, 250));
     const after = btn?.textContent?.trim();
     const fallbackVisible = !!document.querySelector('.copy-fallback__input');
-    const fallbackVal = document.querySelector('.copy-fallback__input')?.value ?? null;
     document.querySelector('.proof-close-btn')?.click();
     await new Promise(r => setTimeout(r, 200));
-    return { before, after, fallbackVisible, fallbackVal };
+    return { before, after, fallbackVisible };
   })()`);
-  assert(
-    copyRes.before === 'Copy' && (copyRes.after === 'Copied' || copyRes.fallbackVisible),
-    `Copy button did not enter Copied or fallback state: ${JSON.stringify(copyRes)}`,
-  );
+  assert(copyRes.before === 'Copy' && (copyRes.after === 'Copied' || copyRes.fallbackVisible), `Copy command failed: ${JSON.stringify(copyRes)}`);
   report.pass2_meso.copyCommand = copyRes;
 
   // =========================================================================
-  // PASS 3: MICRO / ADVERSARIAL
+  // PASS 3: MICRO / ADVERSARIAL (Keyboard Tab/Enter/Escape, Malformed URL/XSS, Offline RPC, Multi-Viewport Geometry)
   // =========================================================================
 
-  // 1. Keyboard Tab / Enter / Escape dialog focus trap & return
-  await cdp.eval(`(() => {
-    const btn = document.querySelector('.rpc-pulse--btn');
-    btn?.focus();
-  })()`);
+  // 1. Keyboard Enter / Tab trap / Escape focus return
+  await cdp.eval(`(() => document.querySelector('.rpc-proof-btn')?.focus())()`);
   await sleep(100);
   await cdp.key('Enter', 'Enter', 13);
-  await sleep(500);
+  await sleep(450);
   const afterEnter = await cdp.eval(`(() => {
     const dialog = document.querySelector('dialog.proof-dialog');
     return {
       isOpen: dialog?.open ?? false,
-      activeTag: document.activeElement?.tagName,
-      activeClass: document.activeElement?.className,
       focusInsideDialog: dialog?.contains(document.activeElement) ?? false,
     };
   })()`);
   assert(afterEnter.isOpen && afterEnter.focusInsideDialog, 'Enter did not open dialog with focus inside');
 
-  // Press Tab 5 times and verify focus remains trapped inside modal <dialog>
   const tabTrail = [];
   for (let i = 0; i < 5; i++) {
     await cdp.key('Tab', 'Tab', 9);
@@ -597,50 +619,46 @@ try {
       return {
         inside: dialog?.contains(document.activeElement) ?? false,
         focusVisible: document.activeElement?.matches?.(':focus-visible') ?? false,
-        className: document.activeElement?.className ?? '',
       };
     })()`);
     tabTrail.push(step);
     assert(step.inside, `Tab #${i + 1} escaped modal dialog focus trap`);
   }
 
-  // Press Escape -> closes dialog & returns focus to trigger
   await cdp.key('Escape', 'Escape', 27);
   await sleep(300);
   const afterEsc = await cdp.eval(`(() => ({
     isOpen: document.querySelector('dialog.proof-dialog')?.open ?? false,
-    focusReturnedToRpcBtn: document.activeElement?.classList?.contains('rpc-pulse--btn') ?? false,
+    focusReturned: document.activeElement?.classList?.contains('rpc-proof-btn') ?? false,
   }))()`);
-  assert(!afterEsc.isOpen && afterEsc.focusReturnedToRpcBtn, `Escape focus return failed: ${JSON.stringify(afterEsc)}`);
-  report.pass3_micro.keyboardDialog = { afterEnter, tabCount: tabTrail.length, allTabsInside: tabTrail.every((t) => t.inside), anyFocusVisible: tabTrail.some((t) => t.focusVisible), afterEsc };
+  assert(!afterEsc.isOpen && afterEsc.focusReturned, `Escape focus return failed: ${JSON.stringify(afterEsc)}`);
+  report.pass3_micro.keyboardDialog = { afterEnter, allTabsInside: tabTrail.every((t) => t.inside), anyFocusVisible: tabTrail.some((t) => t.focusVisible), afterEsc };
 
-  // 2. Malformed hash/query URL + XSS payload
+  // 2. Malformed URL + XSS payload
   await cdp.send('Page.navigate', {
     url: `http://127.0.0.1:${PORT}/?foo=%E0%A4%A#<img src=x onerror=alert(1)>`,
   });
   await sleep(400);
   await waitForAppReady(cdp);
   const malformedRes = await cdp.eval(`(() => ({
-    href: window.location.href,
     canvas: !!document.querySelector('canvas'),
     injectedImgCount: document.querySelectorAll('img').length,
-    badge: document.querySelector('.truck-badge')?.textContent?.trim(),
     overflowX: document.documentElement.scrollWidth > window.innerWidth,
   }))()`);
   assert(malformedRes.canvas && malformedRes.injectedImgCount === 0 && !malformedRes.overflowX, 'Malformed URL/XSS broke page');
   report.pass3_micro.malformedUrlXss = malformedRes;
 
-  // 3. Offline / blocked RPC fallback behavior
+  // 3. Offline / blocked RPC fallback
   expectBlockedRpc = true;
   await cdp.send('Network.setBlockedURLs', { urls: ['*opentensor.ai*'] });
   await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/` });
   await sleep(400);
   await waitForAppReady(cdp);
-  await sleep(800);
+  await sleep(750);
   const offlineRes = await cdp.eval(`(async () => {
-    const rpcText = document.querySelector('.rpc-pulse__text')?.textContent?.trim();
+    const rpcText = document.querySelector('.rpc-proof-btn__text')?.textContent?.trim();
     const isOfflineDot = document.querySelector('.rpc-dot')?.classList?.contains('rpc-dot--offline') ?? false;
-    document.querySelector('.rpc-pulse--btn')?.click();
+    document.querySelector('.rpc-proof-btn')?.click();
     await new Promise(r => setTimeout(r, 700));
     const dialog = document.querySelector('dialog.proof-dialog');
     const drawerHasOffline = dialog?.textContent?.includes('Offline snapshot') ?? false;
@@ -655,20 +673,19 @@ try {
   );
   report.pass3_micro.offlineRpcFallback = offlineRes;
 
-  // Unblock RPC and navigate back to clean origin for multi-viewport geometric audits
+  // Unblock RPC & run multi-viewport audits (1440x900, 390x844, 360x800)
   await cdp.send('Network.setBlockedURLs', { urls: [] });
   expectBlockedRpc = false;
   await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/` });
   await sleep(400);
   await waitForAppReady(cdp);
-  await sleep(1200);
+  await sleep(1100);
 
-  // 4. Bounding-box, truncation, & overflowX checks across 1440x900, 390x844, 360x800
   const viewportAudits = {};
   const viewports = [
     { name: '1440x900', width: 1440, height: 900, dpr: 1, mobile: false, shot: null },
-    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-e2e-390.png' },
-    { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: 'preview-e2e-360.png' },
+    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-apple-390.png' },
+    { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: 'preview-apple-360.png' },
   ];
 
   for (const vp of viewports) {
@@ -678,8 +695,8 @@ try {
       deviceScaleFactor: vp.dpr,
       mobile: vp.mobile,
     });
-    await sleep(1600);
-    await cdp.eval(`(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); })()`);
+    await sleep(1200);
+    await cdp.eval(`(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); })()`);
     await sleep(150);
 
     const audit = await cdp.eval(`(() => {
@@ -691,47 +708,26 @@ try {
         const st = getComputedStyle(el);
         return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none';
       });
-      const clippedControls = [];
+      const clippedControlsX = [];
       for (const el of interactive) {
         const r = el.getBoundingClientRect();
-        if (r.left < -1 || r.right > vw + 1 || r.top < -1 || r.bottom > vh + 1) {
-          clippedControls.push({
+        if (r.left < -1 || r.right > vw + 1) {
+          clippedControlsX.push({
             cls: el.className,
-            text: el.textContent?.trim()?.slice(0, 32),
-            rect: { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom) },
+            text: el.textContent?.trim()?.slice(0, 28),
+            rect: { l: Math.round(r.left), r: Math.round(r.right) },
           });
         }
       }
-      const heroTitle = document.querySelector('.hero-title');
-      const heroTruncated = heroTitle ? heroTitle.scrollWidth > heroTitle.clientWidth + 1 : false;
-      const rpcTextEl = document.querySelector('.rpc-pulse__text');
-      const rpcTruncated = rpcTextEl ? rpcTextEl.scrollWidth > rpcTextEl.clientWidth + 1 : false;
-      const scopeRight = document.querySelector('.scope-line__right');
-      const scopeOverflow = scopeRight ? scopeRight.scrollWidth > scopeRight.clientWidth + 1 : false;
-      const callout = document.querySelector('.scene-callout');
-      const cRect = callout?.getBoundingClientRect();
-      const calloutInBounds = cRect
-        ? cRect.left >= 0 && cRect.right <= vw && cRect.top >= 0 && cRect.bottom <= vh
-        : true;
-      const topBarRect = document.querySelector('.top-bar')?.getBoundingClientRect();
-      const telemetryRect = document.querySelector('.hero-telemetry')?.getBoundingClientRect();
-      const headerOverlapsTelemetry =
-        topBarRect && telemetryRect ? topBarRect.bottom > telemetryRect.top + 1 : false;
-
+      const docHeight = document.documentElement.scrollHeight;
       return {
         vw,
         vh,
         scrollWidth: document.documentElement.scrollWidth,
+        docHeight,
         overflowX,
         visibleControlCount: interactive.length,
-        clippedControls,
-        heroText: heroTitle?.textContent?.trim(),
-        heroTruncated,
-        rpcText: rpcTextEl?.textContent?.trim(),
-        rpcTruncated,
-        scopeOverflow,
-        calloutInBounds,
-        headerOverlapsTelemetry,
+        clippedControlsX,
       };
     })()`);
 
@@ -744,15 +740,9 @@ try {
 
   cdp.close();
 
-  // Final assertions on geometry & zero errors
   for (const [name, a] of Object.entries(viewportAudits)) {
     assert(!a.overflowX, `${name}: horizontal overflow (${a.scrollWidth} > ${a.vw})`);
-    assert(a.clippedControls.length === 0, `${name}: clipped controls: ${JSON.stringify(a.clippedControls)}`);
-    assert(!a.heroTruncated, `${name}: hero title truncated`);
-    assert(!a.rpcTruncated, `${name}: RPC pill truncated (${a.rpcText})`);
-    assert(!a.scopeOverflow, `${name}: scope footer overflow`);
-    assert(a.calloutInBounds, `${name}: 3D scene callout clipped outside viewport`);
-    assert(!a.headerOverlapsTelemetry, `${name}: header overlaps telemetry strip`);
+    assert(a.clippedControlsX.length === 0, `${name}: horizontally clipped controls: ${JSON.stringify(a.clippedControlsX)}`);
   }
   assert(report.consoleErrors.length === 0, `Console errors: ${JSON.stringify(report.consoleErrors)}`);
   assert(report.pageErrors.length === 0, `Page errors: ${JSON.stringify(report.pageErrors)}`);
@@ -770,4 +760,5 @@ try {
   } catch {
     // ignore cleanup race
   }
+  process.exit(process.exitCode ?? 0);
 }

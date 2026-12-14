@@ -10,6 +10,7 @@ import {
 } from '../data/schema';
 import {
   CARGO_PALETTE,
+  createContactShadowTexture,
   createContainerFloorTexture,
   createLoadingDockTexture,
   getCargoTexture,
@@ -20,8 +21,8 @@ export type CameraPreset = 'iso' | 'side' | 'top' | 'dock';
 
 interface ProjectedCallout {
   id: string;
-  label: string;
-  sublabel?: string;
+  title: string;
+  detail?: string;
   tone: 'crimson' | 'emerald' | 'amber';
   x: number;
   y: number;
@@ -38,12 +39,21 @@ interface ContainerArena3DProps {
   explodeAmount: number;
   cameraPreset: CameraPreset;
   cameraResetNonce: number;
+  proofOpen: boolean;
   selectedBoxId: string | null;
   onSelectBox: (box: PlacedBox | null) => void;
   onHoverBox: (box: PlacedBox | null) => void;
 }
 
 const MM = 0.001; // 1000 mm = 1 Three.js world unit
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
 
 function boxWorldCenter(
   box: PlacedBox,
@@ -61,9 +71,9 @@ function boxWorldCenter(
   }
 
   // Smooth architectural CAD explode outward from container centerline
-  const ex = cx * (1 + explodeAmount * 0.24);
-  const ey = cy + (cy * 0.85 + 0.12) * explodeAmount;
-  const ez = cz * (1 + explodeAmount * 0.72);
+  const ex = cx * (1 + explodeAmount * 0.22);
+  const ey = cy + (cy * 0.8 + 0.14) * explodeAmount;
+  const ez = cz * (1 + explodeAmount * 0.68);
   return new THREE.Vector3(ex, ey, ez);
 }
 
@@ -89,6 +99,8 @@ function fitIsoCameraToBounds(
   container: ContainerSpec,
   aspect: number,
   fovDeg: number,
+  includeDock: boolean,
+  proofOpen: boolean,
 ): { pos: [number, number, number]; target: [number, number, number] } {
   const L = container.lengthMm * MM;
   const W = container.widthMm * MM;
@@ -96,23 +108,23 @@ function fitIsoCameraToBounds(
   const halfL = L * 0.5;
   const halfW = W * 0.5;
 
-  // Include BOTH full container AND loading dock stranded units (halfL + 5.1m)
+  const isPortrait = aspect < 0.85;
   const minX = -halfL - 0.35;
-  const maxX = halfL + 5.15;
+  const maxX = includeDock ? halfL + 4.95 : halfL + 0.55;
   const minY = -0.05;
-  const maxY = H + 0.55;
+  const maxY = H + 0.45;
   const minZ = -halfW - 0.45;
   const maxZ = halfW + 0.45;
 
-  const isPortrait = aspect < 0.85;
-  // Slightly more frontal elevation on narrow portrait screens so left bulkhead + right dock sit side-by-side without clipping
+  // Classic Apple Pro / Shapr3D 3/4 architectural elevation
   const dir = isPortrait
-    ? new THREE.Vector3(0.32, 0.42, 0.85).normalize()
-    : new THREE.Vector3(0.54, 0.31, 0.78).normalize();
+    ? new THREE.Vector3(0.36, 0.44, 0.82).normalize()
+    : new THREE.Vector3(0.56, 0.36, 0.75).normalize();
 
-  const centerX = (minX + maxX) * 0.5;
-  // On mobile portrait, shift target slightly downward so scene floats cleanly above bottom dock & CAD controls
-  const centerY = isPortrait ? -H * 0.22 : H * 0.36;
+  // Gently offset right-target when proof sheet opens on desktop so container recedes cleanly left
+  const proofOffsetX = proofOpen && !isPortrait ? L * 0.22 : 0;
+  const centerX = (minX + maxX) * 0.5 + (includeDock ? 0 : 0.4) + proofOffsetX;
+  const centerY = isPortrait ? -H * 0.08 : H * 0.42;
   const target = new THREE.Vector3(centerX, centerY, 0);
 
   const forward = dir.clone().negate();
@@ -122,16 +134,16 @@ function fitIsoCameraToBounds(
 
   const halfFovRad = THREE.MathUtils.degToRad(fovDeg * 0.5);
   const tanV = Math.tan(halfFovRad);
-  const tanH = tanV * Math.max(0.35, aspect);
+  const tanH = tanV * Math.max(0.36, aspect);
 
-  // Fill margins leaving clean breathing room on edges and behind HUDs
-  const fillX = isPortrait ? 0.9 : 0.84;
-  const fillY = isPortrait ? 0.48 : 0.68;
+  // Generous studio breathing room (85%+ open studio gallery framing)
+  const fillX = isPortrait ? 0.84 : proofOpen ? 0.62 : includeDock ? 0.72 : 0.66;
+  const fillY = isPortrait ? 0.42 : 0.64;
 
   const xs = [minX, maxX];
   const ys = [minY, maxY];
   const zs = [minZ, maxZ];
-  let reqDist = 12;
+  let reqDist = 11.5;
 
   for (const x of xs) {
     for (const y of ys) {
@@ -155,7 +167,9 @@ function fitIsoCameraToBounds(
 function getCameraViews(
   container: ContainerSpec,
   aspect = 1.6,
-  fovDeg = 33,
+  fovDeg = 32,
+  includeDock = false,
+  proofOpen = false,
 ): Record<
   CameraPreset,
   { pos: [number, number, number]; target: [number, number, number] }
@@ -164,21 +178,26 @@ function getCameraViews(
   const halfL = L * 0.5;
   const baseScale = Math.max(0.76, L / 12.032);
   const isPortrait = aspect < 0.85;
-  const portraitBoost = isPortrait ? 1.0 / Math.max(0.38, aspect) : aspect < 1.15 ? 1.24 : 1.0;
+  const portraitBoost = isPortrait ? 1.0 / Math.max(0.38, aspect) : aspect < 1.15 ? 1.2 : 1.0;
   const scale = baseScale * portraitBoost;
+  const centerX = includeDock ? 1.8 * baseScale : 0.35 * baseScale;
   return {
-    iso: fitIsoCameraToBounds(container, aspect, fovDeg),
+    iso: fitIsoCameraToBounds(container, aspect, fovDeg, includeDock, proofOpen),
     side: {
-      pos: [2.2 * baseScale, isPortrait ? 1.4 : 2.05, 17.8 * scale],
-      target: [2.2 * baseScale, isPortrait ? 0.5 : 1.12, 0.0],
+      pos: [centerX, isPortrait ? 1.45 : 1.9, 17.4 * scale],
+      target: [centerX, isPortrait ? 0.55 : 1.15, 0.0],
     },
     top: {
-      pos: [2.2 * baseScale, 18.8 * scale, 0.15],
-      target: [2.2 * baseScale, 0.6, 0.0],
+      pos: [centerX, 18.6 * scale, 0.14],
+      target: [centerX, 0.6, 0.0],
     },
     dock: {
-      pos: [halfL + 8.4 * (isPortrait ? 1.65 : 1), 4.4 * (isPortrait ? 1.4 : 1), 7.6 * (isPortrait ? 1.65 : 1)],
-      target: [halfL + 2.3, 1.05, 0.0],
+      pos: [
+        halfL + 8.0 * (isPortrait ? 1.65 : 1),
+        4.3 * (isPortrait ? 1.35 : 1),
+        7.2 * (isPortrait ? 1.65 : 1),
+      ],
+      target: [halfL + 2.1, 1.05, 0.0],
     },
   };
 }
@@ -193,6 +212,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   explodeAmount,
   cameraPreset,
   cameraResetNonce,
+  proofOpen,
   selectedBoxId,
   onSelectBox,
   onHoverBox,
@@ -200,11 +220,11 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [callouts, setCallouts] = useState<ProjectedCallout[]>([]);
 
-  // Mutable refs for animation loop without tearing down WebGL context
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const dockMeshRef = useRef<THREE.Mesh | null>(null);
   const boxMapRef = useRef<Map<string, BoxAnimState>>(new Map());
   const cargoGroupRef = useRef<THREE.Group | null>(null);
   const overlayGroupRef = useRef<THREE.Group | null>(null);
@@ -222,9 +242,11 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   const activeAttackRef = useRef<AttackId>(activeAttack);
   const placementsRef = useRef<PlacedBox[]>(placements);
   const containerRef = useRef<ContainerSpec>(container);
+  const proofOpenRef = useRef<boolean>(proofOpen);
   const camTransitionRef = useRef<{
     active: boolean;
     startTime: number;
+    duration: number;
     fromPos: THREE.Vector3;
     toPos: THREE.Vector3;
     fromTarget: THREE.Vector3;
@@ -239,15 +261,17 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   activeAttackRef.current = activeAttack;
   placementsRef.current = placements;
   containerRef.current = container;
+  proofOpenRef.current = proofOpen;
 
-  // Keep latest callbacks in refs
   const onSelectBoxRef = useRef(onSelectBox);
   const onHoverBoxRef = useRef(onHoverBox);
   onSelectBoxRef.current = onSelectBox;
   onHoverBoxRef.current = onHoverBox;
 
+  const hasStranded = verification.strandedCount > 0;
+
   // ---------------------------------------------------------------------------
-  // 1. Initialize Three.js Studio Scene once
+  // 1. Initialize Apple Pro x Shapr3D Daylight Studio Scene
   // ---------------------------------------------------------------------------
   useEffect(() => {
     const mount = mountRef.current;
@@ -255,16 +279,23 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
 
     const width = mount.clientWidth || 1280;
     const height = mount.clientHeight || 720;
-
     const initAspect = width / height;
+
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x06080c);
-    const fog = new THREE.FogExp2(0x06080c, initAspect < 0.85 ? 0.0045 : 0.014);
+    scene.background = new THREE.Color(0xf5f5f7);
+    const fog = new THREE.FogExp2(0xf5f5f7, initAspect < 0.85 ? 0.0028 : 0.0068);
     scene.fog = fog;
     sceneRef.current = scene;
 
-    const initialViews = getCameraViews(container, initAspect, 33);
-    const camera = new THREE.PerspectiveCamera(33, initAspect, 0.1, 220);
+    const initialIncludeDock = verificationRef.current.strandedCount > 0;
+    const initialViews = getCameraViews(
+      container,
+      initAspect,
+      32,
+      initialIncludeDock,
+      proofOpenRef.current,
+    );
+    const camera = new THREE.PerspectiveCamera(32, initAspect, 0.1, 220);
     camera.position.set(...initialViews.iso.pos);
     cameraRef.current = camera;
 
@@ -279,7 +310,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.22;
+    renderer.toneMappingExposure = 1.03;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.setAttribute('role', 'img');
     renderer.domElement.setAttribute(
@@ -292,110 +323,125 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(...initialViews.iso.target);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.065;
+    controls.dampingFactor = 0.075;
     controls.minDistance = 4.2;
     controls.maxDistance = 110;
     controls.maxPolarAngle = Math.PI * 0.488;
     controls.update();
     controlsRef.current = controls;
 
-    // Cancel camera tween if user grabs orbit
     const onControlStart = () => {
       if (camTransitionRef.current) camTransitionRef.current.active = false;
     };
     controls.addEventListener('start', onControlStart);
 
-    // ---- Studio Industrial Lighting ----
-    const hemi = new THREE.HemisphereLight(0xe2e8f0, 0x0b0f18, 0.78);
+    // ---- Architectural Daylight Studio Lighting ----
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xe4e6eb, 1.38);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff7ea, 2.35);
-    keyLight.position.set(10.5, 15.5, 11.0);
+    const keyLight = new THREE.DirectionalLight(0xfffdf8, 1.52);
+    keyLight.position.set(11.5, 19.0, 12.0);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.near = 2;
-    keyLight.shadow.camera.far = 42;
-    keyLight.shadow.camera.left = -12;
-    keyLight.shadow.camera.right = 14;
-    keyLight.shadow.camera.top = 9;
-    keyLight.shadow.camera.bottom = -9;
-    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.camera.far = 48;
+    keyLight.shadow.camera.left = -13;
+    keyLight.shadow.camera.right = 15;
+    keyLight.shadow.camera.top = 10;
+    keyLight.shadow.camera.bottom = -10;
+    keyLight.shadow.bias = -0.00035;
+    keyLight.shadow.radius = 4;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.15);
-    rimLight.position.set(-12.0, 8.5, -9.0);
-    scene.add(rimLight);
+    const fillLight = new THREE.DirectionalLight(0xeef4ff, 0.72);
+    fillLight.position.set(-12.0, 10.5, -10.0);
+    scene.add(fillLight);
 
-    const dockSpot = new THREE.PointLight(0xf59e0b, 1.35, 18, 1.5);
-    dockSpot.position.set(container.lengthMm * MM * 0.5 + 2.4, 4.4, 2.2);
-    scene.add(dockSpot);
+    const frontBounce = new THREE.DirectionalLight(0xfafbfc, 0.42);
+    frontBounce.position.set(-7.5, 6.0, 13.0);
+    scene.add(frontBounce);
 
-    // ---- Infinite Studio Floor + Subtle Millimeter Grid ----
+    // ---- Seamless Pure #f5f5f7 Studio Sweep + Real Soft Cast Shadows ----
     const studioFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(90, 90),
-      new THREE.MeshStandardMaterial({
-        color: 0x07090e,
-        roughness: 0.92,
-        metalness: 0.12,
+      new THREE.PlaneGeometry(260, 260),
+      new THREE.ShadowMaterial({
+        color: 0x1d1d1f,
+        opacity: 0.14,
       }),
     );
     studioFloor.rotation.x = -Math.PI / 2;
-    studioFloor.position.y = -0.06;
+    studioFloor.position.y = -0.062;
     studioFloor.receiveShadow = true;
     scene.add(studioFloor);
 
-    const subtleGrid = new THREE.GridHelper(56, 56, 0x1e2633, 0x111620);
-    subtleGrid.position.set(1.0, -0.052, 0);
-    scene.add(subtleGrid);
-
-    // ---- Architectural ISO 40ft High-Cube Container Frame ----
     const L = container.lengthMm * MM;
     const W = container.widthMm * MM;
     const H = container.heightMm * MM;
     const halfL = L * 0.5;
     const halfW = W * 0.5;
 
+    const contactTex = createContactShadowTexture();
+    const contactShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(L * 1.34, W * 2.1),
+      new THREE.MeshBasicMaterial({
+        map: contactTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.78,
+      }),
+    );
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.position.set(0.22, -0.056, 0.14);
+    scene.add(contactShadow);
+
+    // ---- Architectural ISO Container Frame (Anodized Satin Aluminum) ----
     const frameGroup = new THREE.Group();
     scene.add(frameGroup);
 
-    // Container steel floor deck with millimeter markings
     const floorTex = createContainerFloorTexture(container.lengthMm);
     const deckMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(L, 0.05, W),
+      new THREE.BoxGeometry(L, 0.052, W),
       new THREE.MeshStandardMaterial({
         map: floorTex,
-        roughness: 0.72,
-        metalness: 0.35,
+        roughness: 0.76,
+        metalness: 0.08,
       }),
     );
-    deckMesh.position.set(0, -0.025, 0);
+    deckMesh.position.set(0, -0.026, 0);
     deckMesh.receiveShadow = true;
     frameGroup.add(deckMesh);
 
-    // Loading dock concrete apron directly behind open rear doors
     const dockTex = createLoadingDockTexture();
     const dockMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(6.6, 0.05, 5.4),
+      new THREE.BoxGeometry(6.4, 0.04, 5.0),
       new THREE.MeshStandardMaterial({
         map: dockTex,
-        roughness: 0.88,
-        metalness: 0.12,
+        roughness: 0.9,
+        metalness: 0.04,
+        transparent: true,
+        opacity: 1,
       }),
     );
-    dockMesh.position.set(halfL + 3.35, -0.028, 0);
+    dockMesh.position.set(halfL + 3.25, -0.036, 0);
     dockMesh.receiveShadow = true;
+    dockMesh.visible = initialIncludeDock;
     frameGroup.add(dockMesh);
+    dockMeshRef.current = dockMesh;
 
-    // Milled steel structural rails (4 long rails + 4 corner posts + front bulkhead crossbars)
-    const steelMat = new THREE.MeshStandardMaterial({
-      color: 0x64748b,
-      roughness: 0.38,
-      metalness: 0.78,
+    const railMat = new THREE.MeshStandardMaterial({
+      color: 0xb7bdc7,
+      roughness: 0.42,
+      metalness: 0.28,
     });
     const postMat = new THREE.MeshStandardMaterial({
-      color: 0x94a3b8,
-      roughness: 0.32,
-      metalness: 0.82,
+      color: 0xc8ced8,
+      roughness: 0.36,
+      metalness: 0.32,
+    });
+    const frameEdgeMat = new THREE.LineBasicMaterial({
+      color: 0x7e8591,
+      transparent: true,
+      opacity: 0.52,
     });
 
     const addBeam = (
@@ -405,56 +451,90 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       sx: number,
       sy: number,
       sz: number,
-      mat = steelMat,
+      mat = railMat,
+      withEdges = false,
     ) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+      const geom = new THREE.BoxGeometry(sx, sy, sz);
+      const m = new THREE.Mesh(geom, mat);
       m.position.set(x, y, z);
       m.castShadow = true;
+      m.receiveShadow = true;
       frameGroup.add(m);
+      if (withEdges) {
+        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geom), frameEdgeMat);
+        edge.position.copy(m.position);
+        frameGroup.add(edge);
+      }
     };
 
-    const t = 0.055;
-    // 4 Longitudinal beams
-    addBeam(0, H + t * 0.5, -halfW - t * 0.5, L + t * 2, t, t);
-    addBeam(0, H + t * 0.5, halfW + t * 0.5, L + t * 2, t, t);
-    addBeam(0, -t * 0.5, -halfW - t * 0.5, L + t * 2, t, t);
-    addBeam(0, -t * 0.5, halfW + t * 0.5, L + t * 2, t, t);
+    const t = 0.056;
+    // 4 Longitudinal rails
+    addBeam(0, H + t * 0.5, -halfW - t * 0.5, L + t * 2, t, t, railMat, true);
+    addBeam(0, H + t * 0.5, halfW + t * 0.5, L + t * 2, t, t, railMat, true);
+    addBeam(0, -t * 0.5, -halfW - t * 0.5, L + t * 2, t, t, railMat, true);
+    addBeam(0, -t * 0.5, halfW + t * 0.5, L + t * 2, t, t, railMat, true);
 
-    // 4 Corner posts + corner castings
+    // 4 Corner posts & machined ISO corner castings
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        addBeam(sx * (halfL + t * 0.5), H * 0.5, sz * (halfW + t * 0.5), t * 1.25, H + t * 2, t * 1.25, postMat);
-        // ISO corner castings
-        addBeam(sx * (halfL + t * 0.5), H + t * 0.5, sz * (halfW + t * 0.5), 0.14, 0.14, 0.14, postMat);
-        addBeam(sx * (halfL + t * 0.5), 0.02, sz * (halfW + t * 0.5), 0.14, 0.14, 0.14, postMat);
+        addBeam(
+          sx * (halfL + t * 0.5),
+          H * 0.5,
+          sz * (halfW + t * 0.5),
+          t * 1.25,
+          H + t * 2,
+          t * 1.25,
+          postMat,
+          true,
+        );
+        addBeam(
+          sx * (halfL + t * 0.5),
+          H + t * 0.5,
+          sz * (halfW + t * 0.5),
+          0.14,
+          0.14,
+          0.14,
+          postMat,
+          true,
+        );
+        addBeam(
+          sx * (halfL + t * 0.5),
+          0.02,
+          sz * (halfW + t * 0.5),
+          0.14,
+          0.14,
+          0.14,
+          postMat,
+          true,
+        );
       }
     }
 
-    // Front & rear header/sill crossbars
-    addBeam(-halfL - t * 0.5, H + t * 0.5, 0, t, t, W + t * 2, postMat);
-    addBeam(halfL + t * 0.5, H + t * 0.5, 0, t, t, W + t * 2, postMat);
-    addBeam(-halfL - t * 0.5, -t * 0.5, 0, t, t, W + t * 2, postMat);
+    // Front & rear crossbars
+    addBeam(-halfL - t * 0.5, H + t * 0.5, 0, t, t, W + t * 2, postMat, true);
+    addBeam(halfL + t * 0.5, H + t * 0.5, 0, t, t, W + t * 2, postMat, true);
+    addBeam(-halfL - t * 0.5, -t * 0.5, 0, t, t, W + t * 2, postMat, true);
 
-    // Subtle structural side ribs every 2 meters (back wall + roof ribs only so foreground stays crystal clear)
+    // Subtle structural side & roof ribs
     const ribMat = new THREE.MeshStandardMaterial({
-      color: 0x334155,
-      roughness: 0.5,
-      metalness: 0.7,
+      color: 0xc2c7d0,
+      roughness: 0.48,
+      metalness: 0.24,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.65,
     });
     for (let x = -halfL + 2.0; x < halfL; x += 2.0) {
-      addBeam(x, H * 0.5, -halfW - 0.02, 0.025, H, 0.025, ribMat);
-      addBeam(x, H + 0.02, 0, 0.025, 0.025, W, ribMat);
+      addBeam(x, H * 0.5, -halfW - 0.02, 0.024, H, 0.024, ribMat);
+      addBeam(x, H + 0.02, 0, 0.024, 0.024, W, ribMat);
     }
 
-    // Translucent precision polycarbonate front bulkhead & far wall
+    // Whisper-light frosted architectural back & front panels
     const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x94a3b8,
-      roughness: 0.2,
-      metalness: 0.1,
+      color: 0xdbe0e8,
+      roughness: 0.24,
+      metalness: 0.05,
       transparent: true,
-      opacity: 0.055,
+      opacity: 0.12,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
@@ -467,22 +547,26 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     frontWall.position.set(-halfL - 0.01, H * 0.5, 0);
     frameGroup.add(frontWall);
 
-    // Open rear swing doors angled cleanly back to invite cargo in
+    // Subtle open rear doors (anodized frosted silver)
     const doorMat = new THREE.MeshStandardMaterial({
-      color: 0x1e2532,
-      roughness: 0.55,
-      metalness: 0.65,
+      color: 0xd7dce4,
+      roughness: 0.5,
+      metalness: 0.22,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.5,
     });
-    const doorEdgeMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.7 });
+    const doorEdgeMat = new THREE.LineBasicMaterial({
+      color: 0x8a919c,
+      transparent: true,
+      opacity: 0.68,
+    });
     for (const side of [-1, 1]) {
       const doorPivot = new THREE.Group();
       doorPivot.position.set(halfL + 0.04, 0, side * (halfW + 0.03));
-      doorPivot.rotation.y = side === 1 ? -Math.PI * 0.72 : Math.PI * 0.72;
+      doorPivot.rotation.y = side === 1 ? -Math.PI * 0.74 : Math.PI * 0.74;
 
       const doorW = W * 0.49;
-      const doorGeom = new THREE.BoxGeometry(0.045, H - 0.04, doorW);
+      const doorGeom = new THREE.BoxGeometry(0.04, H - 0.04, doorW);
       const doorMesh = new THREE.Mesh(doorGeom, doorMat);
       doorMesh.position.set(0, H * 0.5, -side * doorW * 0.5);
       doorPivot.add(doorMesh);
@@ -493,7 +577,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       frameGroup.add(doorPivot);
     }
 
-    // ---- Safe Axle Center-of-Gravity Zone on Floor ----
+    // ---- Safe Axle CoG Window on Floor (visible clearly in X-Ray / Top) ----
     const { safeCogBox } = container;
     const szLen = (safeCogBox.xMaxRatio - safeCogBox.xMinRatio) * L;
     const szWid = (safeCogBox.zMaxRatio - safeCogBox.zMinRatio) * W;
@@ -503,55 +587,58 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     const safeZoneGeom = new THREE.EdgesGeometry(new THREE.BoxGeometry(szLen, 0.02, szWid));
     const safeZoneLines = new THREE.LineSegments(
       safeZoneGeom,
-      new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.8 }),
+      new THREE.LineBasicMaterial({ color: 0x137333, transparent: true, opacity: 0.65 }),
     );
     safeZoneLines.position.set(szCx, 0.015, szCz);
     frameGroup.add(safeZoneLines);
     safeZoneMeshRef.current = safeZoneLines;
 
-    // ---- Live 3D Center-of-Gravity Plumb Reticle ----
+    // ---- Live 3D Center-of-Gravity Plumb Reticle (shown in X-Ray mode for CAD clarity) ----
     const cogGroup = new THREE.Group();
     const cogCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 20, 20),
-      new THREE.MeshBasicMaterial({ color: 0x10b981 }),
+      new THREE.SphereGeometry(0.095, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0x137333 }),
     );
     cogCore.name = 'cogCore';
     cogGroup.add(cogCore);
 
     const cogRingOuter = new THREE.Mesh(
-      new THREE.RingGeometry(0.18, 0.22, 32),
-      new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }),
+      new THREE.RingGeometry(0.16, 0.2, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x137333,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+      }),
     );
     cogRingOuter.rotation.x = -Math.PI / 2;
     cogRingOuter.name = 'cogRing';
     cogGroup.add(cogRingOuter);
 
     const cogPlumbGeom = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(0, 1.9, 0),
+      new THREE.Vector3(0, 1.8, 0),
       new THREE.Vector3(0, -1, 0),
     ]);
     const cogPlumb = new THREE.Line(
       cogPlumbGeom,
-      new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.9 }),
+      new THREE.LineBasicMaterial({ color: 0x137333, transparent: true, opacity: 0.72 }),
     );
     cogPlumb.name = 'cogPlumb';
     cogGroup.add(cogPlumb);
 
-    const roofBeacon = new THREE.Mesh(
-      new THREE.RingGeometry(0.16, 0.24, 32),
-      new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.92 }),
-    );
-    roofBeacon.rotation.x = -Math.PI / 2;
-    roofBeacon.name = 'cogRoofBeacon';
-    cogGroup.add(roofBeacon);
-
     const floorDot = new THREE.Mesh(
-      new THREE.RingGeometry(0.14, 0.2, 24),
-      new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }),
+      new THREE.RingGeometry(0.12, 0.18, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0x137333,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+      }),
     );
     floorDot.rotation.x = -Math.PI / 2;
     floorDot.name = 'cogFloorDot';
     cogGroup.add(floorDot);
+    cogGroup.visible = xrayRef.current;
     scene.add(cogGroup);
     cogGroupRef.current = cogGroup;
 
@@ -605,7 +692,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
 
     const onPointerUp = (ev: PointerEvent) => {
       const moved = Math.hypot(ev.clientX - pointerDownPos.x, ev.clientY - pointerDownPos.y);
-      if (moved > 5) return; // orbit drag
+      if (moved > 5) return;
       const hit = getHitBox(ev.clientX, ev.clientY);
       onSelectBoxRef.current(hit);
     };
@@ -624,10 +711,16 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         camera.aspect = nextAspect;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
-        fog.density = nextAspect < 0.85 ? 0.0045 : 0.014;
+        fog.density = nextAspect < 0.85 ? 0.0028 : 0.0068;
         if (Math.abs(nextAspect - lastAspect) > 0.08) {
           lastAspect = nextAspect;
-          const v = getCameraViews(containerRef.current, nextAspect, camera.fov).iso;
+          const v = getCameraViews(
+            containerRef.current,
+            nextAspect,
+            camera.fov,
+            verificationRef.current.strandedCount > 0,
+            proofOpenRef.current,
+          ).iso;
           camera.position.set(...v.pos);
           controls.target.set(...v.target);
           controls.update();
@@ -636,49 +729,62 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     });
     resizeObserver.observe(mount);
 
-    // ---- Animation Loop ----
+    // ---- 60fps Studio Animation Loop (zero decorative pulse/blink slop) ----
     let rafId = 0;
     let lastCalloutUpdate = 0;
     const tmpVec = new THREE.Vector3();
 
     const animate = (now: number) => {
       rafId = requestAnimationFrame(animate);
+      const reduced = prefersReducedMotion();
 
-      // Camera preset tween
+      // Smooth Apple Pro ease-out camera transition
       const camTr = camTransitionRef.current;
       if (camTr && camTr.active) {
-        const tRaw = Math.min(1, (now - camTr.startTime) / 680);
-        const ease = 1 - Math.pow(1 - tRaw, 3);
-        camera.position.lerpVectors(camTr.fromPos, camTr.toPos, ease);
-        controls.target.lerpVectors(camTr.fromTarget, camTr.toTarget, ease);
-        if (tRaw >= 1) camTr.active = false;
+        if (reduced) {
+          camera.position.copy(camTr.toPos);
+          controls.target.copy(camTr.toTarget);
+          camTr.active = false;
+        } else {
+          const tRaw = Math.min(1, (now - camTr.startTime) / camTr.duration);
+          // Smooth exponential-like ease-out (matches cubic-bezier(0.22, 1, 0.36, 1))
+          const ease = 1 - Math.pow(1 - tRaw, 3.6);
+          camera.position.lerpVectors(camTr.fromPos, camTr.toPos, ease);
+          controls.target.lerpVectors(camTr.fromTarget, camTr.toTarget, ease);
+          if (tRaw >= 1) camTr.active = false;
+        }
       }
 
       controls.update();
 
-      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0055);
-      const fastPulse = 0.5 + 0.5 * Math.sin(now * 0.011);
       const ver = verificationRef.current;
       const offendingSet = new Set(ver.offendingBoxIds);
       const isXray = xrayRef.current;
+      const isProofMuted = proofOpenRef.current;
       const isCheaterSpotlight =
         activeMinerRef.current === 'cheater' &&
         activeAttackRef.current !== 'clone_replay' &&
         offendingSet.size > 0;
 
-      // Update each box morph animation + hover/violation visual state
+      // Update each crate's tactile settlement + X-Ray / violation visual state
       boxMapRef.current.forEach((st, id) => {
-        const elapsed = now - st.animStartTime - st.delayMs;
-        if (elapsed >= 0) {
-          const u = Math.min(1, elapsed / st.animDuration);
-          const ease = 1 - Math.pow(1 - u, 3);
-          st.currentPos.lerpVectors(st.startPos, st.targetPos, ease);
-          // Smooth vertical parabolic arc when flying pallets in/out of the dock!
-          const arcY = st.arcHeight * 4 * u * (1 - u);
-          st.group.position.set(st.currentPos.x, st.currentPos.y + arcY, st.currentPos.z);
+        if (reduced) {
+          st.currentPos.copy(st.targetPos);
+          st.currentScale.copy(st.targetScale);
+          st.group.position.copy(st.targetPos);
+          st.group.scale.copy(st.targetScale);
+        } else {
+          const elapsed = now - st.animStartTime - st.delayMs;
+          if (elapsed >= 0) {
+            const u = Math.min(1, elapsed / st.animDuration);
+            const ease = 1 - Math.pow(1 - u, 3.4);
+            st.currentPos.lerpVectors(st.startPos, st.targetPos, ease);
+            const arcY = st.arcHeight * 4 * u * (1 - u);
+            st.group.position.set(st.currentPos.x, st.currentPos.y + arcY, st.currentPos.z);
 
-          st.currentScale.lerp(st.targetScale, 0.22);
-          st.group.scale.copy(st.currentScale);
+            st.currentScale.lerp(st.targetScale, 0.24);
+            st.group.scale.copy(st.currentScale);
+          }
         }
 
         const isStranded = Boolean(st.data.stranded);
@@ -686,77 +792,89 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const isHovered = hoveredIdRef.current === id;
         const isSelected = selectedIdRef.current === id;
 
-        // Opacity & Emissive (MRI-clear unobstructed spotlight for localized cheater violations)
-        const targetOpacity = isXray
-          ? isOffending || isStranded || isSelected
-            ? 0.58
-            : 0.19
-          : isCheaterSpotlight && !isOffending && !isSelected
-            ? 0.11
-            : 0.98;
-        const wantTransparent = targetOpacity < 0.97;
+        // Crisp translucent architectural glass in X-Ray / Cheater spotlight; solid matte PBR otherwise
+        const ghostMode = isXray || (isCheaterSpotlight && !isOffending && !isSelected);
+        const targetOpacity = isOffending
+          ? 0.42
+          : ghostMode
+            ? isStranded || isSelected
+              ? 0.64
+              : 0.14
+            : isProofMuted
+              ? 0.56
+              : 1.0;
+
+        const wantTransparent = targetOpacity < 0.99;
         if (st.material.transparent !== wantTransparent) {
           st.material.transparent = wantTransparent;
           st.material.needsUpdate = true;
         }
-        st.material.opacity += (targetOpacity - st.material.opacity) * 0.24;
-        st.material.depthWrite =
-          (!isXray && !(isCheaterSpotlight && !isOffending)) ||
-          isOffending ||
-          isStranded ||
-          isSelected;
-        st.mesh.renderOrder = isOffending ? 4 : 1;
+        st.material.opacity = reduced
+          ? targetOpacity
+          : st.material.opacity + (targetOpacity - st.material.opacity) * 0.22;
+        st.material.depthWrite = !wantTransparent || isStranded || isSelected;
+        st.mesh.renderOrder = isOffending ? 4 : ghostMode ? 1 : 2;
 
         if (isOffending) {
-          st.material.emissive.setHex(0xef4444);
+          st.material.color.setHex(0xef4444);
+          st.material.emissive.setHex(0xd93025);
           st.material.emissiveIntensity =
-            activeAttackRef.current === 'clone_replay'
-              ? 0.2 + pulse * 0.24
-              : 0.55 + fastPulse * 0.55;
-          st.edgeMaterial.color.setHex(0xff6b6b);
-          st.edgeMaterial.opacity = 1.0;
+            activeAttackRef.current === 'clone_replay' ? 0.16 : 0.28;
+          st.edgeMaterial.color.setHex(0xc5221f);
+          st.edgeMaterial.opacity = 0.96;
         } else if (isStranded) {
-          st.material.emissive.setHex(0xb91c1c);
-          st.material.emissiveIntensity = 0.26 + pulse * 0.4;
-          st.edgeMaterial.color.setHex(0xf87171);
-          st.edgeMaterial.opacity = 0.98;
+          st.material.color.setHex(0xfce4e2);
+          st.material.emissive.setHex(0xc5221f);
+          st.material.emissiveIntensity = 0.12;
+          st.edgeMaterial.color.setHex(0xc5221f);
+          st.edgeMaterial.opacity = 0.92;
         } else if (isSelected) {
-          st.material.emissive.setHex(0xf59e0b);
-          st.material.emissiveIntensity = 0.34;
-          st.edgeMaterial.color.setHex(0xfbbf24);
+          st.material.color.setHex(0xffffff);
+          st.material.emissive.setHex(0x0066cc);
+          st.material.emissiveIntensity = 0.22;
+          st.edgeMaterial.color.setHex(0x0066cc);
           st.edgeMaterial.opacity = 1.0;
         } else if (isHovered) {
-          st.material.emissive.setHex(0x64748b);
-          st.material.emissiveIntensity = 0.24;
-          st.edgeMaterial.color.setHex(0xf8fafc);
-          st.edgeMaterial.opacity = 0.95;
+          st.material.color.setHex(0xffffff);
+          st.material.emissive.setHex(0x0066cc);
+          st.material.emissiveIntensity = 0.1;
+          st.edgeMaterial.color.setHex(0x1d1d1f);
+          st.edgeMaterial.opacity = 0.85;
+        } else if (ghostMode || isProofMuted) {
+          st.material.color.setHex(0xf0f2f5);
+          st.material.emissive.setHex(0x000000);
+          st.material.emissiveIntensity = 0;
+          st.edgeMaterial.color.setHex(0x9aa1ad);
+          st.edgeMaterial.opacity = isProofMuted ? 0.45 : 0.56;
         } else {
+          st.material.color.setHex(0xffffff);
           st.material.emissive.setHex(0x000000);
           st.material.emissiveIntensity = 0;
           st.edgeMaterial.color.setHex(CARGO_PALETTE[st.data.cargoClass].edgeHex);
-          st.edgeMaterial.opacity = isXray ? 0.82 : isCheaterSpotlight ? 0.18 : 0.44;
+          st.edgeMaterial.opacity = 0.42;
         }
       });
 
-      // Animate CoG reticle smoothly
+      // Update CoG 3D reticle cleanly (visible in X-Ray mode)
       if (cogGroupRef.current) {
-        cogCurrentPosRef.current.lerp(cogTargetPosRef.current, 0.1);
+        cogGroupRef.current.visible = isXray;
+        if (reduced) {
+          cogCurrentPosRef.current.copy(cogTargetPosRef.current);
+        } else {
+          cogCurrentPosRef.current.lerp(cogTargetPosRef.current, 0.14);
+        }
         const cp = cogCurrentPosRef.current;
         cogGroupRef.current.position.set(cp.x, cp.y, cp.z);
 
-        const cogColor = !ver.passed ? 0xef4444 : ver.cogInSafeZone ? 0x10b981 : 0xf59e0b;
+        const cogColor = !ver.passed ? 0xc5221f : ver.cogInSafeZone ? 0x137333 : 0x9a5b00;
         const core = cogGroupRef.current.getObjectByName('cogCore') as THREE.Mesh | undefined;
         const ring = cogGroupRef.current.getObjectByName('cogRing') as THREE.Mesh | undefined;
         const plumb = cogGroupRef.current.getObjectByName('cogPlumb') as THREE.Line | undefined;
         const fdot = cogGroupRef.current.getObjectByName('cogFloorDot') as THREE.Mesh | undefined;
-        const rbeacon = cogGroupRef.current.getObjectByName('cogRoofBeacon') as THREE.Mesh | undefined;
-        const roofTopOffset = containerRef.current.heightMm * MM + 0.14 - cp.y;
+        const roofTopOffset = containerRef.current.heightMm * MM + 0.1 - cp.y;
 
         if (core) (core.material as THREE.MeshBasicMaterial).color.setHex(cogColor);
-        if (ring) {
-          (ring.material as THREE.MeshBasicMaterial).color.setHex(cogColor);
-          ring.rotation.z = now * 0.0012;
-        }
+        if (ring) (ring.material as THREE.MeshBasicMaterial).color.setHex(cogColor);
         if (plumb) {
           (plumb.material as THREE.LineBasicMaterial).color.setHex(cogColor);
           const posAttr = plumb.geometry.getAttribute('position') as THREE.BufferAttribute;
@@ -764,36 +882,21 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           posAttr.setXYZ(1, 0, -cp.y + 0.02, 0);
           posAttr.needsUpdate = true;
         }
-        if (rbeacon) {
-          (rbeacon.material as THREE.MeshBasicMaterial).color.setHex(cogColor);
-          rbeacon.position.set(0, roofTopOffset, 0);
-        }
         if (fdot) {
           (fdot.material as THREE.MeshBasicMaterial).color.setHex(cogColor);
           fdot.position.set(0, -cp.y + 0.025, 0);
         }
         if (safeZoneMeshRef.current) {
+          safeZoneMeshRef.current.visible = isXray;
           (safeZoneMeshRef.current.material as THREE.LineBasicMaterial).color.setHex(
-            ver.cogInSafeZone && ver.passed ? 0x10b981 : 0xef4444,
+            ver.cogInSafeZone && ver.passed ? 0x137333 : 0xc5221f,
           );
         }
       }
 
-      // Pulse violation overlays
-      if (overlayGroupRef.current) {
-        overlayGroupRef.current.children.forEach((child) => {
-          if (child.userData.pulseOpacity && 'material' in child) {
-            const mat = (child as THREE.Mesh).material as THREE.Material & { opacity?: number };
-            if (typeof mat.opacity === 'number') {
-              mat.opacity = 0.25 + fastPulse * 0.45;
-            }
-          }
-        });
-      }
-
       renderer.render(scene, camera);
 
-      // Update projected 3D -> 2D HTML callout anchors at ~15 fps (crisp & zero React thrash)
+      // Update projected 3D -> 2D studio callouts at ~15 fps (zero React thrash)
       if (now - lastCalloutUpdate > 65) {
         lastCalloutUpdate = now;
         const rect = renderer.domElement.getBoundingClientRect();
@@ -804,10 +907,10 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const curPlacements = placementsRef.current;
         const miner = activeMinerRef.current;
 
-        const isNarrow = rect.width <= 680;
-        const padX = isNarrow ? 96 : 112;
-        const minY = isNarrow ? 220 : 148;
-        const maxY = isNarrow ? rect.height - 290 : rect.height - 140;
+        const isNarrow = rect.width <= 768;
+        const padX = isNarrow ? 104 : 160;
+        const minY = isNarrow ? 120 : 108;
+        const maxY = isNarrow ? rect.height - 220 : rect.height - 96;
 
         const projectPoint = (wx: number, wy: number, wz: number, alwaysClamp = false) => {
           tmpVec.set(wx, wy, wz);
@@ -819,12 +922,13 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           const y = Math.min(Math.max(rawY, minY), Math.max(minY, maxY));
           const visible =
             inFront &&
+            !proofOpenRef.current &&
             (alwaysClamp ||
-              (tmpVec.x > -1.05 && tmpVec.x < 1.05 && tmpVec.y > -0.98 && tmpVec.y < 0.98));
+              (tmpVec.x > -1.02 && tmpVec.x < 1.02 && tmpVec.y > -0.95 && tmpVec.y < 0.95));
           return { x, y, visible };
         };
 
-        // Stranded dock callout (always clamped cleanly inside viewport on 390px & 1440px)
+        // Stranded dock callout when baseline / partial solver has stranded units
         const strandedBoxes = curPlacements.filter((b) => b.stranded);
         if (strandedBoxes.length > 0) {
           let sx = 0;
@@ -843,25 +947,25 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           );
           nextCallouts.push({
             id: 'stranded-dock',
-            label:
+            title:
               strandedBoxes.length === 1
-                ? '1 STRANDED UNIT'
-                : `${strandedBoxes.length} STRANDED UNITS`,
-            sublabel: '2nd Truck Required',
+                ? '1 Stranded Unit'
+                : `${strandedBoxes.length} Stranded Units`,
+            detail: '2nd Truck Required',
             tone: 'crimson',
             ...pt,
           });
         }
 
-        // Cheater violation callouts (100% SSOT real diagnostics)
+        // Cheater violation callouts (100% SSOT real verifier diagnostics)
         if (miner === 'cheater') {
           const atk = activeAttackRef.current;
           if (atk === 'clone_replay' && ver.cloneOfUid) {
-            const pt = projectPoint(0, c.heightMm * MM + 0.28, 0, true);
+            const pt = projectPoint(0, c.heightMm * MM + 0.24, 0, true);
             nextCallouts.push({
               id: 'cheat-clone',
-              label: 'CLONE REPLAY REJECTED',
-              sublabel: `Duplicate SHA-256 of Miner ${ver.cloneOfUid} (0 reward)`,
+              title: 'Clone Replay Rejected',
+              detail: `Duplicate SHA-256 of Miner ${ver.cloneOfUid} (0.000 Reward)`,
               tone: 'crimson',
               ...pt,
             });
@@ -870,14 +974,14 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
               const ov = ver.overlaps[0];
               const pt = projectPoint(
                 (ov.ix + ov.ilx * 0.5) * MM - halfLen,
-                (ov.iy + ov.ily) * MM + 0.55,
+                (ov.iy + ov.ily) * MM + 0.48,
                 (ov.iz + ov.ilz * 0.5) * MM - halfWid,
                 true,
               );
               nextCallouts.push({
                 id: 'cheat-overlap',
-                label: `AABB OVERLAP · ${ov.boxA}/${ov.boxB}`,
-                sublabel: `${ov.overlapCm3.toLocaleString()} cm³ (${Math.min(ov.ilx, ov.ily, ov.ilz)} mm intersect)`,
+                title: `${ov.boxA} / ${ov.boxB} Overlap Violation`,
+                detail: `${ov.overlapCm3.toLocaleString()} cm³ (${Math.min(ov.ilx, ov.ily, ov.ilz)} mm intersect), Rejected ${ver.verifyTimeMs.toFixed(2)} ms`,
                 tone: 'crimson',
                 ...pt,
               });
@@ -894,8 +998,8 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
                 );
                 nextCallouts.push({
                   id: 'cheat-float',
-                  label: `FLOATING +${Math.max(1, fl.gapMm)} mm · ${fl.boxId}`,
-                  sublabel: `${Math.round(fl.supportRatio * 100)}% Gravity Support (< 75% min)`,
+                  title: `${fl.boxId} Floating +${Math.max(1, fl.gapMm)} mm`,
+                  detail: `${Math.round(fl.supportRatio * 100)}% Gravity Support (< 75% min), Rejected ${ver.verifyTimeMs.toFixed(2)} ms`,
                   tone: 'crimson',
                   ...pt,
                 });
@@ -907,32 +1011,20 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
               if (cBox) {
                 const pt = projectPoint(
                   (cBox.x + cBox.lx * 0.5) * MM - halfLen,
-                  (cBox.y + cBox.ly * 0.5) * MM + 0.55,
-                  (cBox.z + cBox.lz) * MM - halfWid + 0.3,
+                  (cBox.y + cBox.ly * 0.5) * MM + 0.36,
+                  (cBox.z + cBox.lz) * MM - halfWid + 0.42,
                   true,
                 );
                 nextCallouts.push({
                   id: 'cheat-crush',
-                  label: `CRUSH VIOLATION · ${cr.crushedBoxId}`,
-                  sublabel: `${formatLoadKg(cr.appliedLoadKg)} kg on ${cr.maxLoadKg} kg max (${formatCrushRatio(cr.crushRatio)})`,
+                  title: `${cr.crushedBoxId} Crush Violation`,
+                  detail: `${formatLoadKg(cr.appliedLoadKg)} kg / ${cr.maxLoadKg} kg max (${formatCrushRatio(cr.crushRatio)}), Rejected ${ver.verifyTimeMs.toFixed(2)} ms`,
                   tone: 'crimson',
                   ...pt,
                 });
               }
             }
           }
-        }
-
-        // Winner dock-clear seal callout
-        if (miner === 'beam_lns' && ver.passed && strandedBoxes.length === 0) {
-          const pt = projectPoint(halfLen + 1.85, 0.65, 0, true);
-          nextCallouts.push({
-            id: 'dock-clear',
-            label: 'DOCK CLEAR · 0 STRANDED',
-            sublabel: '2 Trucks → 1 Verified Load',
-            tone: 'emerald',
-            ...pt,
-          });
         }
 
         setCallouts(nextCallouts);
@@ -964,7 +1056,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   }, [container]);
 
   // ---------------------------------------------------------------------------
-  // 2. Sync Placements, Animations, Violation Overlays & Support-DAG
+  // 2. Sync Placements, Tactile Settlement, Violation Arrows & Support-DAG
   // ---------------------------------------------------------------------------
   useEffect(() => {
     const cargoGroup = cargoGroupRef.current;
@@ -972,11 +1064,14 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     const supportGroup = supportGroupRef.current;
     if (!cargoGroup || !overlayGroup || !supportGroup) return;
 
+    if (dockMeshRef.current) {
+      dockMeshRef.current.visible = verification.strandedCount > 0 || cameraPreset === 'dock';
+    }
+
     const now = performance.now();
     const map = boxMapRef.current;
     const nextIds = new Set(placements.map((b) => b.id));
 
-    // Remove boxes from previous scenario that don't exist in this scenario
     for (const [id, st] of map.entries()) {
       if (!nextIds.has(id)) {
         cargoGroup.remove(st.group);
@@ -990,12 +1085,11 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
 
     let flightIndex = 0;
 
-    // Add or animate existing boxes smoothly
     for (const box of placements) {
       const targetPos = boxWorldCenter(box, container, explodeAmount);
-      const sx = Math.max(0.05, box.lx * MM - 0.012);
-      const sy = Math.max(0.05, box.ly * MM - 0.012);
-      const sz = Math.max(0.05, box.lz * MM - 0.012);
+      const sx = Math.max(0.05, box.lx * MM - 0.01);
+      const sy = Math.max(0.05, box.ly * MM - 0.01);
+      const sz = Math.max(0.05, box.lz * MM - 0.01);
       const targetScale = new THREE.Vector3(sx, sy, sz);
 
       const existing = map.get(box.id);
@@ -1003,10 +1097,11 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const group = new THREE.Group();
         const geom = new THREE.BoxGeometry(1, 1, 1);
         const tex = getCargoTexture(box.cargoClass);
+        const pal = CARGO_PALETTE[box.cargoClass];
         const material = new THREE.MeshStandardMaterial({
           map: tex,
-          roughness: box.cargoClass === 'heavy' ? 0.56 : 0.72,
-          metalness: box.cargoClass === 'heavy' ? 0.34 : 0.08,
+          roughness: pal.roughness,
+          metalness: pal.metalness,
         });
         const mesh = new THREE.Mesh(geom, material);
         mesh.castShadow = true;
@@ -1016,9 +1111,9 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
 
         const edgeGeom = new THREE.EdgesGeometry(geom);
         const edgeMaterial = new THREE.LineBasicMaterial({
-          color: CARGO_PALETTE[box.cargoClass].edgeHex,
+          color: pal.edgeHex,
           transparent: true,
-          opacity: 0.45,
+          opacity: 0.42,
         });
         const edges = new THREE.LineSegments(edgeGeom, edgeMaterial);
         group.add(edges);
@@ -1040,7 +1135,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           targetScale: targetScale.clone(),
           arcHeight: 0,
           animStartTime: now,
-          animDuration: 420,
+          animDuration: 360,
           delayMs: 0,
           data: box,
         });
@@ -1053,9 +1148,9 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         existing.targetPos.copy(targetPos);
         existing.targetScale.copy(targetScale);
         existing.animStartTime = now;
-        existing.animDuration = isDockFlight ? 920 : 540;
-        existing.delayMs = isDockFlight ? flightIndex++ * 115 : 0;
-        existing.arcHeight = isDockFlight ? 2.15 : 0.08;
+        existing.animDuration = isDockFlight ? 760 : 420;
+        existing.delayMs = isDockFlight ? Math.min(flightIndex++ * 65, 360) : 0;
+        existing.arcHeight = isDockFlight ? 1.55 : 0.06;
         existing.data = box;
       }
     }
@@ -1069,39 +1164,37 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       verification.cogMm.z * MM - halfW,
     );
 
-    // ---- Rebuild Violation & Stranded Dock Halo Overlays ----
+    // ---- Rebuild Violation & Stranded Overlays ----
     while (overlayGroup.children.length > 0) {
       const child = overlayGroup.children.pop()!;
       overlayGroup.remove(child);
     }
 
-    // Stranded dock red hazard floor halos
+    // Subtle crisp red staging markers under stranded dock pallets
     for (const box of placements) {
-      if (!box.stranded) continue;
-      if (box.y > 10) continue; // halo under floor-level dock pallets only
+      if (!box.stranded || box.y > 10) continue;
       const cPos = boxWorldCenter(box, container, 0);
-      const padW = box.lx * MM + 0.24;
-      const padD = box.lz * MM + 0.24;
+      const padW = box.lx * MM + 0.16;
+      const padD = box.lz * MM + 0.16;
       const pad = new THREE.Mesh(
         new THREE.PlaneGeometry(padW, padD),
         new THREE.MeshBasicMaterial({
-          color: 0xef4444,
+          color: 0xc5221f,
           transparent: true,
-          opacity: 0.22,
+          opacity: 0.1,
           side: THREE.DoubleSide,
           depthWrite: false,
         }),
       );
       pad.rotation.x = -Math.PI / 2;
       pad.position.set(cPos.x, 0.008, cPos.z);
-      pad.userData.pulseOpacity = true;
       overlayGroup.add(pad);
 
       const border = new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(padW, 0.02, padD)),
-        new THREE.LineBasicMaterial({ color: 0xf87171 }),
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(padW, 0.016, padD)),
+        new THREE.LineBasicMaterial({ color: 0xc5221f, transparent: true, opacity: 0.65 }),
       );
-      border.position.set(cPos.x, 0.014, cPos.z);
+      border.position.set(cPos.x, 0.012, cPos.z);
       overlayGroup.add(border);
     }
 
@@ -1118,29 +1211,28 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       const fill = new THREE.Mesh(
         geom,
         new THREE.MeshBasicMaterial({
-          color: 0xff2e43,
+          color: 0xd93025,
           transparent: true,
-          opacity: 0.48,
+          opacity: 0.42,
           depthWrite: false,
         }),
       );
       fill.position.set(ox, oy, oz);
-      fill.userData.pulseOpacity = true;
       overlayGroup.add(fill);
 
       const wire = new THREE.LineSegments(
         new THREE.EdgesGeometry(geom),
-        new THREE.LineBasicMaterial({ color: 0xffffff }),
+        new THREE.LineBasicMaterial({ color: 0xc5221f }),
       );
       wire.position.set(ox, oy, oz);
       overlayGroup.add(wire);
     }
 
-    // Floating air-gap crimson laser columns
+    // Floating air-gap crimson calibration struts
     for (const fl of verification.floating) {
       const fBox = placements.find((b) => b.id === fl.boxId);
       if (!fBox) continue;
-      const gapH = Math.max(0.18, fl.gapMm * MM);
+      const gapH = Math.max(0.22, fl.gapMm * MM);
       const topY = fBox.y * MM;
       const botY = Math.max(0, topY - gapH);
       const corners = [
@@ -1151,12 +1243,37 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       ];
       for (const [cxMm, czMm] of corners) {
         const pillar = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.025, 0.025, topY - botY, 8),
-          new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.85 }),
+          new THREE.CylinderGeometry(0.022, 0.022, topY - botY, 8),
+          new THREE.MeshBasicMaterial({ color: 0xd93025, transparent: true, opacity: 0.85 }),
         );
         pillar.position.set(cxMm * MM - halfL, (topY + botY) * 0.5, czMm * MM - halfW);
-        pillar.userData.pulseOpacity = true;
         overlayGroup.add(pillar);
+      }
+    }
+
+    // Crisp architectural downward crimson crush arrows directly above crushed crate (matches s2-physics.jpg!)
+    for (const cr of verification.crushes) {
+      const cBox = placements.find((b) => b.id === cr.crushedBoxId);
+      if (!cBox) continue;
+      const center = boxWorldCenter(cBox, container, explodeAmount);
+      const topY = center.y + cBox.ly * MM * 0.5;
+      const spanX = Math.min(0.32, cBox.lx * MM * 0.28);
+      const spanZ = Math.min(0.24, cBox.lz * MM * 0.24);
+      const offsets: Array<[number, number]> = [
+        [-spanX, -spanZ * 0.5],
+        [0, 0],
+        [spanX, spanZ * 0.5],
+      ];
+      const arrowMat = new THREE.MeshBasicMaterial({ color: 0xc5221f });
+      for (const [dx, dz] of offsets) {
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.42, 10), arrowMat);
+        shaft.position.set(center.x + dx, topY + 0.34, center.z + dz);
+        overlayGroup.add(shaft);
+
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.16, 12), arrowMat);
+        cone.rotation.x = Math.PI;
+        cone.position.set(center.x + dx, topY + 0.09, center.z + dz);
+        overlayGroup.add(cone);
       }
     }
 
@@ -1192,52 +1309,53 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         if (len < 0.05) continue;
 
         const radius = isCrushEdge
-          ? 0.045
-          : Math.min(0.036, 0.012 + (edge.transferredKg / 900) * 0.024);
+          ? 0.036
+          : Math.min(0.028, 0.011 + (edge.transferredKg / 900) * 0.018);
         const cyl = new THREE.Mesh(
-          new THREE.CylinderGeometry(radius, radius * 1.18, len, 8),
+          new THREE.CylinderGeometry(radius, radius * 1.15, len, 8),
           new THREE.MeshBasicMaterial({
-            color: isCrushEdge ? 0xff2e43 : 0x10b981,
+            color: isCrushEdge ? 0xc5221f : 0x137333,
             transparent: true,
-            opacity: isCrushEdge ? 0.92 : 0.72,
+            opacity: isCrushEdge ? 0.88 : 0.62,
           }),
         );
         cyl.position.copy(pTop).addScaledVector(dir, 0.5);
         cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize());
         supportGroup.add(cyl);
 
-        // Node sphere at upper centroid
         const node = new THREE.Mesh(
-          new THREE.SphereGeometry(isCrushEdge ? 0.075 : 0.048, 12, 12),
-          new THREE.MeshBasicMaterial({ color: isCrushEdge ? 0xff4d4f : 0x34d399 }),
+          new THREE.SphereGeometry(isCrushEdge ? 0.06 : 0.04, 12, 12),
+          new THREE.MeshBasicMaterial({ color: isCrushEdge ? 0xd93025 : 0x1e8e3e }),
         );
         node.position.copy(pTop);
         supportGroup.add(node);
       }
     }
-  }, [container, placements, verification, xrayMode, explodeAmount]);
+  }, [container, placements, verification, xrayMode, explodeAmount, cameraPreset]);
 
   // ---------------------------------------------------------------------------
-  // 3. Camera Preset Tween Trigger
+  // 3. Smooth Ease-Out Camera Transitions (presets, dock inclusion, proof sheet)
   // ---------------------------------------------------------------------------
   useEffect(() => {
     const cam = cameraRef.current;
     const ctrl = controlsRef.current;
     if (!cam || !ctrl) return;
-    const view = getCameraViews(container, cam.aspect, cam.fov)[cameraPreset];
+    const view = getCameraViews(container, cam.aspect, cam.fov, hasStranded, proofOpen)[
+      cameraPreset
+    ];
     camTransitionRef.current = {
       active: true,
       startTime: performance.now(),
+      duration: 540,
       fromPos: cam.position.clone(),
       toPos: new THREE.Vector3(...view.pos),
       fromTarget: ctrl.target.clone(),
       toTarget: new THREE.Vector3(...view.target),
     };
-  }, [cameraPreset, cameraResetNonce, container]);
+  }, [cameraPreset, cameraResetNonce, container, hasStranded, proofOpen]);
 
   return (
     <div className="arena-canvas-host" ref={mountRef}>
-      {/* Projected 3D Scene Callout Pins */}
       <div className="callout-layer" aria-hidden="true">
         {callouts
           .filter((c) => c.visible)
@@ -1245,13 +1363,12 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
             <div
               key={c.id}
               className={`scene-callout scene-callout--${c.tone}`}
-              style={{ transform: `translate3d(${Math.round(c.x)}px, ${Math.round(c.y)}px, 0) translate(-50%, -100%)` }}
+              style={{
+                transform: `translate3d(${Math.round(c.x)}px, ${Math.round(c.y)}px, 0) translate(-50%, -100%)`,
+              }}
             >
-              <span className="scene-callout__dot" />
-              <div className="scene-callout__text">
-                <strong>{c.label}</strong>
-                {c.sublabel && <span>{c.sublabel}</span>}
-              </div>
+              <strong className="scene-callout__title">{c.title}</strong>
+              {c.detail && <span className="scene-callout__detail">{c.detail}</span>}
             </div>
           ))}
       </div>
