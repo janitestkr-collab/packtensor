@@ -28,7 +28,8 @@ import {
   TruckRigController,
 } from './TruckRig3D';
 
-export type { AxleForceSnapshot, DriveLayerFlags, StructuralStressSnapshot };
+export type { AxleForceSnapshot, DriveLayerFlags };
+export type { StructuralStressSnapshot };
 
 export type CameraPreset = 'iso' | 'side' | 'top' | 'dock';
 export type SafetyFocusZone = 'frame' | 'axles' | 'cargo';
