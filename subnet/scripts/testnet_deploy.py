@@ -37,7 +37,7 @@ RAO_PER_TAO = 1_000_000_000
 DEFAULT_BUFFER_TAO = 0.5
 DEFAULT_STAKE_TAO = 0.1
 DEFAULT_WALLET_NAME = "packtensor_owner"
-HOTKEY_NAMES = ("validator", "miner1", "miner2")
+HOTKEY_NAMES = ("validator", "miner1", "miner2", "miner3")
 
 SECRET_KEYS = frozenset({
     "secretPhrase",
@@ -213,7 +213,7 @@ def ensure_testnet_wallet(
     keys_dir: Path,
     wallet_name: str = DEFAULT_WALLET_NAME,
 ) -> dict[str, Any]:
-    """Idempotently generate 1 coldkey + 3 hotkeys (validator, miner1, miner2) in keys_dir.
+    """Idempotently generate 1 coldkey + 4 hotkeys in keys_dir.
 
     Returns ONLY public addresses and metadata. Never exposes secrets.
     """
@@ -309,7 +309,7 @@ def _load_keypair_for_signing(key_file: Path) -> Any:
     )
 
 
-MINERS = {"B": "miner2", "C": "miner1"}
+MINERS = {"B": "miner2", "C": "miner1", "A": "miner3"}
 GENESIS = "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105"
 PALLET = "SubtensorModule"
 
@@ -352,9 +352,10 @@ def verified_scores(path=None):
     for name in MINERS:
         rec = row["miners"][name]
         r = results[name]
-        require(r["valid"] and rec["valid"] is True and r["score"] > 0 and
+        require(r["valid"] and rec["valid"] is True and
+                (r["score"] == 0 if name == "A" else r["score"] > 0) and
                 rec["score"] == r["score"] and rec["layout_hash"] == r["layout_hash"],
-                "Missing or invalid positive miner score")
+                "Missing or invalid miner score")
         scores[name], seals[name] = r["score"], rec["commit"]
     return dict(scenario_index=index, epoch=m["epoch"], scores=scores, seals=seals)
 
@@ -365,11 +366,12 @@ def load_epoch_weights(epochs_path=None, *, verified_uids=None, version_key=0, r
     ids = [verified_uids[k] for k in MINERS]
     require(all(type(i) is int and 0 < i <= 65535 for i in ids), "Invalid miner UID")
     scores = [replay["scores"][k] for k in MINERS]
-    require(all(x > 0 for x in scores), "Zero score")
+    require(any(scores) and all(x >= 0 for x in scores), "No eligible score")
     plan = weights_v4(ids, scores, version_key)
-    require(plan["uids"] == ids and min(plan["weights"]) > 0, "Unrepresentable weight")
+    require(plan["uids"] == [i for i,x in zip(ids,scores) if x > 0]
+            and min(plan["weights"]) > 0, "Unrepresentable weight")
     plan.update(scenario_index=replay["scenario_index"], epoch=replay["epoch"],
-                source="local-replay")
+                source=replay.get("source","local-replay"))
     return plan
 
 
@@ -489,7 +491,7 @@ def query_status(substrate: Any, public_addrs: dict[str, Any]) -> dict[str, Any]
     return result
 
 
-def specs(pub, n, plan, stake, salt, unsafe=False, new=True, missing=("B","C"), disable=True):
+def specs(pub, n, plan, stake, salt, unsafe=False, new=True, missing=tuple(MINERS), disable=True):
     from substrateinterface import Keypair
     hot = pub["hotkeys"]
     v = hot["validator"]
@@ -539,20 +541,18 @@ def cr_version(sub):
 
 
 def build_unsigned_call_plan(substrate, public_addrs, netuid, stake_tao=DEFAULT_STAKE_TAO,
-                             unsafe_disable_cr=False, existing=False):
+                             unsafe_disable_cr=False, existing=False, runtime_proof=None):
     """New-subnet examples are schema fixtures only, with no authenticated UIDs."""
-    from substrateinterface import Keypair
     sub = substrate
     check_chain(sub)
     version = cr_version(sub)
     pub = json.loads(json.dumps(public_addrs))
-    if "miner2" not in pub["hotkeys"] and not existing:
-        pub["hotkeys"]["miner2"] = {"ss58_address": Keypair(
-            public_key=blake2b(b"PackTensor B metadata fixture",digest_size=32).digest(),
-            ss58_format=SS58_FORMAT).ss58_address}
+    require(len({pub["coldkey"]["ss58_address"],
+                 *(pub["hotkeys"][k]["ss58_address"] for k in HOTKEY_NAMES)}) == 5,
+            "Need distinct testnet accounts")
     head = sub.get_chain_finalised_head()
     require(0 < netuid <= 65535, "Invalid netuid")
-    uid_map, missing, enabled, key = {"B":1,"C":2}, list(MINERS), True, 0
+    uid_map, missing, enabled, key = {"A":3,"B":2,"C":1}, list(MINERS), True, 0
     if existing:
         q = reader(sub, head)
         _, uid_map = identities(q, netuid, pub)
@@ -560,7 +560,11 @@ def build_unsigned_call_plan(substrate, public_addrs, netuid, stake_tao=DEFAULT_
         enabled = q("CommitRevealWeightsEnabled", netuid)
         require(enabled is True or unsafe_disable_cr, "Commit reveal disabled")
         key = q("WeightsVersionKey", netuid)
-    plan = load_epoch_weights(verified_uids=uid_map, version_key=key)
+    replay = None
+    if runtime_proof is not None:
+        doc = json.loads(runtime_proof.read_text(encoding="utf-8"))
+        replay = checked_runtime_scores(sub, head, pub, doc["epochs"][-1])
+    plan = load_epoch_weights(verified_uids=uid_map, version_key=key, replay=replay)
     calls = [checked_call(sub, fn, args)[1] for fn,args in specs(
         pub, netuid, plan, tao_to_rao(stake_tao), list(range(8)), unsafe_disable_cr,
         not existing, missing, enabled)]
@@ -568,7 +572,10 @@ def build_unsigned_call_plan(substrate, public_addrs, netuid, stake_tao=DEFAULT_
     return dict(mode="dry-run", network="test.finney", genesis=GENESIS,
                 runtime_spec_version=sub.rpc_request("state_getRuntimeVersion",[])["result"]["specVersion"],
                 finalized_block=sub.get_block_number(head), sample_netuid=netuid,
-                metadata_fixture=not existing, authenticated_submissions=False,
+                metadata_fixture=not existing, authenticated_submissions=replay is not None,
+                source=plan["source"],
+                hotkeys={k:pub["hotkeys"][k]["ss58_address"] for k in HOTKEY_NAMES},
+                miner_uids=uid_map,
                 scenario_index=plan["scenario_index"], epoch=plan["epoch"], uids=plan["uids"],
                 weights=plan["weights"], commit_reveal_weights_version=version,
                 all_calls_valid=True, signed=False, broadcast=False, calls=calls)
@@ -594,6 +601,41 @@ def identities(q, n, pub, allow_missing=False):
                 and q("Owner", hk) == cold, "Unknown or inconsistent UID or owner")
         found[name] = uid
     return found.pop("validator"), found
+
+
+def runtime_scores(pub, packet):
+    """Recompute live votes and map prototype UIDs by pinned SS58 before chain lookup."""
+    from packtensor.protocol import authenticate
+    from packtensor.manifest import SCENARIOS
+    from packtensor.validator_node import manifest, settle
+    hot = pub["hotkeys"]
+    row = authenticate(hot["validator"]["ss58_address"], "receipt", packet)
+    i = row["epoch"]
+    require(row["source"] == "test.finney" and type(i) is int and i >= 0
+            and row["manifest"] == manifest(row["head"], row["salt"], i),
+            "Unverified challenge")
+    results = settle(row)
+    names = {hot[role]["ss58_address"]: name for name,role in MINERS.items()}
+    scores, seals = {}, {}
+    for uid, result in results.items():
+        miner = row["miners"][str(uid)]
+        name = names.get(miner["address"])
+        if name is None and not result["valid"]:
+            continue  # Deliberately invalid demonstration peer, no vote.
+        require(name and name not in scores and result["valid"], "Invalid miner receipt")
+        scores[name] = result["score"]
+        seals[name] = miner["commit"]["data"]["commit"]
+    require(scores.keys() == MINERS.keys() and any(scores.values()), "No complete live vote")
+    return dict(source="live-runtime", head=row["head"], epoch=i, seals=seals, scores=scores,
+                scenario_index=None if i % 2 else i // 2 % len(SCENARIOS))
+
+
+def checked_runtime_scores(sub, head, pub, packet):
+    replay = runtime_scores(pub, packet)
+    height = sub.get_block_number(replay["head"])
+    require(type(height) is int and 0 <= height <= sub.get_block_number(head)
+            and sub.get_block_hash(height) == replay["head"], "Unverified testnet block")
+    return replay
 
 
 def authenticated(pub, replay, signatures):
@@ -686,26 +728,33 @@ def _execute(keys, endpoint, n, stake, unsafe, substrate, reveal, signatures, ca
     require(_balance(sub,cold,head) >= lock+reserve+(0 if reveal else stake),
             "Insufficient test TAO")
     require(all(r in hot for r in MINERS.values()) and
-            len({cold, val, *[hot[r]["ss58_address"] for r in MINERS.values()]}) == 4,
+            len({cold, val, *[hot[r]["ss58_address"] for r in MINERS.values()]}) == 5,
             "Need distinct validator and miner accounts")
-    replay = verified_scores()
     if isinstance(signatures, Path):
         signatures = json.loads(signatures.read_text(encoding="utf-8"))
-    attempt.update(network="test.finney", genesis=GENESIS, netuid=n, version=version,
-                   scenario_index=replay["scenario_index"], epoch=replay["epoch"])
+        if "epochs" in signatures:
+            signatures = {"receipt": signatures["epochs"][-1]}
+    attempt.update(network="test.finney", genesis=GENESIS, netuid=n, version=version)
     if reveal:
         state_path = keys/f"cr_state_{n}.json"
         _restrict_permissions(keys)
         _restrict_permissions(state_path)
         state = json.loads(state_path.read_text(encoding="utf-8"))
         require(state["pending"] and state["netuid"] == n and state["validator"] == val
-                and state["genesis"] == GENESIS and state["replay"] == replay,
+                and state["genesis"] == GENESIS,
                 "Wrong saved commitment")
         signatures = state["signatures"]
         attempt.update(steps=state["steps"])
         stake = 0
         cap = min(cap,state["cap"])
-    authenticated(pub,replay,signatures)
+    if isinstance(signatures, dict) and signatures.keys() == {"receipt"}:
+        replay = checked_runtime_scores(sub, head, pub, signatures["receipt"])
+    else:
+        replay = verified_scores()
+        authenticated(pub,replay,signatures)
+    require(not reveal or state["replay"] == replay, "Changed saved replay")
+    attempt.update(scenario_index=replay["scenario_index"], epoch=replay["epoch"],
+                   source=replay.get("source","local-replay"))
     wallet = keys/DEFAULT_WALLET_NAME
     spent = state["spent"] if reveal else 0
     current = q
@@ -789,7 +838,8 @@ def _execute(keys, endpoint, n, stake, unsafe, substrate, reveal, signatures, ca
         now = reader(sub,sub.get_chain_finalised_head())
         require(identities(now,n,pub) == (validator,ids), "UID changed")
         require(now("ValidatorPermit",n)[validator] is True, "Validator permit missing")
-        require(now("MinAllowedWeights",n) <= len(ids), "Insufficient destinations")
+        require(now("MinAllowedWeights",n) <= sum(x > 0 for x in replay["scores"].values()),
+                "Insufficient destinations")
         require(now("CommitRevealWeightsEnabled",n) is enabled, "CR state changed")
         return now
 
@@ -855,7 +905,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--netuid", type=int, default=None, help="Existing owned netuid")
     parser.add_argument("--stake-tao", type=float, default=DEFAULT_STAKE_TAO, help="Stake TAO for validator UID")
     parser.add_argument("--unsafe-disable-cr",action="store_true")
-    parser.add_argument("--attestations",type=Path,help="B and C signed commitment JSON")
+    evidence = parser.add_mutually_exclusive_group()
+    evidence.add_argument("--attestations",type=Path,help="A/B/C signed commitment JSON")
+    evidence.add_argument("--runtime-proof",type=Path,help="Signed live runtime proof JSON")
     parser.add_argument("--max-spend-tao",type=float,default=2.0)
     mode.add_argument("--reveal",action="store_true",help="Resume a finalized hash commitment")
     return parser
@@ -875,12 +927,13 @@ def main(argv=None):
             else:
                 n = args.netuid if args.netuid is not None else sub.query(PALLET,"TotalNetworks").value
                 result = build_unsigned_call_plan(sub,pub,n,args.stake_tao,args.unsafe_disable_cr,
-                                                  existing=args.netuid is not None)
+                                                  existing=args.netuid is not None,
+                                                  runtime_proof=args.runtime_proof)
                 require(result.get("all_calls_valid") is True, "Dry run failed")
         else:
             result = execute_live_testnet(args.keys_dir,args.endpoint,args.confirm_live_testnet,
                                           args.netuid,args.stake_tao,args.unsafe_disable_cr,
-                                          reveal=args.reveal,signatures=args.attestations,
+                                          reveal=args.reveal,signatures=args.runtime_proof or args.attestations,
                                           max_spend_tao=args.max_spend_tao)
         assert_no_secrets(result)
         print(json.dumps(result,indent=2))

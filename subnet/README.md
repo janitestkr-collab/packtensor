@@ -1,7 +1,7 @@
 # PackTensor engine
 
 Run from this directory with Python 3.12.
-The committed replay is self-contained. Tests do not need a network connection.
+The committed replay is self-contained. Tests use loopback only.
 
     python -m pip install -r requirements.txt
     python -m pytest -v
@@ -25,6 +25,53 @@ The default arena command replaces exports/epochs.json. Its sole RPC call reads
 from the pinned testnet host. A network failure leaves chain.block_hash null
 and labels the deterministic local seed offline. The manifest block_hash is
 the challenge seed input. Always check chain.source for provenance.
+
+## Live processes and freight API
+
+From this directory with the virtual environment active, initialize the
+testnet-only wallet once if needed. The demo starts four OS processes on
+ephemeral loopback ports, runs five epochs and shuts down the miners.
+
+    python scripts/testnet_deploy.py --init-keys
+    python -m packtensor.demo
+    python scripts/testnet_deploy.py --dry-run --runtime-proof exports/live_runtime_proof.json
+
+The demo uses three pinned miner hotkeys plus a disposable cheating peer.
+Each epoch mixes a fresh salt with the finalized test.finney head. Standard
+and irregular loads alternate. The signed receipts include commit order,
+openings, phase timings, errors and single-validator Yuma weights. An epoch
+without positive gains abstains. Demo UIDs are local. The dry run checks
+the last receipt against the wallet, recomputes the votes and reads chain
+metadata. The registration plan uses example IDs until registration.
+
+For a persistent demo, run each miner in a separate terminal.
+
+    python -m packtensor.miner_server --role beam_lns --port 8101 --hotkey miner1
+    python -m packtensor.miner_server --role sa_ep --port 8102 --hotkey miner2
+    python -m packtensor.miner_server --role baseline --port 8103 --hotkey miner3
+
+In PowerShell, run the validator followed by the gateway. Use `--epochs 0`
+for continuous validation, or `--offline` for an explicit test seed.
+
+    $nodes = @('--peer','1:miner1:127.0.0.1:8101','--peer','2:miner2:127.0.0.1:8102','--peer','3:miner3:127.0.0.1:8103')
+    python -m packtensor.validator_node @nodes --epochs 5
+    python -m packtensor.gateway @nodes --port 8090
+
+Send a synthetic load from another PowerShell terminal.
+
+    $body = '{"container":[1200,800,900],"boxes":[{"id":"P1","size":[1000,700,750],"rotations":2,"kg":120,"max_load_kg":0,"item_class":"carton"}]}'
+    Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8090/v1/pack' -ContentType 'application/json' -Body $body
+
+Use 1–40 unique boxes, integer mm and kg, and 2 or 6 rotations. For each
+truck the API selects the highest verified volume and dispatches stranded
+cargo again. Multiple trucks return parallel layout and winning UID arrays,
+aggregate fill and a fleet hash. The count describes this feasible plan
+without an optimality guarantee. Invalid input returns 400. If any cargo
+cannot be assigned to a verified truck the request returns 422.
+
+Keep this HTTP demo on trusted loopback. The gateway has no customer auth,
+TLS or billing. It shares inventory with the configured peers. Signed miner
+requests expire after 60 seconds and replay state is process-local.
 
 ## Reading a replay
 
@@ -87,8 +134,8 @@ reveals. The opening binds inventory, identity, submitted layout and nonce.
 The first valid commitment to equivalent geometry wins even if opened last.
 Reflections, translations, placement order and interchangeable labels are
 normalized. Distinct layouts from related identities remain possible.
-Replay nonces are public and deterministic. A deployed validator would need
-authenticated identities, private random miner nonces and timed windows.
+Replay nonces are public and deterministic. The live protocol uses sr25519,
+private random openings and an eight-second default deadline per phase.
 
 Utility is occupied volume divided by container volume. The reference is
 recomputed locally. Round positive gains up to the next 5 basis points using
@@ -130,5 +177,7 @@ With a local public wallet manifest, these commands are read-only.
 `--init-keys` creates local private keys under a restricted .keys directory.
 Only the separate script's `--execute` and `--reveal` modes can sign and
 broadcast, both requiring `--confirm-live-testnet`. The default hash path
-requires a later reveal. See [the testnet report](TESTNET_DEPLOY_REPORT.md)
-for authentication, guards, and what the metadata check covers.
+requires a later reveal. With `--runtime-proof`, execution binds the last
+verified epoch to registered UIDs via pinned SS58 addresses. The validator
+and three miners must be distinct. Zero-score miners receive no vote.
+The [earlier testnet report](TESTNET_DEPLOY_REPORT.md) predates this roster.

@@ -77,9 +77,12 @@ def reward(utilization, baseline, complete):
 
 class Epoch:
     """Commit order comes from validator receipt order, never a miner timestamp."""
-    def __init__(self, manifest):
+    def __init__(self, manifest, *, allow_empty_reference=False):
         self.m = manifest
         base = verify(manifest, MinerA_FFD().solve(manifest))
+        if not base["valid"] and allow_empty_reference:
+            # Arbitrary cargo can defeat FFD. An invalid baseline packs zero.
+            base = dict(valid=True, utilization=0., volume_mm3=0)
         if not base["valid"]:
             raise ValueError("Invalid reference baseline")
         self.baseline = base["utilization"]

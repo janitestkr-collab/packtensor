@@ -61,7 +61,7 @@ def test_ensure_testnet_wallet_idempotent_and_no_secret_leak(tmp_path: Path):
     res1 = td.ensure_testnet_wallet(tmp_path)
     res2 = td.ensure_testnet_wallet(tmp_path)
 
-    assert res1["created"] == ["packtensor_owner", "validator", "miner1", "miner2"]
+    assert res1["created"] == ["packtensor_owner", "validator", "miner1", "miner2", "miner3"]
     assert res2["created"] == []
     assert res1["public"] == res2["public"]
 
@@ -142,7 +142,8 @@ class Chain:
         self.cold = pub["coldkey"]["ss58_address"]
         self.val,self.c,self.b = [pub["hotkeys"][k]["ss58_address"] for k in
                                   ("validator","miner1","miner2")]
-        self.ids = {self.val:0,self.b:7,self.c:12}
+        self.a = pub["hotkeys"]["miner3"]["ss58_address"]
+        self.ids = {self.val:0,self.b:7,self.c:12,self.a:14}
         self.sent = []
         self.calls = []
         self.metadata = SimpleNamespace(get_metadata_pallet=lambda module:
@@ -206,7 +207,7 @@ class Chain:
             self.ids = {self.val:0}
         elif fn == "burned_register":
             hk = p["hotkey"]
-            self.ids[hk] = 7 if hk == self.b else 12
+            self.ids[hk] = {self.b:7,self.c:12,self.a:14}[hk]
             attrs = [n,self.ids[hk],hk]
         elif fn == "add_stake":
             self.stake += p["amount_staked"]
@@ -260,7 +261,8 @@ def test_hash_commit_reveal_resume(env,public_wallet):
     chain.epoch += 1
     result = run(existing_netuid=716,reveal=True)
     assert result["completed"] and "salt" not in proof.read_text()
-    assert result["miner_uids"] == {"B":7,"C":12}
+    assert result["miner_uids"] == {"B":7,"C":12,"A":14}
+    assert chain.sent.count("burned_register") == 3
     assert chain.sent == [c["call_function"] for c in dry["calls"]]
     assert chain.cr and [r[0] for r in result["weights_readback"]] == [7,12]
     assert json.loads(state.read_text())["pending"] is False
@@ -343,7 +345,7 @@ def test_authenticated_submissions_required(public_wallet):
 
 def test_load_epoch_weights_from_committed_replay(tmp_path):
     path = SUBNET_DIR/"exports"/"epochs.json"
-    plan = td.load_epoch_weights(path,verified_uids={"B":7,"C":12})
+    plan = td.load_epoch_weights(path,verified_uids={"B":7,"C":12,"A":14})
     assert plan["uids"] == [7,12] and plan["epoch"] == 0 and plan["scenario_index"] == 2
     assert not plan["broadcast"] and min(plan["weights"]) > 0
     with pytest.raises(RuntimeError):
@@ -354,7 +356,7 @@ def test_load_epoch_weights_from_committed_replay(tmp_path):
         edited = tmp_path/"bad.json"
         edited.write_text(json.dumps(data))
         with pytest.raises(RuntimeError):
-            td.load_epoch_weights(edited, verified_uids={"B":7,"C":12})
+            td.load_epoch_weights(edited, verified_uids={"B":7,"C":12,"A":14})
 
 
 def test_gitignore_protects_keys_and_secrets():
