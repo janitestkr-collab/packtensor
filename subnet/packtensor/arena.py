@@ -8,11 +8,12 @@ from pathlib import Path
 from statistics import median
 from time import perf_counter_ns
 
+from .erp import RATES, STANDARDS, law_results, loading_steps
 from .incentive import Epoch, commitment, weights_v4, yuma
 from .manifest import SCENARIOS, generate
 from .solvers import MinerA_FFD, MinerB_ExtremePointsSA, MinerC_WallBeamLNS, MinerD_Cheater
 from .testnet import finalized
-from .verifier import verify
+from .verifier import LAWS, verify
 
 
 def benchmark(seed):
@@ -48,7 +49,7 @@ def run_epoch(m):
         start = perf_counter_ns()
         layouts[uid] = miner.solve(m)
         solve_ms[uid] = (perf_counter_ns()-start)/1e6
-    for mode in MinerD_Cheater.modes:
+    for mode in MinerD_Cheater.attacks(m):
         layouts[mode] = MinerD_Cheater().solve(m,layouts["C"],mode)
     epoch = Epoch(m)
     # Public replay salts only. Production miners must use private fresh nonces.
@@ -66,14 +67,20 @@ def run_epoch(m):
             if not r["valid"]:
                 raise ValueError((uid,r))
             record.update(transport(m,r),fill_pct=100*r["utilization"],solve_ms=solve_ms[uid])
+            record.update(loading_sequence=loading_steps(m,layouts[uid],r),
+                          laws_9=law_results(m,r))
+            if record["second_truck"]:
+                second = record["second_truck"]
+                record["second_loading_sequence"] = loading_steps(m, second, verify(m,second))
             miners[uid] = record
         else:
-            if r.get("violation_type") != uid or r["score"]:
+            if r.get("violation_type") != MinerD_Cheater.extra_modes.get(uid, uid) or r["score"]:
                 raise ValueError((uid,r))
             attacks[uid] = record
     votes = [results[uid]["score"] for uid in ("A","B","C","overlap")]
     ranks = yuma([votes],[1])
     return dict(manifest=m,miners=miners,attacks=attacks,
+                laws_9=miners["C"]["laws_9"], loading_sequence=miners["C"]["loading_sequence"],
                 local_uids=["A","B","C","D"],yuma=ranks,
                 weights_plan=weights_v4([0,1,2,3],ranks,version_key=0))
 
@@ -130,6 +137,7 @@ def main():
               len(r["stranded"]),r["verify_ms"]) for k,r in e["miners"].items()],
               [(k,r["verify_ms"]) for k,r in e["attacks"].items()])
     payload = dict(schema_version=1,units="mm, kg, ms",chain=chain,benchmark=bench,
+                   laws_9=LAWS, standards_citations=STANDARDS, reference_freight_rates=RATES,
                    synthetic_cargo=True, mode="local-replay", epochs=epochs,
                    sybil_invariance=[sybil_invariance(e) for e in epochs])
     args.output.parent.mkdir(exist_ok=True,parents=True)

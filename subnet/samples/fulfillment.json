@@ -1,0 +1,11 @@
+{
+  "fulfillment_order": {
+    "id": 81720,
+    "order_id": 452913,
+    "status": "open",
+    "line_items": [
+      {"id": 381, "sku": "MUG-12", "quantity": 3, "grams": 12850, "dimensions_mm": [600,400,320], "fragile": true, "stop_seq": 1},
+      {"id": 382, "sku": "LINEN-04", "quantity": 2, "grams": 18000, "dimensions_mm": {"length": 800, "width": 600, "height": 480}, "max_load_kg": 45, "fragile": false, "stop_seq": 2}
+    ]
+  }
+}

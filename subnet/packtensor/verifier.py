@@ -34,6 +34,56 @@ def vector(v, minimum):
             all(type(x) is int and minimum <= x <= 1_000_000 for x in v))
 
 
+LAWS = ("bounds_inventory", "no_overlap", "base_support", "crush_dag",
+        "axle_balance_payload", "unique_hash", "road_securement", "reefer_airflow",
+        "lifo_sequence")
+MU = {"wood_on_wood": 45, "metal_on_wood": 45, "carton_on_plywood": 30,
+      "steel_on_steel": 20, "anti_slip_mat": 60}
+BLOCKING_GAP_MM = 50
+DIRECTIONS = ("-x", "+x", "-y", "+y")
+
+
+def blocking_flags(lo, hi, dims, container, x, y, z):
+    """A neighbour must cover a quarter of each face dimension separately."""
+    height = 4*z >= dims[:, 2, None]
+    flags = []
+    for axis, span in ((0, y), (1, x)):
+        covered = height & (4*span >= dims[:, 1-axis, None])
+        gap = lo[:, axis, None] - hi[:, axis]
+        near = (gap >= 0) & (gap <= BLOCKING_GAP_MM)
+        flags.append((lo[:, axis] <= BLOCKING_GAP_MM) | (near & covered).any(axis=1))
+        flags.append((container[axis]-hi[:, axis] <= BLOCKING_GAP_MM) |
+                     (near.T & covered).any(axis=1))
+    return zip(*(f.tolist() for f in flags))
+
+
+def road_check(manifest, items, positions, sizes, flags):
+    """Separate acceleration cases. Round the largest force up to whole daN."""
+    enabled = manifest.get("road_securement", False) or any("material" in b for b in manifest["boxes"])
+    summary = {}
+    total = 0
+    for b, p, (dx, dy, dz), blocked in zip(items, positions, sizes, flags):
+        key = b["id"]
+        lash = 0
+        if enabled:
+            if not blocked[0] and 8*dz > 10*dx:
+                return reject("road_tipping", key, direction="-x")
+            if not all(blocked[2:]) and 5*dz > 10*dy:
+                return reject("road_tipping", key, direction="+y" if blocked[2] else "-y")
+            mu = MU[b.get("material", "carton_on_plywood")]
+            accel = 80 if not blocked[0] else (50 if not all(blocked) else 0)
+            # kg * (a - mu)/100 * standard gravity 9.80665 m/s² / 10 N per daN.
+            lash = (b["kg"] * max(0, accel-mu) * 980665 + 99999999) // 100000000
+            capacity = b.get("lashing_capacity_daN", manifest.get("lashing_capacity_daN"))
+            if capacity is None and mu < 30:
+                capacity = 0  # Bare steel has no implicit upper-tier restraint.
+            if p[2] and capacity is not None and lash > capacity:
+                return reject("road_sliding", key, lashing_daN=lash)
+        summary[key] = dict(blocking=dict(zip(DIRECTIONS, blocked)), lashing_daN=lash)
+        total += lash
+    return dict(enabled=enabled, units=summary, lashing_daN=total)
+
+
 def verify(manifest, layout):
     """Validate a single truck. A valid score here is pre-incentive utilization."""
     boxes = {b["id"]: b for b in manifest["boxes"]}
@@ -101,6 +151,9 @@ def verify(manifest, layout):
                 loads[j] += force if part == total else force * Fraction(part, total)
 
     mass = sum(masses)
+    cap = manifest.get("max_payload_kg", 26480)
+    if mass > cap:
+        return reject("max_payload", *ids, payload_kg=mass, max_payload_kg=cap)
     moments = [sum(m * (2 * p[k] + d[k]) for p, d, m in zip(positions, sizes, masses))
                for k in range(3)]
     cog = [v / (2 * mass) for v in moments]
@@ -108,9 +161,32 @@ def verify(manifest, layout):
     if any(offsets[k] * 100 > pct * 2 * mass * container[k]
            for k, pct in enumerate((10, 15))):
         return reject("axle_balance", *ids, cog_mm=cog)
+    items = [boxes[key] for key in ids]
+    flags = blocking_flags(lo, hi, dims, container, x, y, z)
+    road = road_check(manifest, items, positions, sizes, flags)
+    if "violation_type" in road:
+        return road
+    red_line = manifest.get("reefer_max_load_height_mm")
+    if red_line is not None:
+        high = np.flatnonzero(hi[:, 2] > red_line)
+        if high.size:
+            i = high[0]
+            return reject("reefer_airflow", ids[i], top_mm=int(hi[i, 2]), limit_mm=red_line)
+    stops = [b.get("stop_seq", 1) for b in items]
+    if min(stops) != max(stops):
+        stop = np.asarray(stops)
+        rear = (hi[:, 0, None] <= lo[:, 0]) & (z > 0)
+        above = (hi[:, 2, None] <= lo[:, 2]) & (x > 0)
+        blocked = np.argwhere((stop[:, None] < stop) & (y > 0) & (rear | above))
+        if blocked.size:
+            i, j = blocked[0]
+            return reject("lifo_blocked", ids[i], ids[j],
+                          obstruction="rear" if rear[i,j] else "above")
     volume = sum(map(prod, sizes))
     fill = volume / prod(container)
     return dict(valid=True, score=fill, utilization=fill, volume_mm3=volume,
+                payload_kg=mass, max_payload_kg=cap, road_securement=road,
+                axle_check="payload_and_cog_proxy", axle_weights_verified=False,
                 cog_mm=cog, offset_pct=[50 * offsets[k] / (mass * container[k]) for k in (0, 1)],
                 load_kg={i: float(f) for i, f in zip(ids, loads)},
                 support_pct=dict(zip(ids, (100 * support / base).tolist())),

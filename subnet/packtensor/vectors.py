@@ -13,9 +13,9 @@ def cases():
     def place(box, x=0, y=0, z=0, size=None):
         return dict(id=box["id"], pos=[x,y,z], size=list(size or box["size"]))
 
-    def case(name, boxes, layout, container=(100,100,100)):
+    def case(name, boxes, layout, container=(100,100,100), **profile):
         m = dict(name=name, container=list(container), boxes=boxes,
-                 seed="0"*64, block_hash=None, epoch=0)
+                 seed="0"*64, block_hash=None, epoch=0, **profile)
         return dict(name=name, manifest=m, layout=layout, expected=verify(m,layout))
 
     a,b = unit(),unit("b")
@@ -45,6 +45,30 @@ def cases():
                [place(foot),place(other,1),place(slab,z=1)],(2001,1000,2))
     stack = [unit(k,kg=i+1) for i,k in enumerate("abc")]
     yield case("cumulative_payload",stack,[place(b,40,z=i) for i,b in enumerate(stack)])
+
+    for name, dx, dy, dz, gap in (
+        ("road_tipping", 80, 100, 101, 51), ("road_threshold", 80, 100, 100, 51),
+        ("road_blocked_50", 80, 100, 101, 50), ("lateral_tip", 100, 50, 101, 51),
+        ("lateral_threshold", 100, 50, 100, 51)):
+        box = unit(size=(dx,dy,dz), kg=100)
+        yield case(name, [box], [place(box,gap,51)], (2*gap+dx,102+dy,120), road_securement=True)
+    a = unit(size=(100,100,50))
+    b = dict(unit("b",(100,100,50),100), material="steel_on_steel")
+    for name, cap in (("road_sliding",None), ("strap_58",58), ("strap_59",59)):
+        extras = {} if cap is None else {"lashing_capacity_daN":cap}
+        yield case(name,[a,b],[place(a,60),place(b,60,z=50)],(220,100,100),**extras)
+    for top in (2420,2421):
+        a = unit(size=(1200,800,top))
+        yield case("reefer_airflow" if top>2420 else "reefer_at_line", [a],
+                   [place(a,5191,743)], (11583,2286,2544), reefer_max_load_height_mm=2420)
+    a,b = [dict(unit(k,(50,100,50)),stop_seq=i) for i,k in enumerate("ab",1)]
+    yield case("lifo_blocked",[a,b],[place(a),place(b,50)])
+    yield case("lifo_valid",[a,b],[place(b),place(a,50)])
+    yield case("lifo_buried",[a,b],[place(a,25),place(b,25,z=50)])
+    for kg in (26480,26481):
+        a = unit(kg=kg)
+        yield case("max_payload" if kg>26480 else "payload_at_limit",[a],[place(a,40)],
+                   max_payload_kg=26480)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ import argparse
 import asyncio
 from time import perf_counter_ns
 
+from .erp import RATES, STANDARDS, ingest, law_results, loading_steps
 from .incentive import canonical, digest
 from .protocol import hotkey, serve, validate
 from .validator_node import Validator, arguments, peers
@@ -29,16 +30,27 @@ class Gateway:
             verified = verify(remaining, layout)
             if not verified["valid"] or canonical(remaining, layout) != winner["layout_hash"]:
                 return 422, {"error":"verification failed"}
+            elapsed = (perf_counter_ns()-start)/1e6
+            try:
+                steps = loading_steps(remaining, layout, verified)
+            except ValueError:
+                return 422, {"error":"no feasible loading order"}
             trucks.append(dict(layout=layout, winning_uid=-neg_uid,
+                               laws_9=law_results(remaining, verified), verification=verified,
+                               loading_sequence=steps,
                                canonical_sha256=winner["layout_hash"],
-                               verify_ms=(perf_counter_ns()-start)/1e6,
+                               verify_ms=elapsed,
                                fill_pct=100*verified["utilization"]))
             left = set(verified["stranded"])
             boxes = [b for b in remaining["boxes"] if b["id"] in left]
             remaining = dict(remaining, boxes=boxes, seed=digest("residual", boxes))
+        common = dict(reference_freight_rates=RATES, standards_citations=STANDARDS)
         if len(trucks) == 1:
-            return 200, dict(trucks_required=1, **trucks[0])
-        return 200, dict(trucks_required=len(trucks),
+            return 200, dict(trucks_required=1, **common, **trucks[0])
+        return 200, dict(trucks_required=len(trucks), **common,
+                         laws_9=[t["laws_9"] for t in trucks],
+                         verification=[t["verification"] for t in trucks],
+                         loading_sequence=[t["loading_sequence"] for t in trucks],
                          fill_pct=sum(t["fill_pct"] for t in trucks)/len(trucks),
                          verify_ms=sum(t["verify_ms"] for t in trucks),
                          winning_uid=[t["winning_uid"] for t in trucks],
@@ -48,8 +60,12 @@ class Gateway:
     def post(self, path, data):
         if path != "/v1/pack":
             return 404, {"error":"unknown path"}
-        manifest = dict(data, seed=digest("3pl", data["container"], data["boxes"]))
-        validate(manifest)
+        try:
+            data = ingest(data)
+            manifest = dict(data, seed=digest("3pl", data["container"], data["boxes"]))
+            validate(manifest)
+        except (ValueError, KeyError, TypeError, OverflowError):
+            return 400, {"error":"invalid cargo or unsupported partner profile"}
         return asyncio.run(self.pack(manifest))
 
 

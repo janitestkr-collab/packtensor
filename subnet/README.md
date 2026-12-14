@@ -15,7 +15,7 @@ The committed replay is self-contained. Tests use loopback only.
 
 To remeasure the same challenges without fetching a new block, run
 `python -m packtensor.arena --replay-snapshot exports/epochs.json`.
-The shared `exports/verifier_vectors.json` contains 24 raw manifest/layout pairs
+The shared `exports/verifier_vectors.json` contains 39 raw manifest/layout pairs
 and Python verdicts under `cases[].expected`. Compare validity and the first
 violation before comparing any optional numeric fields. A valid partial
 shipment records missing IDs under stranded. A zero-height cycle is invalid.
@@ -73,6 +73,40 @@ Keep this HTTP demo on trusted loopback. The gateway has no customer auth,
 TLS or billing. It shares inventory with the configured peers. Signed miner
 requests expire after 60 seconds and replay state is process-local.
 
+### Partner order profiles
+
+POST an object with `format` and one `data` or `payload` field to the same endpoint.
+The original native manifest is still supported. For example, in PowerShell:
+
+    $body = @{format='edi204'; data=(Get-Content -Raw samples/tender.edi)} | ConvertTo-Json
+    Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8090/v1/pack' -ContentType 'application/json' -Body $body
+
+- `edi204` accepts one [4010 tender](https://www.stedi.com/edi/x12-004010/204)
+  with * and ~ separators. See `samples/tender.edi`. B204 identifies the
+  tender. N711 DV/RE and N715 04000 select the equipment profile. S501
+  supplies the delivery sequence. Only delivery LAD lines are counted.
+  LAD02 is quantity, LAD03/04 is unit weight (K or L), LAD08 is SKU.
+  The corresponding L502 descriptions carry LxWxH MM in the same order.
+  That dimensions convention is a partner extension.
+- `shopify` accepts an enriched fulfillment order object or its JSON text.
+  See `samples/fulfillment.json`. Supply SKU, grams, quantity and dimensions_mm
+  per line. Dimensions, stop_seq, fragile, material and stacking limits may
+  require warehouse data beyond the standard order. Fragile means zero
+  supported mass. Grams and pounds round up to integer kg per unit.
+- `csv` accepts WMS export text with the exact header fields illustrated
+  in `samples/wms.csv`. All profiles expand repeated units before validation.
+  IDs must remain unique and at most 40 physical units may be requested.
+  Missing product measurements require enrichment before submitting an order.
+
+The response has one `verification`, `laws_9` and `loading_sequence` per truck.
+The sequence starts at step 1 with the last delivery, orders supports before
+upper units and keeps rear-entry paths open. Positions are minimum corners.
+Blocking flags describe the final loaded truck. The plan does not simulate
+forklift turning, handling clearances or stability during intermediate moves.
+`reference_freight_rates` contains illustrative FBX and WCI ranges in USD per
+FEU from the supplied project specification. Index links identify the series.
+No live rate lookup or cost saving is implied.
+
 ## Reading a replay
 
 - epochs[i].manifest has a container [length,width,height] and synthetic pallet
@@ -81,7 +115,8 @@ requests expire after 60 seconds and replay state is process-local.
 - miners.A, B and C contain layout, fill_pct, cog_mm, offset_pct, stranded IDs,
   second_truck coordinates, trucks, solve_ms, verify_ms and score. Each
   verified second truck covers precisely the first truck's unserved inventory.
-- attacks contains four independent variants of D. Only the overlap variant
+- attacks contains overlap, gravity, crush, clone, road tipping and stop-order
+  attacks, plus airflow obstruction on reefer loads. Only the overlap variant
   occupies slot D in the local vote vector. Every attack is evaluated.
   Zero is a local reward, with no change to anyone's stake.
 - benchmark.samples_ms contains 100 wall-clock CPU measurements on separate
@@ -99,10 +134,30 @@ at least three quarters of each footprint. Higher boxes transmit their own
 mass plus payload in exact proportion to contact area. Positive heights give
 a strict topological order. A zero limit has no finite overload ratio, so
 crush_ratio is null and load_kg reports the actual load. Both horizontal
-mass moments are tested against the container center. This static model omits
-dynamic forces, lashing and vehicle-specific axle limits.
+mass moments are tested against the container center. The cargo cap defaults
+to 26,480 kg. A 40–60% longitudinal and 35–65% lateral CoG is a proxy.
+[23 CFR 658.17](https://www.law.cornell.edu/cfr/text/23/658.17) also addresses
+gross vehicle, single, tandem and bridge limits. Actual compliance requires
+the vehicle tare, axle loads and axle geometry. These are unavailable here.
 
-The synthetic benchmark uses complementary wide and narrow pallets in mixed
+A manifest with `road_securement: true` or material data enables integer
+tipping and sliding checks. The model uses separate 0.8 g forward and
+0.5 g lateral/rearward load cases from
+[49 CFR 393.102](https://www.law.cornell.edu/cfr/text/49/393.102).
+The project profile treats gaps up to 50 mm and at least 25% coverage in
+each face dimension as blocked. The maximum unblocked directional force
+after friction rounds up in daN per box. The summary adds these maxima.
+Upper tiers reject excess demand over `lashing_capacity_daN` (box or manifest).
+Without a supplied capacity, steel on steel assumes zero upper-tier capacity.
+Other materials report demand only. Missing material defaults to carton on
+plywood. This does not evaluate strap ratings, angles or certify securement.
+
+Reefer loads use an equipment-specific 2,420 mm load line with a 124 mm
+air channel. Confirm actual equipment dimensions and load markings before
+use. Multi-stop checks model straight extraction through the rear (+x).
+The geometry hash is checked during settlement after physical verification.
+
+The synthetic benchmark uses GMA, EUR and insulated units in mixed
 inbound orientations. A builds decreasing first-fit shelves without rotation.
 B anneals order and rotations at extreme points. C uses one- or two-column
 walls and repairs three walls at a time. All three group compatible vertical
@@ -120,7 +175,7 @@ Mean first-truck utilization includes failures as zero.
 | RotatingFFD | 57.6102% | 0/12 | 2 | 0 | 10 |
 | Wall beam + repair | 60.2835% | 0/12 | 10 | 0 | 2 |
 
-The original A remains the reference for the three replay scenes. These
+The inbound-orientation A remains the reference for the three replay scenes. These
 additional tests compare fill only. They establish no fleet-wide trip savings.
 
 packtensor.sheet.nest accepts a sheet_manifest(length, width, cuts) with

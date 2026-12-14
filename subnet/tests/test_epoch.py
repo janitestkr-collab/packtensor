@@ -23,7 +23,8 @@ def test_sybil_mirror_reverse_reveal(cargo):
     m,winner = cargo
     clone = deepcopy(winner[::-1])
     for p in clone:
-        p["pos"][0] = m["container"][0]-p["pos"][0]-p["size"][0]
+        # A longitudinal reflection reverses the delivery route. Mirror across y.
+        p["pos"][1] = m["container"][1]-p["pos"][1]-p["size"][1]
     submissions = {"first":winner,"mirror":clone,"reorder":winner[::-1],"same":winner}
     e = Epoch(m)
     for uid,l in submissions.items():
@@ -135,12 +136,14 @@ def test_export_replay(i):
             assert sorted(p["id"] for p in r["second_truck"]) == r["stranded"]
     assert epoch["miners"]["A"]["trucks"] == 2
     assert epoch["miners"]["C"]["trucks"] == 1
-    for attack in MinerD_Cheater.modes:
+    expected = {mode:MinerD_Cheater.extra_modes.get(mode,mode) for mode in MinerD_Cheater.attacks(m)}
+    assert set(expected) == set(epoch["attacks"])
+    for attack in expected:
         r = epoch["attacks"][attack]
         assert r["layout"] == fresh["attacks"][attack]["layout"]
-        assert r["score"] == 0 and r["violation_type"] == attack
+        assert r["score"] == 0 and r["violation_type"] == expected[attack]
         assert r["verify_ms"] < 5
-    timings = {mode:[] for mode in MinerD_Cheater.modes}
+    timings = {mode:[] for mode in expected}
     for _ in range(9):
         inbox = Epoch(m)
         records = dict(C=epoch["miners"]["C"],**epoch["attacks"])
@@ -151,7 +154,7 @@ def test_export_replay(i):
             inbox.reveal(uid,record["layout"],record["nonce"])
         for uid,r in inbox.settle().items():
             if uid != "C":
-                assert r["violation_type"] == uid
+                assert r["violation_type"] == expected[uid]
                 timings[uid].append(r["verify_ms"])
     for mode, samples in timings.items():
         print(i,mode,"median/max",median(samples),max(samples))
@@ -161,7 +164,7 @@ def test_export_replay(i):
 def test_latency_100_solves():
     report = benchmark(testnet.OFFLINE)
     print("100 CPU solves",report["median_ms"],report["p95_ms"])
-    assert report["n"] == 100 and report["median_ms"] < 5
+    assert report["n"] == 100 and report["median_ms"] < 2.0
 
 
 def test_sybil_when_b_and_c_tie():

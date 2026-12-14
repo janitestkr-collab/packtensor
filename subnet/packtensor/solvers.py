@@ -7,16 +7,23 @@ from random import Random
 from .verifier import verify
 
 
+def stop(column):
+    return column[0].get("stop_seq", 1)
+
+
 def stacks(manifest):
+    max_height = manifest.get("reefer_max_load_height_mm", manifest["container"][2])
+    cap = manifest.get("max_payload_kg", 26480)
     groups = defaultdict(list)
     for b in manifest["boxes"]:
-        groups[tuple(b["size"][:2])].append(b)
+        groups[b.get("stop_seq", 1), tuple(b["size"][:2])].append(b)
     result = []
     for group in groups.values():
         columns = []
         for b in sorted(group, key=lambda b: (-b["max_load_kg"], -b["kg"], b["id"])):
             for column in columns:
-                if sum(p["size"][2] for p in column) + b["size"][2] > manifest["container"][2]:
+                if (sum(p["size"][2] for p in column) + b["size"][2] > max_height
+                        or sum(p["kg"] for p in column) + b["kg"] > cap):
                     continue
                 if all(sum(p["kg"] for p in column[i+1:]) + b["kg"] <= lower["max_load_kg"]
                        for i, lower in enumerate(column)):
@@ -25,7 +32,7 @@ def stacks(manifest):
             else:
                 columns.append([b])
         result.extend(columns)
-    return sorted(result, key=lambda c: -sum(prod(b["size"]) for b in c))
+    return sorted(result, key=lambda c: (-stop(c), -sum(prod(b["size"]) for b in c)))
 
 
 def expand(m, plan):
@@ -33,6 +40,18 @@ def expand(m, plan):
     # within the available clearance. All relative contacts stay unchanged.
     if not plan:
         return []
+    # Truncate by whole columns when the payload binds. Residuals get a new truck.
+    cap = m.get("max_payload_kg", 26480)
+    if sum(b["kg"] for *_, col in plan for b in col) > cap:
+        kept = []
+        for row in plan:
+            kg = sum(b["kg"] for b in row[-1])
+            if kg <= cap:
+                kept.append(row)
+                cap -= kg
+        plan = kept
+        if not plan:
+            return []
     shift = []
     for k in (0, 1):
         length = m["container"][k]
@@ -55,7 +74,10 @@ class MinerA_FFD:
     def solve(self, m):
         length, width, _ = m["container"]
         shelves, plan = [], []
-        for column in stacks(m):
+        columns = stacks(m)
+        if any("stop_seq" in b for b in m["boxes"]):
+            columns.sort(key=lambda c: (-stop(c), -c[0]["size"][0]))
+        for column in columns:
             a, b, _ = column[0]["size"]
             if b > width:
                 continue
@@ -128,7 +150,8 @@ class MinerB_ExtremePointsSA:
         rng = Random(m["seed"])
         best, value = [], -1
         for start in range(starts):
-            order = [(col, False) for col in stacks(m)]
+            order = [(col, not start and col[0]["size"][0] < col[0]["size"][1])
+                     for col in stacks(m)]
             if start:
                 rng.shuffle(order)
             current = -1
@@ -140,6 +163,7 @@ class MinerB_ExtremePointsSA:
                         new[j] = (new[j][0], not new[j][1])
                     else:
                         new[j],new[k] = new[k],new[j]
+                new.sort(key=lambda pair: -stop(pair[0]))
                 layout = extreme(m, new)
                 score = merit(m, layout)
                 if score > value:
@@ -154,19 +178,29 @@ def wall_beam(m, columns, beam_width):
     length, width, _ = m["container"]
     variants = [tuple(dict.fromkeys(((a,b),(b,a)))) for a,b,_ in
                 (c[0]["size"] for c in columns)]
+    if m.get("road_securement") or any("material" in b for b in m["boxes"]):
+        for i, choices in enumerate(variants):
+            height = max(b["size"][2] for b in columns[i])
+            stable = tuple((a,b) for a,b in choices if 8*height <= 10*a and 5*height <= 10*b
+                           and a <= length and b <= width)
+            variants[i] = stable or choices
+    stops = list(map(stop, columns))
     beam = [(0, tuple(range(len(columns))), [], 0)]
     best, high = [], 0
     while beam:
         candidates = {}
         for x, remaining, plan, packed in beam:
+            current = max(stops[k] for k in remaining)
             for i in remaining:
+                if stops[i] != current:
+                    continue
                 for a,b in variants[i]:
                     if x+a > length or b > width:
                         continue
                     first = (x,0,a,b,columns[i])
                     options = [(a, (i,), [first], a*b)]
                     for j in remaining:
-                        if j <= i:
+                        if j <= i or stops[j] != current:
                             continue
                         for c,d in variants[j]:
                             if b+d <= width and x+c <= length:
@@ -220,13 +254,38 @@ class MinerC_WallBeamLNS:
 
 
 class MinerD_Cheater:
-    modes = ("overlap", "floating_gravity", "crush_fragile", "clone_replay")
+
+    extra_modes = {"reefer_airflow_block": "reefer_airflow",
+                   "lifo_violation": "lifo_blocked", "road_tipping": "road_tipping"}
+
+    modes = ("overlap", "floating_gravity", "crush_fragile", "clone_replay", *extra_modes)
+
+    @classmethod
+    def attacks(cls, m):
+        return tuple(k for k in cls.modes
+                     if k != "reefer_airflow_block" or "reefer_max_load_height_mm" in m)
 
     def solve(self, m, winner, mode):
         from copy import deepcopy
         result = deepcopy(winner)
         if mode == "clone_replay":
             return result[::-1]
+        if mode in self.extra_modes:
+            # Isolate each violation with a partial, otherwise legitimate load.
+            boxes = m["boxes"]
+            if mode == "road_tipping":
+                tall = next(b for b in boxes if 8*b["size"][2] > 10*min(b["size"][:2]))
+                a, b = sorted(tall["size"][:2])
+                return expand(m, [(0,0,a,b,[tall])])
+            if mode == "reefer_airflow_block":
+                lower, upper = [max((b for b in boxes if (b["max_load_kg"] == 25) == fragile),
+                                    key=lambda b:b["size"][2]) for fragile in (False,True)]
+                a,b = sorted(lower["size"][:2], reverse=True)
+                return expand(m, [(0,0,a,b,[lower,upper])])
+            early, late = min(boxes,key=lambda b:b["stop_seq"]), max(boxes,key=lambda b:b["stop_seq"])
+            a,b = sorted(early["size"][:2], reverse=True)
+            c,d = sorted(late["size"][:2], reverse=True)
+            return expand(m, [(0,0,a,b,[early]),(a,0,c,d,[late])])
         floor, top = result[0],result[1]
         if mode == "overlap":
             top["pos"][2] -= 1

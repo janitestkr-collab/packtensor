@@ -1,13 +1,23 @@
-"""Synthetic mixed freight benchmarks. Dimensions in mm, weights in kg."""
+"""Seeded synthetic pallet loads on fixed equipment profiles, in mm and kg."""
 from hashlib import sha256
 from random import Random
 import re
 
+DRY = (12032, 2352, 2698)
+REEFER = (11583, 2286, 2544)
 SCENARIOS = (
-    ("40ft High-Cube Freight", [12032,2352,2698], 10, 2, 1300, 2300, 490),
-    ("E-Commerce Mixed Pallet", [7200,2350,2500], 6, 2, 1225, 2300, 265),
-    ("Cold-Chain Fragile Pharma", [9600,2320,2450], 8, 2, 1190, 2270, 325),
+    ("40ft_freight", "40ft High-Cube Freight", 2, 490),
+    ("mixed_ecommerce", "E-Commerce Mixed Pallet", 3, 265),
+    ("insulated_pharma", "Cold-Chain Fragile Pharma", 2, 325),
 )
+
+
+def equipment(cold=False):
+    profile = dict(container=list(REEFER if cold else DRY), road_securement=True,
+                   max_payload_kg=27700 if cold else 26480)
+    if cold:
+        profile["reefer_max_load_height_mm"] = 2420
+    return profile
 
 
 def held_out(index):
@@ -24,22 +34,31 @@ def held_out(index):
 def generate(block_hash, scenario=0, epoch=0):
     if not re.fullmatch(r"0x[0-9a-f]{64}", block_hash):
         raise ValueError("Expected a 32-byte lowercase hash")
-    title, container, rows, tiers, h, pitch, mass = SCENARIOS[scenario]
-    seed = sha256(f"packtensor-v1/{block_hash}/{scenario}/{epoch}".encode()).hexdigest()
+    slug, title, stops, mass = SCENARIOS[scenario]
+    seed = sha256(f"packtensor-v2/{block_hash}/{scenario}/{epoch}".encode()).hexdigest()
     rng = Random(seed)
     boxes = []
-    for row in range(rows):
-        length = 1185 + (row % 3) * 5
-        wide = 1280 + row * 12
-        for j,width in enumerate((wide,pitch-wide)):
-            a,b = (width,length) if row >= rows//2 else (length,width)
-            for level in range(tiers):
-                fragile = level == tiers-1
-                boxes.append(dict(id=f"P{len(boxes)+1:03}", size=[a,b,h+rng.randint(-12,12)],
-                                  kg=mass+rng.randint(-45,45)-80*level,
-                                  rotations=2 if fragile or scenario==2 else 6,
-                                  max_load_kg=25 if fragile else 2*mass,
-                                  item_class="insulated" if scenario==2 else ("carton" if fragile else "crate")))
+    cold = scenario == 2
+    for row in range(9):
+        stop = stops - row * stops // 9
+        if cold:
+            footprint = [1000, 1200]
+            heights = (1260, 1140) if stop == 1 else ((1140, 1260) if row < 2 else (1180, 1180))
+        elif stop == 1:
+            footprint, heights = [800, 1200], (1140, 1080)
+        else:
+            footprint, heights = [1016, 1219], (1230, 1180)
+        for lane in range(2):
+            # Two inbound rows already face lengthwise. Others arrive crosswise.
+            base = footprint[::-1] if row < 2 else footprint
+            for level, height in enumerate(heights):
+                fragile = bool(level)
+                kind = "insulated" if cold else ("carton" if scenario == 1 and fragile else "pallet")
+                boxes.append(dict(id=f"P{len(boxes)+1:03}", size=base+[height+rng.randint(-6,6)],
+                                  kg=mass+rng.randint(-30,30)-80*level, rotations=2,
+                                  max_load_kg=25 if fragile else mass-40,
+                                  item_class=kind, stop_seq=stop,
+                                  material="carton_on_plywood" if kind=="carton" else "wood_on_wood"))
     rng.shuffle(boxes)
-    return dict(name=title, container=container.copy(), boxes=boxes,
+    return dict(name=title, scenario_id=slug, boxes=boxes, **equipment(cold),
                 seed=seed, block_hash=block_hash, epoch=epoch)

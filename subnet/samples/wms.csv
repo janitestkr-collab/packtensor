@@ -1,0 +1,4 @@
+id,qty,length_mm,width_mm,height_mm,kg,max_load_kg,rotations,stop_seq,material,item_class
+GMA-BULK,2,1219,1016,1100,520,630,2,3,wood_on_wood,pallet
+EUR-RETAIL,2,1200,800,960,275,0,2,2,metal_on_wood,crate
+CASE-DRY,4,600,400,380,24,40,2,1,carton_on_plywood,carton

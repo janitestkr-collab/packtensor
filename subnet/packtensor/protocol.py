@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from substrateinterface import Keypair
-from .verifier import vector
+from .verifier import MU, vector
 
 ROOT = Path(__file__).resolve().parents[1]
 WALLET = ROOT.parent / ".keys" / "packtensor_owner"
@@ -78,16 +78,28 @@ def hotkey(name):
 
 def validate(m):
     if (type(m) is not dict or not {"container", "boxes", "seed"} <= m.keys()
-            or m.keys() - {"name", "container", "boxes", "seed", "block_hash", "epoch"}
+            or m.keys() - {"name", "container", "boxes", "seed", "block_hash", "epoch", "road_securement",
+                            "reefer_max_load_height_mm", "max_payload_kg", "lashing_capacity_daN", "scenario_id"}
             or not vector(m["container"], 1) or type(m["boxes"]) is not list
             or not 1 <= len(m["boxes"]) <= 40 or type(m["seed"]) is not str
             or not 1 <= len(m["seed"]) <= 128 or type(m.get("name","")) is not str
             or type(m.get("epoch",0)) is not int
             or (m.get("block_hash") is not None and not re.fullmatch("0x[0-9a-f]{64}", m["block_hash"]))):
         raise ValueError("invalid manifest")
+    if type(m.get("road_securement", False)) is not bool or type(m.get("scenario_id", "")) is not str:
+        raise ValueError("invalid profile")
+    for key, low, high in (("max_payload_kg", 1, 1000000),
+                           ("reefer_max_load_height_mm", 1, m["container"][2]),
+                           ("lashing_capacity_daN", 0, 1000000)):
+        if key in m and (type(m[key]) is not int or not low <= m[key] <= high):
+            raise ValueError("invalid " + key)
     ids = set()
     for b in m["boxes"]:
-        if (type(b) is not dict or b.keys() != {"id","size","rotations","kg","max_load_kg","item_class"}
+        if (type(b) is not dict or b.keys() - {"material","stop_seq","lashing_capacity_daN"} != {"id","size","rotations","kg","max_load_kg","item_class"}
+                or type(b.get("stop_seq", 1)) is not int or not 1 <= b.get("stop_seq", 1) <= 1000000
+                or type(b.get("lashing_capacity_daN", 0)) is not int
+                or not 0 <= b.get("lashing_capacity_daN", 0) <= 1000000
+                or ("material" in b and (type(b["material"]) is not str or b["material"] not in MU))
                 or not vector(b["size"], 1)
                 or any(type(b[k]) is not str or not 1 <= len(b[k]) <= 64 for k in ("id","item_class"))
                 or b["id"] in ids or type(b["rotations"]) is not int or b["rotations"] not in (2,6)

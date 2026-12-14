@@ -14,7 +14,8 @@ def sheet_manifest(length, width, cuts):
         boxes.append(dict(id=str(index),size=[a,b,1],rotations=2,kg=a*b,
                           max_load_kg=0,item_class="sheet"))
     seed = sha256(json.dumps([length,width,boxes],sort_keys=True).encode()).hexdigest()
-    return dict(name="Sheet",container=[length,width,1],boxes=boxes,seed=seed)
+    return dict(name="Sheet",container=[length,width,1],boxes=boxes,seed=seed,
+                max_payload_kg=length*width)
 
 
 def nest(m):

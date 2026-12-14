@@ -285,6 +285,25 @@
         "score": 0.002,
         "utilization": 0.002,
         "volume_mm3": 2000,
+        "payload_kg": 1,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
         "cog_mm": [
           50.0,
           50.0,
@@ -510,6 +529,34 @@
         "score": 0.004,
         "utilization": 0.004,
         "volume_mm3": 4000,
+        "payload_kg": 2,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            },
+            "b": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
         "cog_mm": [
           50.0,
           50.0,
@@ -883,6 +930,25 @@
         "score": 0.002,
         "utilization": 0.002,
         "volume_mm3": 2000,
+        "payload_kg": 1,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
         "cog_mm": [
           40.0,
           50.0,
@@ -948,6 +1014,25 @@
         "score": 0.002,
         "utilization": 0.002,
         "volume_mm3": 2000,
+        "payload_kg": 1,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
         "cog_mm": [
           60.0,
           50.0,
@@ -1131,6 +1216,25 @@
         "score": 0.002,
         "utilization": 0.002,
         "volume_mm3": 2000,
+        "payload_kg": 1,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": false
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
         "cog_mm": [
           50.0,
           35.0,
@@ -1196,6 +1300,25 @@
         "score": 0.002,
         "utilization": 0.002,
         "volume_mm3": 2000,
+        "payload_kg": 1,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": true
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
         "cog_mm": [
           50.0,
           65.0,
@@ -1424,6 +1547,34 @@
         "score": 0.0175,
         "utilization": 0.0175,
         "volume_mm3": 17500,
+        "payload_kg": 2,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            },
+            "b": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
         "cog_mm": [
           49.75,
           50.0,
@@ -1647,6 +1798,43 @@
         "score": 0.006,
         "utilization": 0.006,
         "volume_mm3": 6000,
+        "payload_kg": 6,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            },
+            "b": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            },
+            "c": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
         "cog_mm": [
           50.0,
           50.0,
@@ -1667,6 +1855,1230 @@
           "c": 100.0
         },
         "stranded": []
+      }
+    },
+    {
+      "name": "road_tipping",
+      "manifest": {
+        "name": "road_tipping",
+        "container": [
+          182,
+          202,
+          120
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              80,
+              100,
+              101
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "road_securement": true
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            51,
+            51,
+            0
+          ],
+          "size": [
+            80,
+            100,
+            101
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "road_tipping",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "direction": "-x"
+      }
+    },
+    {
+      "name": "road_threshold",
+      "manifest": {
+        "name": "road_threshold",
+        "container": [
+          182,
+          202,
+          120
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              80,
+              100,
+              100
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "road_securement": true
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            51,
+            51,
+            0
+          ],
+          "size": [
+            80,
+            100,
+            100
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.18133681500018134,
+        "utilization": 0.18133681500018134,
+        "volume_mm3": 800000,
+        "payload_kg": 100,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": true,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": false,
+                "+x": false,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 50
+            }
+          },
+          "lashing_daN": 50
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
+        "cog_mm": [
+          91.0,
+          101.0,
+          50.0
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 0.0
+        },
+        "support_pct": {
+          "a": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "road_blocked_50",
+      "manifest": {
+        "name": "road_blocked_50",
+        "container": [
+          180,
+          202,
+          120
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              80,
+              100,
+              101
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "road_securement": true
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            50,
+            51,
+            0
+          ],
+          "size": [
+            80,
+            100,
+            101
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.18518518518518517,
+        "utilization": 0.18518518518518517,
+        "volume_mm3": 808000,
+        "payload_kg": 100,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": true,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 20
+            }
+          },
+          "lashing_daN": 20
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
+        "cog_mm": [
+          90.0,
+          101.0,
+          50.5
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 0.0
+        },
+        "support_pct": {
+          "a": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "lateral_tip",
+      "manifest": {
+        "name": "lateral_tip",
+        "container": [
+          202,
+          152,
+          120
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              100,
+              50,
+              101
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "road_securement": true
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            51,
+            51,
+            0
+          ],
+          "size": [
+            100,
+            50,
+            101
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "road_tipping",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "direction": "-y"
+      }
+    },
+    {
+      "name": "lateral_threshold",
+      "manifest": {
+        "name": "lateral_threshold",
+        "container": [
+          202,
+          152,
+          120
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              100,
+              50,
+              100
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "road_securement": true
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            51,
+            51,
+            0
+          ],
+          "size": [
+            100,
+            50,
+            100
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.13570435990967517,
+        "utilization": 0.13570435990967517,
+        "volume_mm3": 500000,
+        "payload_kg": 100,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": true,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": false,
+                "+x": false,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 50
+            }
+          },
+          "lashing_daN": 50
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
+        "cog_mm": [
+          101.0,
+          76.0,
+          50.0
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 0.0
+        },
+        "support_pct": {
+          "a": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "road_sliding",
+      "manifest": {
+        "name": "road_sliding",
+        "container": [
+          220,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              100,
+              100,
+              50
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              100,
+              100,
+              50
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "material": "steel_on_steel"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            60,
+            0,
+            0
+          ],
+          "size": [
+            100,
+            100,
+            50
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            60,
+            0,
+            50
+          ],
+          "size": [
+            100,
+            100,
+            50
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "road_sliding",
+        "offending_box_ids": [
+          "b"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "lashing_daN": 59
+      }
+    },
+    {
+      "name": "strap_58",
+      "manifest": {
+        "name": "strap_58",
+        "container": [
+          220,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              100,
+              100,
+              50
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              100,
+              100,
+              50
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "material": "steel_on_steel"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "lashing_capacity_daN": 58
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            60,
+            0,
+            0
+          ],
+          "size": [
+            100,
+            100,
+            50
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            60,
+            0,
+            50
+          ],
+          "size": [
+            100,
+            100,
+            50
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "road_sliding",
+        "offending_box_ids": [
+          "b"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "lashing_daN": 59
+      }
+    },
+    {
+      "name": "strap_59",
+      "manifest": {
+        "name": "strap_59",
+        "container": [
+          220,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              100,
+              100,
+              50
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              100,
+              100,
+              50
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "material": "steel_on_steel"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "lashing_capacity_daN": 59
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            60,
+            0,
+            0
+          ],
+          "size": [
+            100,
+            100,
+            50
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            60,
+            0,
+            50
+          ],
+          "size": [
+            100,
+            100,
+            50
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.45454545454545453,
+        "utilization": 0.45454545454545453,
+        "volume_mm3": 1000000,
+        "payload_kg": 101,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": true,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": false,
+                "+x": false,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 1
+            },
+            "b": {
+              "blocking": {
+                "-x": false,
+                "+x": false,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 59
+            }
+          },
+          "lashing_daN": 60
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
+        "cog_mm": [
+          110.0,
+          50.0,
+          74.5049504950495
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 100.0,
+          "b": 0.0
+        },
+        "support_pct": {
+          "a": 100.0,
+          "b": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "reefer_at_line",
+      "manifest": {
+        "name": "reefer_at_line",
+        "container": [
+          11583,
+          2286,
+          2544
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              1200,
+              800,
+              2420
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "reefer_max_load_height_mm": 2420
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            5191,
+            743,
+            0
+          ],
+          "size": [
+            1200,
+            800,
+            2420
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.034488333513848404,
+        "utilization": 0.034488333513848404,
+        "volume_mm3": 2323200000,
+        "payload_kg": 1,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": false,
+                "+x": false,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
+        "cog_mm": [
+          5791.0,
+          1143.0,
+          1210.0
+        ],
+        "offset_pct": [
+          0.00431667098333765,
+          0.0
+        ],
+        "load_kg": {
+          "a": 0.0
+        },
+        "support_pct": {
+          "a": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "reefer_airflow",
+      "manifest": {
+        "name": "reefer_airflow",
+        "container": [
+          11583,
+          2286,
+          2544
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              1200,
+              800,
+              2421
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "reefer_max_load_height_mm": 2420
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            5191,
+            743,
+            0
+          ],
+          "size": [
+            1200,
+            800,
+            2421
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "reefer_airflow",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "top_mm": 2421,
+        "limit_mm": 2420
+      }
+    },
+    {
+      "name": "lifo_blocked",
+      "manifest": {
+        "name": "lifo_blocked",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              50,
+              100,
+              50
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "stop_seq": 1
+          },
+          {
+            "id": "b",
+            "size": [
+              50,
+              100,
+              50
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "stop_seq": 2
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            50,
+            100,
+            50
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            50,
+            0,
+            0
+          ],
+          "size": [
+            50,
+            100,
+            50
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "lifo_blocked",
+        "offending_box_ids": [
+          "a",
+          "b"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "obstruction": "rear"
+      }
+    },
+    {
+      "name": "lifo_valid",
+      "manifest": {
+        "name": "lifo_valid",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              50,
+              100,
+              50
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "stop_seq": 1
+          },
+          {
+            "id": "b",
+            "size": [
+              50,
+              100,
+              50
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "stop_seq": 2
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "b",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            50,
+            100,
+            50
+          ]
+        },
+        {
+          "id": "a",
+          "pos": [
+            50,
+            0,
+            0
+          ],
+          "size": [
+            50,
+            100,
+            50
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.5,
+        "utilization": 0.5,
+        "volume_mm3": 500000,
+        "payload_kg": 2,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "b": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            },
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
+        "cog_mm": [
+          50.0,
+          50.0,
+          25.0
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "b": 0.0,
+          "a": 0.0
+        },
+        "support_pct": {
+          "b": 100.0,
+          "a": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "lifo_buried",
+      "manifest": {
+        "name": "lifo_buried",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              50,
+              100,
+              50
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "stop_seq": 1
+          },
+          {
+            "id": "b",
+            "size": [
+              50,
+              100,
+              50
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "stop_seq": 2
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            25,
+            0,
+            0
+          ],
+          "size": [
+            50,
+            100,
+            50
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            25,
+            0,
+            50
+          ],
+          "size": [
+            50,
+            100,
+            50
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "lifo_blocked",
+        "offending_box_ids": [
+          "a",
+          "b"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "obstruction": "above"
+      }
+    },
+    {
+      "name": "payload_at_limit",
+      "manifest": {
+        "name": "payload_at_limit",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 26480,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "max_payload_kg": 26480
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            40,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.002,
+        "utilization": 0.002,
+        "volume_mm3": 2000,
+        "payload_kg": 26480,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
+        "cog_mm": [
+          50.0,
+          50.0,
+          0.5
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 0.0
+        },
+        "support_pct": {
+          "a": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "max_payload",
+      "manifest": {
+        "name": "max_payload",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 26481,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "max_payload_kg": 26480
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            40,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "max_payload",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "payload_kg": 26481,
+        "max_payload_kg": 26480
       }
     }
   ]
