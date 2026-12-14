@@ -1,0 +1,28 @@
+# Secrets & testnet keys (NEVER commit)
+.keys/
+*.pem
+*.seed
+*.key
+
+# Dependencies & environments
+node_modules/
+.venv/
+subnet/.venv/
+
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local workspace caches
+.cache/
+.npm-cache/
+.tmp/
+tmp/
+npm-cache/
+preview-*.png
+web/dist/
+**/coldkey.json
+**/hotkeys/*.json
+cr_state_*.json*
+failed_attempt.json

@@ -1,0 +1,140 @@
+"""Build the self-contained arena replay from a single finalized head."""
+import argparse
+from itertools import combinations_with_replacement, islice
+from math import fsum
+from hashlib import sha256
+import json
+from pathlib import Path
+from statistics import median
+from time import perf_counter_ns
+
+from .incentive import Epoch, commitment, weights_v4, yuma
+from .manifest import SCENARIOS, generate
+from .solvers import MinerA_FFD, MinerB_ExtremePointsSA, MinerC_WallBeamLNS, MinerD_Cheater
+from .testnet import finalized
+from .verifier import verify
+
+
+def benchmark(seed):
+    samples = []
+    for i in range(100):
+        m = generate(seed, i%3, i+1)
+        # Independent challenge per solve, including complete wall solutions.
+        layout = (MinerA_FFD().solve(m) if i%2 else
+                  MinerC_WallBeamLNS().solve(m,beam_width=2,rounds=1))
+        start = perf_counter_ns()
+        r = verify(m,layout)
+        samples.append((perf_counter_ns()-start)/1e6)
+        if not r["valid"]:
+            raise ValueError((i,r))
+    return dict(n=len(samples),median_ms=median(samples),p95_ms=sorted(samples)[94],
+                max_ms=max(samples),samples_ms=samples)
+
+
+def transport(m, verdict):
+    if not verdict["stranded"]:
+        return dict(trucks=1, second_truck=[])
+    sub = {**m,"boxes":[b for b in m["boxes"] if b["id"] in verdict["stranded"]]}
+    plan = MinerC_WallBeamLNS().solve(sub)
+    check = verify(sub,plan)
+    if not check["valid"] or check["stranded"]:
+        raise ValueError("Residual shipment unverified")
+    return dict(trucks=2, second_truck=plan)
+
+
+def run_epoch(m):
+    layouts, solve_ms = {}, {}
+    for uid,miner in zip("ABC", (MinerA_FFD(),MinerB_ExtremePointsSA(),MinerC_WallBeamLNS())):
+        start = perf_counter_ns()
+        layouts[uid] = miner.solve(m)
+        solve_ms[uid] = (perf_counter_ns()-start)/1e6
+    for mode in MinerD_Cheater.modes:
+        layouts[mode] = MinerD_Cheater().solve(m,layouts["C"],mode)
+    epoch = Epoch(m)
+    # Public replay salts only. Production miners must use private fresh nonces.
+    nonces = {uid:sha256((uid+m["seed"]).encode()).hexdigest() for uid in layouts}
+    for uid,layout in layouts.items():
+        epoch.commit(uid,commitment(m,uid,layout,nonces[uid]))
+    epoch.close()
+    for uid in reversed(layouts):
+        epoch.reveal(uid,layouts[uid],nonces[uid])
+    results = epoch.settle()
+    miners, attacks = {}, {}
+    for uid,r in results.items():
+        record = dict(**r,layout=layouts[uid],commit=epoch.seals[uid],nonce=nonces[uid])
+        if uid in solve_ms:
+            if not r["valid"]:
+                raise ValueError((uid,r))
+            record.update(transport(m,r),fill_pct=100*r["utilization"],solve_ms=solve_ms[uid])
+            miners[uid] = record
+        else:
+            if r.get("violation_type") != uid or r["score"]:
+                raise ValueError((uid,r))
+            attacks[uid] = record
+    votes = [results[uid]["score"] for uid in ("A","B","C","overlap")]
+    ranks = yuma([votes],[1])
+    return dict(manifest=m,miners=miners,attacks=attacks,
+                local_uids=["A","B","C","D"],yuma=ranks,
+                weights_plan=weights_v4([0,1,2,3],ranks,version_key=0))
+
+
+def sybil_invariance(epoch):
+    """Re-settle B against 1, 5 and 100 distinct C geometries in receipt order."""
+    m = epoch["manifest"]
+    c = epoch["miners"]["C"]["layout"]
+    walls = sorted({p["pos"][0] for p in c})[-5:]
+    # The first five displacements are exactly the audit's rightmost-wall attack.
+    # If flush against the right edge, translate the whole family into clearance.
+    offset = max(0, max(p["pos"][0]+p["size"][0] for p in c)+4-m["container"][0])
+    layouts = {"B": epoch["miners"]["B"]["layout"]}
+    for i, shifts in enumerate(islice(combinations_with_replacement(range(5), 5), 100)):
+        dx = dict(zip(walls, shifts))
+        layouts[i] = [dict(p, pos=[x+dx.get(x, 0)-offset, y, z])
+                      for p in c for x,y,z in [p["pos"]]]
+    totals = []
+    for count in (1, 5, 100):
+        inbox = Epoch(m)
+        members = ["B", *range(count)]
+        for uid in members:
+            inbox.commit(uid, commitment(m, uid, layouts[uid], str(uid)))
+        inbox.close()
+        for uid in reversed(members):
+            inbox.reveal(uid, layouts[uid], str(uid))
+        results = inbox.settle()
+        if not all(r["valid"] and r["score"] > 0 for r in results.values()):
+            raise ValueError("Perturbation did not produce distinct eligible submissions")
+        if len({results[k]["score"] for k in range(count)}) != 1:
+            raise ValueError("Unequal perturbation shares")
+        ranks = yuma([[results[k]["score"] for k in members]], [1])
+        totals.append(fsum(ranks[1:]))
+    passed = all(b <= a + 1e-9 for a,b in zip(totals, totals[1:]))
+    return dict(cluster_sizes=[1,5,100], normalized_cluster_rewards=totals,
+                max_shift_mm=4, tolerance=1e-9, passed=passed)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--offline",action="store_true")
+    parser.add_argument("--replay-snapshot",type=Path,help="Reuse an existing chain seed")
+    parser.add_argument("--output",type=Path,default=Path("exports/epochs.json"))
+    args = parser.parse_args()
+    chain = (json.loads(args.replay_snapshot.read_text(encoding="utf-8"))["chain"]
+             if args.replay_snapshot else finalized(args.offline))
+    seed = chain["seed_hash"]
+    print(chain,flush=True)
+    epochs = [run_epoch(generate(seed,i)) for i in range(len(SCENARIOS))]
+    bench = benchmark(seed)
+    print({k:v for k,v in bench.items() if k!="samples_ms"})
+    for e in epochs:
+        print(e["manifest"]["name"],[(k,round(r["fill_pct"],3),r["trucks"],
+              len(r["stranded"]),r["verify_ms"]) for k,r in e["miners"].items()],
+              [(k,r["verify_ms"]) for k,r in e["attacks"].items()])
+    payload = dict(schema_version=1,units="mm, kg, ms",chain=chain,benchmark=bench,
+                   synthetic_cargo=True, mode="local-replay", epochs=epochs,
+                   sybil_invariance=[sybil_invariance(e) for e in epochs])
+    args.output.parent.mkdir(exist_ok=True,parents=True)
+    args.output.write_text(json.dumps(payload,allow_nan=False,indent=2)+"\n",encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

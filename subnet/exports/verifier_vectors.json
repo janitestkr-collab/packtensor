@@ -1,0 +1,1673 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "name": "empty",
+      "manifest": {
+        "name": "empty",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "inventory",
+        "offending_box_ids": [],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null
+      }
+    },
+    {
+      "name": "fractional",
+      "manifest": {
+        "name": "fractional",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            40.5,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "bounds",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null
+      }
+    },
+    {
+      "name": "unknown",
+      "manifest": {
+        "name": "unknown",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "b",
+          "pos": [
+            40,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "inventory",
+        "offending_box_ids": [
+          "b"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null
+      }
+    },
+    {
+      "name": "duplicate",
+      "manifest": {
+        "name": "duplicate",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            30,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        },
+        {
+          "id": "a",
+          "pos": [
+            50,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "inventory",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null
+      }
+    },
+    {
+      "name": "partial_inventory",
+      "manifest": {
+        "name": "partial_inventory",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            40,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.002,
+        "utilization": 0.002,
+        "volume_mm3": 2000,
+        "cog_mm": [
+          50.0,
+          50.0,
+          0.5
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 0.0
+        },
+        "support_pct": {
+          "a": 100.0
+        },
+        "stranded": [
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "zero_height_cycle",
+      "manifest": {
+        "name": "zero_height_cycle",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            40,
+            0,
+            1
+          ],
+          "size": [
+            20,
+            100,
+            0
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            40,
+            0,
+            1
+          ],
+          "size": [
+            20,
+            100,
+            0
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "orientation",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null
+      }
+    },
+    {
+      "name": "illegal_rotation",
+      "manifest": {
+        "name": "illegal_rotation",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            40,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            1,
+            100
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "orientation",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null
+      }
+    },
+    {
+      "name": "touch",
+      "manifest": {
+        "name": "touch",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            30,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            50,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.004,
+        "utilization": 0.004,
+        "volume_mm3": 4000,
+        "cog_mm": [
+          50.0,
+          50.0,
+          0.5
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 0.0,
+          "b": 0.0
+        },
+        "support_pct": {
+          "a": 100.0,
+          "b": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "overlap_1mm",
+      "manifest": {
+        "name": "overlap_1mm",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            30,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            49,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "overlap",
+        "offending_box_ids": [
+          "a",
+          "b"
+        ],
+        "overlap_cm3": 0.1,
+        "support_pct": null,
+        "crush_ratio": null
+      }
+    },
+    {
+      "name": "outside",
+      "manifest": {
+        "name": "outside",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            81,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "bounds",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null
+      }
+    },
+    {
+      "name": "floating",
+      "manifest": {
+        "name": "floating",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            40,
+            0,
+            1
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "floating_gravity",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": 0.0,
+        "crush_ratio": null
+      }
+    },
+    {
+      "name": "length_11pct",
+      "manifest": {
+        "name": "length_11pct",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "axle_balance",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "cog_mm": [
+          11.0,
+          50.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "name": "length_39pct",
+      "manifest": {
+        "name": "length_39pct",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            29,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "axle_balance",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "cog_mm": [
+          39.0,
+          50.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "name": "length_40pct",
+      "manifest": {
+        "name": "length_40pct",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            30,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.002,
+        "utilization": 0.002,
+        "volume_mm3": 2000,
+        "cog_mm": [
+          40.0,
+          50.0,
+          0.5
+        ],
+        "offset_pct": [
+          10.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 0.0
+        },
+        "support_pct": {
+          "a": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "length_60pct",
+      "manifest": {
+        "name": "length_60pct",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            50,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.002,
+        "utilization": 0.002,
+        "volume_mm3": 2000,
+        "cog_mm": [
+          60.0,
+          50.0,
+          0.5
+        ],
+        "offset_pct": [
+          10.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 0.0
+        },
+        "support_pct": {
+          "a": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "length_61pct",
+      "manifest": {
+        "name": "length_61pct",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            51,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "axle_balance",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "cog_mm": [
+          61.0,
+          50.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "name": "width_34pct",
+      "manifest": {
+        "name": "width_34pct",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            0,
+            24,
+            0
+          ],
+          "size": [
+            100,
+            20,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "axle_balance",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "cog_mm": [
+          50.0,
+          34.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "name": "width_35pct",
+      "manifest": {
+        "name": "width_35pct",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            0,
+            25,
+            0
+          ],
+          "size": [
+            100,
+            20,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.002,
+        "utilization": 0.002,
+        "volume_mm3": 2000,
+        "cog_mm": [
+          50.0,
+          35.0,
+          0.5
+        ],
+        "offset_pct": [
+          0.0,
+          15.0
+        ],
+        "load_kg": {
+          "a": 0.0
+        },
+        "support_pct": {
+          "a": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "width_65pct",
+      "manifest": {
+        "name": "width_65pct",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            0,
+            55,
+            0
+          ],
+          "size": [
+            100,
+            20,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.002,
+        "utilization": 0.002,
+        "volume_mm3": 2000,
+        "cog_mm": [
+          50.0,
+          65.0,
+          0.5
+        ],
+        "offset_pct": [
+          0.0,
+          15.0
+        ],
+        "load_kg": {
+          "a": 0.0
+        },
+        "support_pct": {
+          "a": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "width_66pct",
+      "manifest": {
+        "name": "width_66pct",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            0,
+            56,
+            0
+          ],
+          "size": [
+            100,
+            20,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "axle_balance",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "cog_mm": [
+          50.0,
+          66.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "name": "support_74pct",
+      "manifest": {
+        "name": "support_74pct",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              74,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 1,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              100,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            13,
+            0,
+            0
+          ],
+          "size": [
+            74,
+            100,
+            1
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            0,
+            0,
+            1
+          ],
+          "size": [
+            100,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "floating_gravity",
+        "offending_box_ids": [
+          "b"
+        ],
+        "overlap_cm3": null,
+        "support_pct": 74.0,
+        "crush_ratio": null
+      }
+    },
+    {
+      "name": "support_75pct",
+      "manifest": {
+        "name": "support_75pct",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              75,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 1,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              100,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            12,
+            0,
+            0
+          ],
+          "size": [
+            75,
+            100,
+            1
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            0,
+            0,
+            1
+          ],
+          "size": [
+            100,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.0175,
+        "utilization": 0.0175,
+        "volume_mm3": 17500,
+        "cog_mm": [
+          49.75,
+          50.0,
+          1.0
+        ],
+        "offset_pct": [
+          0.25,
+          0.0
+        ],
+        "load_kg": {
+          "a": 1.0,
+          "b": 0.0
+        },
+        "support_pct": {
+          "a": 100.0,
+          "b": 75.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "sub_micro_kg_over_zero",
+      "manifest": {
+        "name": "sub_micro_kg_over_zero",
+        "container": [
+          2001,
+          1000,
+          2
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              1,
+              1,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 0,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              2000,
+              1000,
+              1
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "c",
+            "size": [
+              2001,
+              1000,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            2000,
+            1000,
+            1
+          ]
+        },
+        {
+          "id": "c",
+          "pos": [
+            0,
+            0,
+            1
+          ],
+          "size": [
+            2001,
+            1000,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "crush_fragile",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "load_kg": 4.99999750000125e-07,
+        "max_load_kg": 0
+      }
+    },
+    {
+      "name": "cumulative_payload",
+      "manifest": {
+        "name": "cumulative_payload",
+        "container": [
+          100,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 2,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "c",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 3,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            40,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            40,
+            0,
+            1
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        },
+        {
+          "id": "c",
+          "pos": [
+            40,
+            0,
+            2
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.006,
+        "utilization": 0.006,
+        "volume_mm3": 6000,
+        "cog_mm": [
+          50.0,
+          50.0,
+          1.8333333333333333
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 5.0,
+          "b": 3.0,
+          "c": 0.0
+        },
+        "support_pct": {
+          "a": 100.0,
+          "b": 100.0,
+          "c": 100.0
+        },
+        "stranded": []
+      }
+    }
+  ]
+}
