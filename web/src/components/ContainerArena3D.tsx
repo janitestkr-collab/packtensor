@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   AttackId,
+  CabType,
   ContainerSpec,
+  FuelPct,
   GradeProfileId,
   MinerId,
   PlacedBox,
@@ -18,6 +20,14 @@ import {
   getCargoTexture,
 } from '../engine/boxTextures';
 import { formatCrushRatio, formatLoadKg } from '../engine/verifier';
+import {
+  AxleForceSnapshot,
+  createTruckRig3D,
+  DriveLayerFlags,
+  TruckRigController,
+} from './TruckRig3D';
+
+export type { AxleForceSnapshot, DriveLayerFlags };
 
 export type CameraPreset = 'iso' | 'side' | 'top' | 'dock';
 
@@ -32,6 +42,8 @@ export interface DriveSimConfig {
   active: boolean;
   playing: boolean;
   maneuver: DriveManeuverId;
+  cabType: CabType;
+  fuelPct: FuelPct;
   suspension: SuspensionType;
   gradeProfile: GradeProfileId;
   gradePct: number;
@@ -45,6 +57,8 @@ export interface DriveSimConfig {
   kDynVertical: number;
   pitchTransferKg: number;
   gvwKg: number;
+  layers: DriveLayerFlags;
+  axleLoads: AxleForceSnapshot;
 }
 
 interface ProjectedCallout {
@@ -55,6 +69,17 @@ interface ProjectedCallout {
   x: number;
   y: number;
   visible: boolean;
+}
+
+export interface CompareLaneData {
+  enabled: boolean;
+  baselinePlacements: PlacedBox[];
+  baselineVerification: VerificationResult;
+  baselineGradeOffendingIds: string[];
+  baselineAxleLoads: AxleForceSnapshot;
+  co2SavedPct: number;
+  baselineTrucks: number;
+  winnerTrucks: number;
 }
 
 interface ContainerArena3DProps {
@@ -71,6 +96,7 @@ interface ContainerArena3DProps {
   selectedBoxId: string | null;
   activeStepBoxId?: string | null;
   driveSim: DriveSimConfig;
+  compareLane?: CompareLaneData;
   onSelectBox: (box: PlacedBox | null) => void;
   onHoverBox: (box: PlacedBox | null) => void;
 }
@@ -131,6 +157,8 @@ function fitIsoCameraToBounds(
   fovDeg: number,
   includeDock: boolean,
   proofOpen: boolean,
+  includeRig = false,
+  compareMode = false,
 ): { pos: [number, number, number]; target: [number, number, number] } {
   const L = container.lengthMm * MM;
   const W = container.widthMm * MM;
@@ -139,22 +167,58 @@ function fitIsoCameraToBounds(
   const halfW = W * 0.5;
 
   const isPortrait = aspect < 0.85;
-  const minX = -halfL - 0.35;
-  const maxX = includeDock ? halfL + 4.95 : halfL + 0.55;
-  const minY = -0.05;
-  const maxY = H + 0.45;
-  const minZ = -halfW - 0.45;
-  const maxZ = halfW + 0.45;
+  const minX = includeRig ? -halfL - 5.5 : -halfL - 0.35;
+  const maxX = compareMode
+    ? halfL + 4.45
+    : includeRig
+      ? halfL + 1.45
+      : includeDock
+        ? halfL + 4.95
+        : halfL + 0.55;
+  const minY = includeRig ? -0.55 : -0.05;
+  const maxY = includeRig ? H + 2.35 : H + 0.45;
+  const minZ = compareMode ? -halfW - 4.4 : -halfW - (includeRig ? 0.9 : 0.45);
+  const maxZ = compareMode ? halfW + 4.4 : halfW + (includeRig ? 0.9 : 0.45);
 
-  // Classic Apple Pro / Shapr3D 3/4 architectural elevation
-  const dir = isPortrait
-    ? new THREE.Vector3(0.36, 0.44, 0.82).normalize()
-    : new THREE.Vector3(0.56, 0.36, 0.75).normalize();
+  // Classic Apple Pro / Shapr3D 3/4 architectural elevation (front-left wind-tunnel hero angle in Drive Sim)
+  const dir = compareMode
+    ? includeRig
+      ? isPortrait
+        ? new THREE.Vector3(-0.22, 0.5, 0.84).normalize()
+        : new THREE.Vector3(-0.26, 0.48, 0.84).normalize()
+      : isPortrait
+        ? new THREE.Vector3(0.24, 0.52, 0.82).normalize()
+        : new THREE.Vector3(0.3, 0.48, 0.82).normalize()
+    : includeRig
+      ? isPortrait
+        ? new THREE.Vector3(-0.26, 0.3, 0.92).normalize()
+        : new THREE.Vector3(-0.34, 0.24, 0.91).normalize()
+      : isPortrait
+        ? new THREE.Vector3(0.36, 0.44, 0.82).normalize()
+        : new THREE.Vector3(0.56, 0.36, 0.75).normalize();
 
-  // Gently offset right-target when proof sheet opens on desktop so container recedes cleanly left
+  // Gently offset right-target when proof sheet opens or to keep tractor+trailer clear of floating right inspector
   const proofOffsetX = proofOpen && !isPortrait ? L * 0.22 : 0;
-  const centerX = (minX + maxX) * 0.5 + (includeDock ? 0 : 0.4) + proofOffsetX;
-  const centerY = isPortrait ? -H * 0.08 : H * 0.42;
+  const rigOffsetX = compareMode
+    ? !isPortrait && !proofOpen
+      ? 1.5
+      : 0
+    : includeRig && !isPortrait && !proofOpen
+      ? 1.35
+      : 0;
+  const centerX =
+    (minX + maxX) * 0.5 + (compareMode || includeRig || includeDock ? 0 : 0.4) + rigOffsetX + proofOffsetX;
+  const centerY = compareMode
+    ? isPortrait
+      ? H * 0.38
+      : H * 0.48
+    : includeRig
+      ? isPortrait
+        ? H * 0.52
+        : H * 0.46
+      : isPortrait
+        ? -H * 0.08
+        : H * 0.42;
   const target = new THREE.Vector3(centerX, centerY, 0);
 
   const forward = dir.clone().negate();
@@ -166,9 +230,37 @@ function fitIsoCameraToBounds(
   const tanV = Math.tan(halfFovRad);
   const tanH = tanV * Math.max(0.36, aspect);
 
-  // Generous studio breathing room (85%+ open studio gallery framing)
-  const fillX = isPortrait ? 0.84 : proofOpen ? 0.62 : includeDock ? 0.72 : 0.66;
-  const fillY = isPortrait ? 0.42 : 0.64;
+  // Generous studio breathing room (keep tractor + 40ft container + CFD ribbons clear of floating islands)
+  const fillX = compareMode
+    ? isPortrait
+      ? 0.9
+      : proofOpen
+        ? 0.62
+        : 0.72
+    : includeRig
+      ? isPortrait
+        ? 0.9
+        : proofOpen
+          ? 0.58
+          : 0.7
+      : isPortrait
+        ? 0.84
+        : proofOpen
+          ? 0.62
+          : includeDock
+            ? 0.72
+            : 0.66;
+  const fillY = compareMode
+    ? isPortrait
+      ? 0.56
+      : 0.62
+    : includeRig
+      ? isPortrait
+        ? 0.56
+        : 0.58
+      : isPortrait
+        ? 0.42
+        : 0.64;
 
   const xs = [minX, maxX];
   const ys = [minY, maxY];
@@ -200,26 +292,45 @@ function getCameraViews(
   fovDeg = 32,
   includeDock = false,
   proofOpen = false,
+  includeRig = false,
+  compareMode = false,
 ): Record<
   CameraPreset,
   { pos: [number, number, number]; target: [number, number, number] }
 > {
   const L = container.lengthMm * MM;
   const halfL = L * 0.5;
-  const baseScale = Math.max(0.76, L / 12.032);
+  const baseScale =
+    Math.max(0.76, L / 12.032) * (compareMode ? 1.38 : includeRig ? 1.24 : 1.0);
   const isPortrait = aspect < 0.85;
   const portraitBoost = isPortrait ? 1.0 / Math.max(0.38, aspect) : aspect < 1.15 ? 1.2 : 1.0;
   const scale = baseScale * portraitBoost;
-  const centerX = includeDock ? 1.8 * baseScale : 0.35 * baseScale;
+  const centerX = compareMode
+    ? includeRig
+      ? -0.4
+      : 1.4
+    : includeRig
+      ? -1.8
+      : includeDock
+        ? 1.8 * baseScale
+        : 0.35 * baseScale;
   return {
-    iso: fitIsoCameraToBounds(container, aspect, fovDeg, includeDock, proofOpen),
+    iso: fitIsoCameraToBounds(
+      container,
+      aspect,
+      fovDeg,
+      includeDock,
+      proofOpen,
+      includeRig,
+      compareMode,
+    ),
     side: {
-      pos: [centerX, isPortrait ? 1.45 : 1.9, 17.4 * scale],
-      target: [centerX, isPortrait ? 0.55 : 1.15, 0.0],
+      pos: [centerX, isPortrait ? 1.75 : 2.6, 18.2 * scale],
+      target: [centerX, isPortrait ? 1.0 : 1.45, 0.0],
     },
     top: {
-      pos: [centerX, 18.6 * scale, 0.14],
-      target: [centerX, 0.6, 0.0],
+      pos: [centerX, 19.4 * scale, 0.14],
+      target: [centerX, 1.0, 0.0],
     },
     dock: {
       pos: [
@@ -227,7 +338,7 @@ function getCameraViews(
         4.3 * (isPortrait ? 1.35 : 1),
         7.2 * (isPortrait ? 1.65 : 1),
       ],
-      target: [halfL + 2.1, 1.05, 0.0],
+      target: [halfL + 2.1, 1.05, compareMode ? -2.2 : 0.0],
     },
   };
 }
@@ -246,6 +357,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   selectedBoxId,
   activeStepBoxId = null,
   driveSim,
+  compareLane,
   onSelectBox,
   onHoverBox,
 }) => {
@@ -257,7 +369,24 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   const controlsRef = useRef<OrbitControls | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const dockMeshRef = useRef<THREE.Mesh | null>(null);
+  const studioFloorRef = useRef<THREE.Mesh | null>(null);
+  const contactShadowRef = useRef<THREE.Mesh | null>(null);
+  const rearDoorsGroupRef = useRef<THREE.Group | null>(null);
+  const gradePivotRef = useRef<THREE.Group | null>(null);
   const rigPivotRef = useRef<THREE.Group | null>(null);
+  const truckRigRef = useRef<TruckRigController | null>(null);
+  // Synchronized Rear/Left Compare Lane (Baseline FFD · 2 Trucks)
+  const compareGradePivotRef = useRef<THREE.Group | null>(null);
+  const compareRigPivotRef = useRef<THREE.Group | null>(null);
+  const compareTruckRigRef = useRef<TruckRigController | null>(null);
+  const compareCargoGroupRef = useRef<THREE.Group | null>(null);
+  const compareOverlayGroupRef = useRef<THREE.Group | null>(null);
+  const compareDockMeshRef = useRef<THREE.Mesh | null>(null);
+  const compareContactShadowRef = useRef<THREE.Mesh | null>(null);
+  const compareBoxMapRef = useRef<Map<string, BoxAnimState>>(new Map());
+  const compareLaneRef = useRef<CompareLaneData | undefined>(compareLane);
+  const laneOffsetZRef = useRef<number>(0);
+  const floorHeatmapGroupRef = useRef<THREE.Group | null>(null);
   const roadRefGroupRef = useRef<THREE.Group | null>(null);
   const roadDashMeshesRef = useRef<THREE.Mesh[]>([]);
   const slopeBaselineRef = useRef<THREE.Line | null>(null);
@@ -289,10 +418,18 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     phaseSec: 0,
     roadOffset: 0,
   });
-  const rigPoseRef = useRef<{ pitchZ: number; rollX: number; liftY: number }>({
-    pitchZ: 0,
+  const rigPoseRef = useRef<{
+    gradePitchZ: number;
+    gradeLiftY: number;
+    bodyPitchZ: number;
+    rollX: number;
+    heaveY: number;
+  }>({
+    gradePitchZ: 0,
+    gradeLiftY: 0,
+    bodyPitchZ: 0,
     rollX: 0,
-    liftY: 0,
+    heaveY: 0,
   });
   const camTransitionRef = useRef<{
     active: boolean;
@@ -315,6 +452,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   containerRef.current = container;
   proofOpenRef.current = proofOpen;
   driveSimRef.current = driveSim;
+  compareLaneRef.current = compareLane;
 
   const onSelectBoxRef = useRef(onSelectBox);
   const onHoverBoxRef = useRef(onHoverBox);
@@ -426,6 +564,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     studioFloor.position.y = -0.062;
     studioFloor.receiveShadow = true;
     scene.add(studioFloor);
+    studioFloorRef.current = studioFloor;
 
     const L = container.lengthMm * MM;
     const W = container.widthMm * MM;
@@ -446,11 +585,22 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     contactShadow.rotation.x = -Math.PI / 2;
     contactShadow.position.set(0.22, -0.056, 0.14);
     scene.add(contactShadow);
+    contactShadowRef.current = contactShadow;
 
-    // ---- Rigid-Body Container Rig Pivot (60fps GPU pitch/roll/heave) ----
+    // ---- Road Grade Pivot + Sprung Rigid-Body Container & Class-8 Semi-Truck Rig ----
+    const gradePivotGroup = new THREE.Group();
+    scene.add(gradePivotGroup);
+    gradePivotRef.current = gradePivotGroup;
+
     const rigPivotGroup = new THREE.Group();
-    scene.add(rigPivotGroup);
+    gradePivotGroup.add(rigPivotGroup);
     rigPivotRef.current = rigPivotGroup;
+
+    const truckRig = createTruckRig3D(container);
+    gradePivotGroup.add(truckRig.roadAndAxlesGroup);
+    gradePivotGroup.add(truckRig.aeroGroup);
+    rigPivotGroup.add(truckRig.tractorSprungGroup);
+    truckRigRef.current = truckRig;
 
     // ---- Ground-Fixed Slope Reference Baseline & Moving Highway Reference Dashes ----
     const roadRefGroup = new THREE.Group();
@@ -666,7 +816,11 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     frontWall.position.set(-halfL - 0.01, H * 0.5, 0);
     frameGroup.add(frontWall);
 
-    // Subtle open rear doors (anodized frosted silver)
+    // Subtle open rear doors (anodized frosted silver — hidden in highway Drive Sim Rig mode)
+    const rearDoorsGroup = new THREE.Group();
+    frameGroup.add(rearDoorsGroup);
+    rearDoorsGroupRef.current = rearDoorsGroup;
+
     const doorMat = new THREE.MeshStandardMaterial({
       color: 0xd7dce4,
       roughness: 0.5,
@@ -693,7 +847,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       const doorEdges = new THREE.LineSegments(new THREE.EdgesGeometry(doorGeom), doorEdgeMat);
       doorEdges.position.copy(doorMesh.position);
       doorPivot.add(doorEdges);
-      frameGroup.add(doorPivot);
+      rearDoorsGroup.add(doorPivot);
     }
 
     // ---- ISO 1496-2 Red Load Line Plane (2,420 mm Refrigerated Air Plenum) ----
@@ -802,6 +956,10 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     cogGroupRef.current = cogGroup;
 
     // Dynamic groups inside rigid rig pivot
+    const floorHeatmapGroup = new THREE.Group();
+    rigPivotGroup.add(floorHeatmapGroup);
+    floorHeatmapGroupRef.current = floorHeatmapGroup;
+
     const cargoGroup = new THREE.Group();
     rigPivotGroup.add(cargoGroup);
     cargoGroupRef.current = cargoGroup;
@@ -817,6 +975,116 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     const supportGroup = new THREE.Group();
     rigPivotGroup.add(supportGroup);
     supportGroupRef.current = supportGroup;
+
+    // ---- Synchronized Compare Lane (Rear/Left: Baseline FFD · 2 Trucks, hidden on cold load) ----
+    const compareGradePivot = new THREE.Group();
+    compareGradePivot.visible = false;
+    scene.add(compareGradePivot);
+    compareGradePivotRef.current = compareGradePivot;
+
+    const compareRigPivot = new THREE.Group();
+    compareGradePivot.add(compareRigPivot);
+    compareRigPivotRef.current = compareRigPivot;
+
+    const compareContactShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(L * 1.48, W * 2.1),
+      new THREE.MeshBasicMaterial({
+        map: contactTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.64,
+      }),
+    );
+    compareContactShadow.rotation.x = -Math.PI / 2;
+    compareContactShadow.position.set(0.85, -0.056, -3.05);
+    compareContactShadow.visible = false;
+    scene.add(compareContactShadow);
+    compareContactShadowRef.current = compareContactShadow;
+
+    const compareDockMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 0.04, 4.4),
+      new THREE.MeshStandardMaterial({
+        map: dockTex,
+        roughness: 0.9,
+        metalness: 0.04,
+        transparent: true,
+        opacity: 0.95,
+      }),
+    );
+    compareDockMesh.position.set(halfL + 2.95, -0.036, 0);
+    compareDockMesh.receiveShadow = true;
+    compareRigPivot.add(compareDockMesh);
+    compareDockMeshRef.current = compareDockMesh;
+
+    const compareFrameGroup = new THREE.Group();
+    compareRigPivot.add(compareFrameGroup);
+
+    const compareDeck = new THREE.Mesh(
+      new THREE.BoxGeometry(L, 0.052, W),
+      new THREE.MeshStandardMaterial({
+        map: floorTex,
+        roughness: 0.78,
+        metalness: 0.08,
+      }),
+    );
+    compareDeck.position.set(0, -0.026, 0);
+    compareDeck.receiveShadow = true;
+    compareFrameGroup.add(compareDeck);
+
+    const addCompareBeam = (
+      x: number,
+      y: number,
+      z: number,
+      sx: number,
+      sy: number,
+      sz: number,
+      mat = railMat,
+    ) => {
+      const geom = new THREE.BoxGeometry(sx, sy, sz);
+      const m = new THREE.Mesh(geom, mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      compareFrameGroup.add(m);
+    };
+    addCompareBeam(0, H + t * 0.5, -halfW - t * 0.5, L + t * 2, t, t);
+    addCompareBeam(0, H + t * 0.5, halfW + t * 0.5, L + t * 2, t, t);
+    addCompareBeam(0, -t * 0.5, -halfW - t * 0.5, L + t * 2, t, t);
+    addCompareBeam(0, -t * 0.5, halfW + t * 0.5, L + t * 2, t, t);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        addCompareBeam(
+          sx * (halfL + t * 0.5),
+          H * 0.5,
+          sz * (halfW + t * 0.5),
+          t * 1.2,
+          H + t * 2,
+          t * 1.2,
+          postMat,
+        );
+      }
+    }
+    addCompareBeam(-halfL - t * 0.5, H + t * 0.5, 0, t, t, W + t * 2, postMat);
+    addCompareBeam(halfL + t * 0.5, H + t * 0.5, 0, t, t, W + t * 2, postMat);
+
+    // Subtle 2nd-truck crimson wireframe silhouette behind Baseline container marking overflow trailer
+    const overflowEnvelope = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(4.2, H * 0.92, W)),
+      new THREE.LineBasicMaterial({
+        color: 0xc5221f,
+        transparent: true,
+        opacity: 0.42,
+      }),
+    );
+    overflowEnvelope.position.set(halfL + 2.85, H * 0.46, 0);
+    compareFrameGroup.add(overflowEnvelope);
+
+    const compareCargoGroup = new THREE.Group();
+    compareRigPivot.add(compareCargoGroup);
+    compareCargoGroupRef.current = compareCargoGroup;
+
+    const compareOverlayGroup = new THREE.Group();
+    compareRigPivot.add(compareOverlayGroup);
+    compareOverlayGroupRef.current = compareOverlayGroup;
 
     // ---- Raycaster Hover & Click ----
     const raycaster = new THREE.Raycaster();
@@ -883,6 +1151,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
             camera.fov,
             verificationRef.current.strandedCount > 0,
             proofOpenRef.current,
+            driveSimRef.current.active,
           ).iso;
           camera.position.set(...v.pos);
           controls.target.set(...v.target);
@@ -948,7 +1217,8 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       }
 
       const gradeRad = Math.atan(Math.max(0, dSim.gradePct) / 100);
-      let targetPitchZ = 0;
+      let targetGradePitchZ = 0;
+      let targetBodyPitchZ = 0;
       let targetRollX = 0;
       let targetHeaveY = 0;
       let rockingPhase = 0;
@@ -958,123 +1228,265 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const omega = 2 * Math.PI * dSim.suspensionFnHz;
         const grmsScale = Math.min(1.0, dSim.grmsSprung / 0.55);
         if (dSim.maneuver === 'cruise') {
-          targetPitchZ = gradeRad;
+          targetGradePitchZ = gradeRad;
           if (!reduced) {
             targetHeaveY =
-              (0.012 + 0.032 * grmsScale) * Math.sin(omega * t) +
-              (0.004 + 0.012 * grmsScale) * Math.sin(omega * 2.13 * t);
-            targetPitchZ += (0.002 + 0.006 * grmsScale) * Math.cos(omega * 0.72 * t);
+              (0.014 + 0.032 * grmsScale) * Math.sin(omega * t) +
+              (0.005 + 0.012 * grmsScale) * Math.sin(omega * 2.13 * t);
+            targetBodyPitchZ = (0.002 + 0.006 * grmsScale) * Math.cos(omega * 0.72 * t);
           }
         } else if (dSim.maneuver === 'uphill') {
-          // Climb toward -X: front bulkhead (-X) rises -> negative rotation.z
-          const climbRad = Math.atan(0.06);
-          targetPitchZ = -climbRad - 0.008; // +6% climb + rearward squat
+          // Climb toward -X: road tilts up toward -X (negative rotation.z) + rearward squat
+          targetGradePitchZ = -Math.atan(0.06);
+          targetBodyPitchZ = -0.009;
           if (!reduced) {
-            targetHeaveY = 0.012 * Math.sin(omega * t);
+            targetHeaveY = 0.014 * Math.sin(omega * t);
           }
         } else if (dSim.maneuver === 'brake_downhill') {
           const effGradeRad = gradeRad > 0.005 ? gradeRad : Math.atan(0.07);
           const diveRatio = Math.min(1.4, dSim.pitchTransferKg / Math.max(1, dSim.gvwKg * 0.14));
-          const diveRad = THREE.MathUtils.degToRad(1.15 * diveRatio);
-          targetPitchZ = effGradeRad + diveRad;
+          const diveRad = THREE.MathUtils.degToRad(1.25 * diveRatio);
+          targetGradePitchZ = effGradeRad;
+          targetBodyPitchZ = diveRad;
           rockingPhase = reduced ? 1 : 0.65 + 0.35 * Math.sin(t * 5.4);
           if (!reduced) {
-            targetHeaveY = -0.025 + 0.009 * Math.sin(omega * t);
+            targetHeaveY = -0.03 + 0.01 * Math.sin(omega * t);
           }
         } else if (dSim.maneuver === 'corner_wind') {
           // Lateral roll proportional to 0.5g body roll & SRT wind-moment amplification
           const srtAmp = dSim.srtStillG / Math.max(0.28, dSim.srtG);
-          const rollDeg = Math.min(7.8, Math.max(2.6, dSim.rollAngleDeg05g * srtAmp * 1.45));
+          const rollDeg = Math.min(7.4, Math.max(2.6, dSim.rollAngleDeg05g * srtAmp * 1.4));
           targetRollX = THREE.MathUtils.degToRad(rollDeg);
           if (!reduced) {
             targetRollX += THREE.MathUtils.degToRad(0.45 * Math.sin(t * 2.4));
-            targetHeaveY = 0.01 * Math.sin(omega * t);
+            targetHeaveY = 0.012 * Math.sin(omega * t);
           }
         } else if (dSim.maneuver === 'rough_road') {
           // Live ASTM D4169-16 suspension PSD bounce comparison (Air-Ride 1.5Hz vs Leaf 3.5Hz)
-          const amp = dSim.suspension === 'leaf_spring' ? 0.095 : 0.032;
+          targetGradePitchZ = gradeRad;
+          const amp = dSim.suspension === 'leaf_spring' ? 0.095 : 0.034;
           if (!reduced) {
             targetHeaveY =
               amp * Math.sin(omega * t) + amp * 0.42 * Math.sin(omega * 1.78 * t + 0.7);
-            targetPitchZ =
-              gradeRad +
-              (dSim.suspension === 'leaf_spring' ? 0.022 : 0.006) *
-                Math.sin(omega * 0.85 * t + 0.4);
+            targetBodyPitchZ =
+              (dSim.suspension === 'leaf_spring' ? 0.024 : 0.007) *
+              Math.sin(omega * 0.85 * t + 0.4);
             targetRollX =
               (dSim.suspension === 'leaf_spring' ? 0.018 : 0.005) *
               Math.cos(omega * 0.65 * t);
-          } else {
-            targetPitchZ = gradeRad;
           }
         }
       } else if (gradeRad > 0.001) {
-        // Static Vehicle & Physics grade selection smoothly tilts the 3D rig
-        targetPitchZ = gradeRad;
+        // Static Vehicle & Physics grade selection smoothly tilts the 3D container
+        targetGradePitchZ = gradeRad;
       }
 
       const rigLenHalf = containerRef.current.lengthMm * MM * 0.5;
       const rigWidHalf = containerRef.current.widthMm * MM * 0.5;
-      const minClearanceY =
-        Math.abs(Math.sin(targetPitchZ)) * rigLenHalf +
-        Math.abs(Math.sin(targetRollX)) * rigWidHalf +
-        (Math.abs(targetPitchZ) > 0.005 || Math.abs(targetRollX) > 0.005 || dSim.active
-          ? 0.08
-          : 0);
-      const targetLiftY = minClearanceY + targetHeaveY;
+      const useTruckElevation = dSim.active && (dSim.layers.rig || dSim.layers.weightAxles);
+      const targetGradeLiftY = useTruckElevation
+        ? 1.48 + Math.abs(Math.sin(targetGradePitchZ)) * (rigLenHalf + 2.2)
+        : Math.abs(Math.sin(targetGradePitchZ + targetBodyPitchZ)) * rigLenHalf +
+          Math.abs(Math.sin(targetRollX)) * rigWidHalf +
+          (Math.abs(targetGradePitchZ) > 0.005 || Math.abs(targetRollX) > 0.005 || dSim.active
+            ? 0.08
+            : 0);
 
       const pose = rigPoseRef.current;
       if (reduced) {
-        pose.pitchZ = targetPitchZ;
+        pose.gradePitchZ = targetGradePitchZ;
+        pose.gradeLiftY = targetGradeLiftY;
+        pose.bodyPitchZ = targetBodyPitchZ;
         pose.rollX = targetRollX;
-        pose.liftY = targetLiftY;
+        pose.heaveY = targetHeaveY;
       } else {
         const lerpAlpha = 0.12;
-        pose.pitchZ += (targetPitchZ - pose.pitchZ) * lerpAlpha;
+        pose.gradePitchZ += (targetGradePitchZ - pose.gradePitchZ) * lerpAlpha;
+        pose.gradeLiftY += (targetGradeLiftY - pose.gradeLiftY) * lerpAlpha;
+        pose.bodyPitchZ += (targetBodyPitchZ - pose.bodyPitchZ) * lerpAlpha;
         pose.rollX += (targetRollX - pose.rollX) * lerpAlpha;
-        pose.liftY += (targetLiftY - pose.liftY) * lerpAlpha;
+        pose.heaveY += (targetHeaveY - pose.heaveY) * lerpAlpha;
+      }
+
+      const cmp = compareLaneRef.current;
+      const cmpActive = Boolean(cmp?.enabled);
+      const targetLaneZ = cmpActive ? 3.95 : 0;
+      if (reduced) {
+        laneOffsetZRef.current = targetLaneZ;
+      } else {
+        laneOffsetZRef.current += (targetLaneZ - laneOffsetZRef.current) * 0.14;
+      }
+      const laneZ = laneOffsetZRef.current;
+
+      const gradePivot = gradePivotRef.current;
+      if (gradePivot) {
+        gradePivot.rotation.set(0, 0, pose.gradePitchZ);
+        gradePivot.position.set(0, Math.max(0, pose.gradeLiftY), laneZ);
+        gradePivot.updateMatrixWorld();
       }
 
       const rigPivot = rigPivotRef.current;
       if (rigPivot) {
-        rigPivot.rotation.set(pose.rollX, 0, pose.pitchZ);
-        rigPivot.position.set(0, Math.max(0, pose.liftY), 0);
+        rigPivot.rotation.set(pose.rollX, 0, pose.bodyPitchZ);
+        rigPivot.position.set(0, pose.heaveY, 0);
         rigPivot.updateMatrixWorld();
       }
 
-      // Update slope reference baseline & highway speed dashes on level studio ground
+      // Synchronize Rear/Left Compare Lane (Baseline FFD · 2 Trucks)
+      const cmpGradePivot = compareGradePivotRef.current;
+      const cmpRigPivot = compareRigPivotRef.current;
+      if (cmpGradePivot && cmpRigPivot) {
+        cmpGradePivot.visible = cmpActive;
+        if (cmpActive) {
+          // Lazily instantiate second Class-8 TruckRig3D only when Compare + Drive Sim are active
+          if (dSim.active && !compareTruckRigRef.current) {
+            const cmpRig = createTruckRig3D(containerRef.current);
+            cmpGradePivot.add(cmpRig.roadAndAxlesGroup);
+            cmpGradePivot.add(cmpRig.aeroGroup);
+            cmpRigPivot.add(cmpRig.tractorSprungGroup);
+            compareTruckRigRef.current = cmpRig;
+          }
+
+          const baselineExtraDive =
+            dSim.active && dSim.maneuver === 'brake_downhill' ? 0.012 : 0;
+          const baselineExtraRoll =
+            dSim.active && dSim.maneuver === 'corner_wind' ? 0.022 : 0;
+
+          cmpGradePivot.rotation.set(0, 0, pose.gradePitchZ);
+          cmpGradePivot.position.set(0, Math.max(0, pose.gradeLiftY), -laneZ);
+          cmpGradePivot.updateMatrixWorld();
+
+          cmpRigPivot.rotation.set(
+            pose.rollX + baselineExtraRoll,
+            0,
+            pose.bodyPitchZ + baselineExtraDive,
+          );
+          cmpRigPivot.position.set(0, pose.heaveY, 0);
+          cmpRigPivot.updateMatrixWorld();
+
+          if (compareTruckRigRef.current && cmp) {
+            compareTruckRigRef.current.update({
+              active: dSim.active,
+              playing: dSim.playing,
+              reducedMotion: reduced,
+              dtSec,
+              phaseSec: simClock.phaseSec,
+              maneuver: dSim.maneuver,
+              cabType: dSim.cabType,
+              fuelPct: dSim.fuelPct,
+              suspension: dSim.suspension,
+              suspensionFnHz: dSim.suspensionFnHz,
+              heaveY: pose.heaveY,
+              bodyPitchZ: pose.bodyPitchZ + baselineExtraDive,
+              layers: {
+                rig: dSim.layers.rig,
+                aeroWind: false, // keep dual-lane skyline crisp & uncluttered
+                weightAxles: dSim.layers.weightAxles,
+                inertia: dSim.layers.inertia,
+              },
+              axleLoads: cmp.baselineAxleLoads,
+            });
+          }
+
+          // Animate unstable forward shift on Baseline FFD unblocked / overflow boxes under Brake -7%
+          const cmpBrakeActive = dSim.active && dSim.maneuver === 'brake_downhill';
+          const cmpOffSet = new Set(cmp?.baselineGradeOffendingIds ?? []);
+          compareBoxMapRef.current.forEach((st, id) => {
+            const unstable =
+              cmpBrakeActive &&
+              (cmpOffSet.has(id) || Boolean(st.data.stranded) || st.data.y > 400);
+            const targetRock = unstable ? 0.115 * rockingPhase : 0;
+            const targetShift = unstable ? -0.055 * rockingPhase : 0;
+            if (reduced) {
+              st.group.rotation.z = targetRock;
+              st.group.position.x = st.targetPos.x + targetShift;
+            } else {
+              st.group.rotation.z += (targetRock - st.group.rotation.z) * 0.18;
+              st.group.position.x = st.targetPos.x + targetShift;
+            }
+          });
+        }
+      }
+
+      if (compareContactShadowRef.current) {
+        compareContactShadowRef.current.visible = cmpActive && !useTruckElevation;
+        compareContactShadowRef.current.position.z = -laneZ + 0.12;
+      }
+      if (compareDockMeshRef.current) {
+        compareDockMeshRef.current.visible = cmpActive && !dSim.active;
+      }
+
+      // Toggle static studio shadows & open dock doors vs full highway Class-8 Semi-Truck Rig
+      const rigShown = dSim.active && dSim.layers.rig;
+      if (rearDoorsGroupRef.current) {
+        rearDoorsGroupRef.current.visible = !rigShown;
+      }
+      if (contactShadowRef.current) {
+        contactShadowRef.current.visible = !useTruckElevation;
+        contactShadowRef.current.position.z = laneZ + 0.14;
+      }
+      if (studioFloorRef.current) {
+        studioFloorRef.current.visible = !useTruckElevation;
+        studioFloorRef.current.position.y = -0.062;
+      }
+
+      // Update procedural Class-8 Semi-Truck Rig, Highway Strip, CFD Streamlines & 5-Axle Force Arrows
+      if (truckRigRef.current) {
+        truckRigRef.current.update({
+          active: dSim.active,
+          playing: dSim.playing,
+          reducedMotion: reduced,
+          dtSec,
+          phaseSec: simClock.phaseSec,
+          maneuver: dSim.maneuver,
+          cabType: dSim.cabType,
+          fuelPct: dSim.fuelPct,
+          suspension: dSim.suspension,
+          suspensionFnHz: dSim.suspensionFnHz,
+          heaveY: pose.heaveY,
+          bodyPitchZ: pose.bodyPitchZ,
+          layers: dSim.layers,
+          axleLoads: dSim.axleLoads,
+        });
+      }
+
+      // Update slope reference baseline & fallback ground dashes (only when Rig highway is hidden)
       const roadRef = roadRefGroupRef.current;
-      const isTilted = Math.abs(pose.pitchZ) > 0.004;
+      const totalPitchZ = pose.gradePitchZ + pose.bodyPitchZ;
+      const isTilted = Math.abs(totalPitchZ) > 0.004;
       if (roadRef) {
-        roadRef.visible = dSim.active || isTilted;
+        roadRef.visible = !rigShown && (dSim.active || isTilted);
       }
       if (slopeBaselineRef.current) {
-        slopeBaselineRef.current.visible = isTilted;
+        slopeBaselineRef.current.visible = !rigShown && isTilted;
       }
       if (slopeAngleArcRef.current) {
-        slopeAngleArcRef.current.visible = isTilted;
-        if (isTilted) {
+        slopeAngleArcRef.current.visible = !rigShown && isTilted;
+        if (!rigShown && isTilted) {
           const arcPos = slopeAngleArcRef.current.geometry.getAttribute(
             'position',
           ) as THREE.BufferAttribute;
           const xL = -rigLenHalf;
           const xR = rigLenHalf;
           const zRef = rigWidHalf + 0.42;
-          const yL = Math.max(-0.02, pose.liftY + xL * Math.sin(pose.pitchZ) - 0.04);
-          const yR = Math.max(-0.02, pose.liftY + xR * Math.sin(pose.pitchZ) - 0.04);
+          const yL = Math.max(-0.02, pose.gradeLiftY + xL * Math.sin(totalPitchZ) - 0.04);
+          const yR = Math.max(-0.02, pose.gradeLiftY + xR * Math.sin(totalPitchZ) - 0.04);
           arcPos.setXYZ(0, xL, yL, zRef);
           arcPos.setXYZ(1, xR, yR, zRef);
           arcPos.needsUpdate = true;
         }
       }
       for (const dash of roadDashMeshesRef.current) {
-        dash.visible = dSim.active;
-        if (dSim.active) {
+        dash.visible = dSim.active && !rigShown;
+        if (dSim.active && !rigShown) {
           const idx = dash.userData.baseIndex as number;
           dash.position.x = -rigLenHalf - 4 + idx * 2.8 + simClock.roadOffset;
         }
       }
 
+      const inertiaLayerOn = !dSim.active || dSim.layers.inertia;
       const gradeAdvisoryActive =
+        inertiaLayerOn &&
         (dSim.gradePct > 0.01 || (dSim.active && dSim.maneuver === 'brake_downhill')) &&
         activeMinerRef.current !== 'cheater' &&
         dSim.gradeOffendingBoxIds.length > 0;
@@ -1107,9 +1519,10 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const isHovered = hoveredIdRef.current === id;
         const isSelected = selectedIdRef.current === id || activeStepIdRef.current === id;
 
-        // ONLY unblocked/tipping flagged boxes physically rock forward during Brake -7%; locked boxes stay 0.00° solid!
+        // ONLY unblocked/tipping flagged boxes physically rock forward during Brake -7% when Inertia layer is ON
         const shouldRock =
           dSim.active &&
+          dSim.layers.inertia &&
           dSim.maneuver === 'brake_downhill' &&
           (isGradeAdvisory || isOffending) &&
           !isStranded;
@@ -1260,10 +1673,12 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           alwaysClamp = false,
           allowWithSheet = false,
           inRigSpace = true,
+          targetPivot: THREE.Group | null = null,
         ) => {
           tmpVec.set(wx, wy, wz);
-          if (inRigSpace && rigPivotRef.current) {
-            tmpVec.applyMatrix4(rigPivotRef.current.matrixWorld);
+          const pivotToUse = targetPivot ?? rigPivotRef.current;
+          if (inRigSpace && pivotToUse) {
+            tmpVec.applyMatrix4(pivotToUse.matrixWorld);
           }
           tmpVec.project(camera);
           const inFront = tmpVec.z < 1;
@@ -1282,6 +1697,49 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
               (tmpVec.x > -1.02 && tmpVec.x < 1.02 && tmpVec.y > -0.95 && tmpVec.y < 0.95));
           return { x, y, visible };
         };
+
+        // 2 Trucks vs 1 Truck Side-by-Side Compare Lane Labels
+        if (cmpActive && cmp) {
+          const basePt = projectPoint(
+            2.2,
+            c.heightMm * MM + 0.85,
+            0,
+            true,
+            false,
+            true,
+            compareRigPivotRef.current,
+          );
+          const winPt = projectPoint(
+            -2.2,
+            c.heightMm * MM + 0.42,
+            0,
+            true,
+            false,
+            true,
+            rigPivotRef.current,
+          );
+          const cmpBrake = driveSimRef.current.active && driveSimRef.current.maneuver === 'brake_downhill';
+          const cmpCorner = driveSimRef.current.active && driveSimRef.current.maneuver === 'corner_wind';
+          nextCallouts.push({
+            id: 'compare-baseline-lane',
+            title: `Baseline FFD · ${cmp.baselineTrucks} Trucks`,
+            detail: cmpBrake
+              ? `${cmp.baselineVerification.strandedCount} Stranded · Unstable Shift`
+              : cmpCorner
+                ? `${cmp.baselineVerification.strandedCount} Stranded · Higher Roll`
+                : `${cmp.baselineVerification.strandedCount} Stranded · 2nd Truck Req.`,
+            tone: 'crimson',
+            ...basePt,
+          });
+          nextCallouts.push({
+            id: 'compare-winner-lane',
+            title: `PackTensor · ${cmp.winnerTrucks} Truck · -${cmp.co2SavedPct}% CO₂`,
+            detail: '0 Stranded · 10/10 Laws Pass',
+            tone: 'emerald',
+            ...winPt,
+          });
+          setCallouts(nextCallouts);
+        } else {
 
         // Stranded dock callout when baseline / partial solver has stranded units
         const strandedBoxes = curPlacements.filter((b) => b.stranded);
@@ -1467,13 +1925,21 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
 
         // Grade Tilt & Inertial Shift Vector 3D Callouts (live in both Vehicle Sheet & Drive Sim!)
         const activeSim = driveSimRef.current;
+        const allowInertiaCallout = !activeSim.active || activeSim.layers.inertia;
         const showDownhill =
           activeSim.gradePct > 0.01 ||
           (activeSim.active && activeSim.maneuver === 'brake_downhill');
-        if (showDownhill && miner !== 'cheater') {
+        if (showDownhill && miner !== 'cheater' && !ver.hazmatViolation) {
           const effPct = activeSim.gradePct > 0.01 ? activeSim.gradePct : 7.0;
           const effDeg = THREE.MathUtils.radToDeg(Math.atan(effPct / 100));
-          const slopePt = projectPoint(0, -0.18, halfWid + 0.55, true, true, false);
+          const slopePt = projectPoint(
+            0,
+            activeSim.active && activeSim.layers.rig ? -1.35 : -0.18,
+            halfWid + 0.55,
+            true,
+            true,
+            activeSim.active && activeSim.layers.rig,
+          );
           nextCallouts.push({
             id: 'grade-slope',
             title: `${effPct % 1 === 0 ? effPct.toFixed(0) : effPct.toFixed(1)}% Slope Downhill Grade (${effDeg.toFixed(1)}°)`,
@@ -1483,7 +1949,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
 
           const tipId = activeSim.gradeOffendingBoxIds[0];
           const tipBox = tipId ? curPlacements.find((b) => b.id === tipId) : null;
-          if (tipBox) {
+          if (tipBox && allowInertiaCallout) {
             const tipPt = projectPoint(
               (tipBox.x + tipBox.lx * 0.5) * MM - halfLen,
               (tipBox.y + tipBox.ly) * MM + 0.68,
@@ -1501,7 +1967,14 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
             });
           }
         } else if (activeSim.active && activeSim.maneuver === 'uphill' && miner !== 'cheater') {
-          const pt = projectPoint(0, -0.18, halfWid + 0.55, true, true, false);
+          const pt = projectPoint(
+            0,
+            activeSim.layers.rig ? -1.35 : -0.18,
+            halfWid + 0.55,
+            true,
+            true,
+            activeSim.layers.rig,
+          );
           nextCallouts.push({
             id: 'drive-uphill',
             title: '+6% Uphill Climb (+3.4°)',
@@ -1509,8 +1982,13 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
             tone: 'amber',
             ...pt,
           });
-        } else if (activeSim.active && activeSim.maneuver === 'corner_wind' && miner !== 'cheater') {
-          const pt = projectPoint(0, c.heightMm * MM + 0.24, 0, true, true, true);
+        } else if (
+          activeSim.active &&
+          activeSim.maneuver === 'corner_wind' &&
+          miner !== 'cheater' &&
+          (activeSim.layers.aeroWind || activeSim.layers.inertia)
+        ) {
+          const pt = projectPoint(0, c.heightMm * MM + 0.42, 0, true, true, true);
           nextCallouts.push({
             id: 'drive-wind',
             title: '0.5g Turn + 50 mph Crosswind',
@@ -1520,7 +1998,44 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           });
         }
 
+        // Law 10 49 CFR §177.848 Hazmat segregation violation callout (live in Sandbox or any manifest)
+        if (ver.hazmatViolation) {
+          const hv = ver.hazmatViolation;
+          const hBoxA = curPlacements.find((b) => b.id === hv.boxIds[0]);
+          const hBoxB = hv.boxIds[1] ? curPlacements.find((b) => b.id === hv.boxIds[1]) : null;
+          const anchorX =
+            hBoxA && hBoxB
+              ? ((hBoxA.x + hBoxA.lx * 0.5 + hBoxB.x + hBoxB.lx * 0.5) * 0.5) * MM - halfLen
+              : hBoxA
+                ? (hBoxA.x + hBoxA.lx * 0.5) * MM - halfLen
+                : 0;
+          const anchorY =
+            hBoxA && hBoxB
+              ? Math.max(hBoxA.y + hBoxA.ly, hBoxB.y + hBoxB.ly) * MM + 0.42
+              : hBoxA
+                ? (hBoxA.y + hBoxA.ly) * MM + 0.42
+                : c.heightMm * MM * 0.7;
+          const anchorZ =
+            hBoxA && hBoxB
+              ? ((hBoxA.z + hBoxA.lz * 0.5 + hBoxB.z + hBoxB.lz * 0.5) * 0.5) * MM - halfWid
+              : hBoxA
+                ? (hBoxA.z + hBoxA.lz * 0.5) * MM - halfWid
+                : 0;
+          const pt = projectPoint(anchorX, anchorY, anchorZ, true, false, true);
+          nextCallouts.push({
+            id: 'hazmat-violation',
+            title: '49 CFR §177.848 Hazmat Rejected',
+            detail:
+              hv.kind === 'hazmat_segregation_prohibited'
+                ? `Prohibited pair (${hv.boxIds.join(' & ')}), Rejected ${ver.verifyTimeMs.toFixed(2)} ms`
+                : `Min ${hv.minGapMm ?? 600} mm separation required (${hv.boxIds.join(' & ')})`,
+            tone: 'crimson',
+            ...pt,
+          });
+        }
+
         setCallouts(nextCallouts);
+        }
       }
     };
 
@@ -1540,6 +2055,21 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         st.edgeMaterial.dispose();
       });
       boxMapRef.current.clear();
+      compareBoxMapRef.current.forEach((st) => {
+        st.mesh.geometry.dispose();
+        st.material.dispose();
+        st.edges.geometry.dispose();
+        st.edgeMaterial.dispose();
+      });
+      compareBoxMapRef.current.clear();
+      if (truckRigRef.current) {
+        truckRigRef.current.dispose();
+        truckRigRef.current = null;
+      }
+      if (compareTruckRigRef.current) {
+        compareTruckRigRef.current.dispose();
+        compareTruckRigRef.current = null;
+      }
       controls.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === mount) {
@@ -1893,6 +2423,33 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       }
     }
 
+    // Crisp 49 CFR §177.848 Hazmat Prohibited/Separation Crimson Beam between offending boxes
+    if (verification.hazmatViolation && verification.hazmatViolation.boxIds.length >= 2) {
+      const hA = placements.find((b) => b.id === verification.hazmatViolation!.boxIds[0]);
+      const hB = placements.find((b) => b.id === verification.hazmatViolation!.boxIds[1]);
+      if (hA && hB) {
+        const pA = boxWorldCenter(hA, container, explodeAmount);
+        const pB = boxWorldCenter(hB, container, explodeAmount);
+        pA.y += hA.ly * MM * 0.5 + 0.16;
+        pB.y += hB.ly * MM * 0.5 + 0.16;
+        const dir = new THREE.Vector3().subVectors(pB, pA);
+        const len = dir.length();
+        if (len > 0.05) {
+          const hazMat = new THREE.MeshBasicMaterial({ color: 0xc5221f });
+          const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, len, 10), hazMat);
+          bar.position.copy(pA).addScaledVector(dir, 0.5);
+          bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+          overlayGroup.add(bar);
+
+          for (const endPt of [pA, pB]) {
+            const node = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), hazMat);
+            node.position.copy(endPt);
+            overlayGroup.add(node);
+          }
+        }
+      }
+    }
+
     // ---- Rebuild Support-DAG Force Vectors (Visible in X-Ray mode or Cheater Crush) ----
     while (supportGroup.children.length > 0) {
       const child = supportGroup.children.pop()!;
@@ -1950,7 +2507,86 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   }, [container, placements, verification, xrayMode, explodeAmount, cameraPreset, driveSim.active]);
 
   // ---------------------------------------------------------------------------
-  // 2B. Live 3D Grade Inertial Shift Vector, Uphill & Crosswind Force Arrows
+  // 2A-bis. Live Architectural Floor-Pressure Heatmap (ISO 1496-1 kg/m^2)
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    const heatGroup = floorHeatmapGroupRef.current;
+    if (!heatGroup) return;
+
+    while (heatGroup.children.length > 0) {
+      const child = heatGroup.children.pop()!;
+      heatGroup.remove(child);
+      if (child instanceof THREE.Mesh || child instanceof THREE.LineSegments) {
+        child.geometry.dispose();
+        if (Array.isArray(child.material)) {
+          child.material.forEach((m) => m.dispose());
+        } else {
+          child.material.dispose();
+        }
+      }
+    }
+
+    if (!driveSim.active || !driveSim.layers.weightAxles) return;
+
+    for (const box of placements) {
+      if (box.stranded || box.y > 5) continue;
+      const loadAbove = verification.loadAboveKg[box.id] ?? 0;
+      const areaM2 = Math.max(0.01, (box.lx * box.lz) / 1e6);
+      const pressureKgM2 = (box.weightKg + loadAbove) / areaM2;
+
+      // Architectural ISO 1496-1 floor bearing ramp (limit 4,500 kg/m^2)
+      const colorHex =
+        pressureKgM2 > 3800
+          ? 0xd93025
+          : pressureKgM2 >= 2600
+            ? 0xd97706
+            : pressureKgM2 >= 1500
+              ? 0x1e8e3e
+              : 0x0ea5e9;
+      const intensity = THREE.MathUtils.clamp(pressureKgM2 / 4200, 0.22, 0.72);
+
+      const center = boxWorldCenter(box, container, explodeAmount);
+      const padW = box.lx * MM + 0.08;
+      const padD = box.lz * MM + 0.08;
+
+      const pad = new THREE.Mesh(
+        new THREE.PlaneGeometry(padW, padD),
+        new THREE.MeshBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity: 0.28 + intensity * 0.28,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(center.x, 0.008, center.z);
+      pad.renderOrder = 3;
+      heatGroup.add(pad);
+
+      const edge = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(padW, 0.016, padD)),
+        new THREE.LineBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity: 0.84,
+        }),
+      );
+      edge.position.set(center.x, 0.012, center.z);
+      edge.renderOrder = 4;
+      heatGroup.add(edge);
+    }
+  }, [
+    container,
+    placements,
+    verification.loadAboveKg,
+    explodeAmount,
+    driveSim.active,
+    driveSim.layers.weightAxles,
+  ]);
+
+  // ---------------------------------------------------------------------------
+  // 2B. Live 3D Per-Crate Inertia Vectors (Brake, Uphill, Crosswind & Rough Road)
   // ---------------------------------------------------------------------------
   useEffect(() => {
     const gradeGroup = gradeOverlayGroupRef.current;
@@ -1962,11 +2598,11 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     }
 
     if (activeMiner === 'cheater') return;
+    if (driveSim.active && !driveSim.layers.inertia) return;
 
     const L = container.lengthMm * MM;
     const W = container.widthMm * MM;
     const H = container.heightMm * MM;
-    const halfL = L * 0.5;
     const halfW = W * 0.5;
 
     const isDownhill =
@@ -1987,6 +2623,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const box = placements.find((b) => b.id === boxId && !b.stranded);
         if (!box) continue;
         const center = boxWorldCenter(box, container, explodeAmount);
+        const halfBoxX = box.lx * MM * 0.5;
         const halfBoxY = box.ly * MM * 0.5;
 
         // Crisp 3D crimson outline cage around the advisory crate (visible through stack)
@@ -2004,10 +2641,10 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         cage.renderOrder = 9;
         gradeGroup.add(cage);
 
-        // Bold 3D crimson Inertial Shift Vector arrow rising cleanly above the tipping crate pointing forward (-x)
-        const shaftLen = 1.25;
+        // Bold 3D crimson Inertial Shift Vector arrow rising cleanly forward (-x)
+        const shaftLen = 1.2;
         const tipLen = 0.34;
-        const startX = center.x + 0.15;
+        const startX = center.x - halfBoxX * 0.1;
         const arrowY = center.y + halfBoxY + 0.24;
         const arrowZ = center.z;
 
@@ -2026,12 +2663,40 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         cone.renderOrder = 10;
         gradeGroup.add(cone);
       }
+
+      // Secondary forward braking inertia micro-arrows on top 2 heaviest non-offending crates (Drive Sim ON)
+      if (driveSim.active) {
+        const offendingSet = new Set(driveSim.gradeOffendingBoxIds);
+        const heavyCrates = placements
+          .filter((b) => !b.stranded && !offendingSet.has(b.id))
+          .sort((a, b) => b.weightKg - a.weightKg)
+          .slice(0, 2);
+        const secMat = new THREE.MeshBasicMaterial({
+          color: 0xd97706,
+          transparent: true,
+          opacity: 0.82,
+        });
+        for (const hBox of heavyCrates) {
+          const cPos = boxWorldCenter(hBox, container, explodeAmount);
+          const ay = cPos.y + hBox.ly * MM * 0.5 + 0.16;
+          const sLen = 0.52;
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, sLen, 10), secMat);
+          shaft.rotation.z = Math.PI / 2;
+          shaft.position.set(cPos.x - sLen * 0.5, ay, cPos.z);
+          gradeGroup.add(shaft);
+
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.18, 12), secMat);
+          cone.rotation.z = Math.PI / 2;
+          cone.position.set(cPos.x - sLen - 0.09, ay, cPos.z);
+          gradeGroup.add(cone);
+        }
+      }
     } else if (driveSim.active && driveSim.maneuver === 'uphill') {
-      // Rearward acceleration/grade vector (+x) along upper centerline
-      const arrowMat = new THREE.MeshBasicMaterial({ color: 0x9a5b00 });
+      // Rearward acceleration/grade inertia vector (+x) along upper centerline
+      const arrowMat = new THREE.MeshBasicMaterial({ color: 0xb45309 });
       const shaftLen = 1.65;
       const tipLen = 0.36;
-      const yPos = H + 0.36;
+      const yPos = H + 0.22;
       const shaft = new THREE.Mesh(
         new THREE.CylinderGeometry(0.036, 0.036, shaftLen, 12),
         arrowMat,
@@ -2045,8 +2710,8 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       cone.position.set(shaftLen * 0.5 + tipLen * 0.5, yPos, 0);
       gradeGroup.add(cone);
     } else if (driveSim.active && driveSim.maneuver === 'corner_wind') {
-      // 3 crisp amber 50 mph beam crosswind + 0.5g lateral force arrows pushing from -Z toward +Z
-      const arrowMat = new THREE.MeshBasicMaterial({ color: 0x9a5b00 });
+      // 3 crisp amber 0.5g lateral inertia + 50 mph crosswind force arrows pushing from -Z toward +Z
+      const arrowMat = new THREE.MeshBasicMaterial({ color: 0xb45309 });
       const shaftLen = 1.05;
       const tipLen = 0.28;
       for (const xFrac of [-0.32, 0, 0.32]) {
@@ -2069,43 +2734,229 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       // Subtle lateral roll highlight rail on +Z upper beam
       const rollBeam = new THREE.Mesh(
         new THREE.BoxGeometry(L * 0.96, 0.04, 0.04),
-        new THREE.MeshBasicMaterial({ color: 0x9a5b00, transparent: true, opacity: 0.7 }),
+        new THREE.MeshBasicMaterial({ color: 0xb45309, transparent: true, opacity: 0.72 }),
       );
       rollBeam.position.set(0, H + 0.08, halfW + 0.06);
       gradeGroup.add(rollBeam);
-      void halfL;
+    } else if (driveSim.active && driveSim.maneuver === 'rough_road') {
+      // Vertical dynamic shock (k_dyn) vectors above top 3 heaviest loaded crates
+      const isLeaf = driveSim.suspension === 'leaf_spring';
+      const shockMat = new THREE.MeshBasicMaterial({ color: isLeaf ? 0xd97706 : 0x0ea5e9 });
+      const loadedCrates = placements
+        .filter((b) => !b.stranded)
+        .sort((a, b) => (verification.loadAboveKg[b.id] ?? 0) - (verification.loadAboveKg[a.id] ?? 0))
+        .slice(0, 3);
+      for (const sBox of loadedCrates) {
+        const cPos = boxWorldCenter(sBox, container, explodeAmount);
+        const topY = cPos.y + sBox.ly * MM * 0.5;
+        const sLen = isLeaf ? 0.52 : 0.34;
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, sLen, 10), shockMat);
+        shaft.position.set(cPos.x, topY + sLen * 0.5 + 0.18, cPos.z);
+        gradeGroup.add(shaft);
+
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.16, 12), shockMat);
+        cone.rotation.x = Math.PI;
+        cone.position.set(cPos.x, topY + 0.1, cPos.z);
+        gradeGroup.add(cone);
+      }
     }
   }, [
     container,
     placements,
+    verification.loadAboveKg,
     explodeAmount,
     activeMiner,
     driveSim.active,
     driveSim.maneuver,
+    driveSim.suspension,
     driveSim.gradePct,
     driveSim.gradeOffendingBoxIds,
+    driveSim.layers.inertia,
   ]);
 
   // ---------------------------------------------------------------------------
-  // 3. Smooth Ease-Out Camera Transitions (presets, dock inclusion, proof sheet)
+  // 2C. Sync Rear/Left Compare Lane (Baseline FFD · 2 Trucks & Brake Shift Vectors)
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    const cmpCargo = compareCargoGroupRef.current;
+    const cmpOverlay = compareOverlayGroupRef.current;
+    if (!cmpCargo || !cmpOverlay) return;
+
+    while (cmpOverlay.children.length > 0) {
+      const child = cmpOverlay.children.pop()!;
+      cmpOverlay.remove(child);
+    }
+
+    const map = compareBoxMapRef.current;
+    if (!compareLane?.enabled) {
+      return;
+    }
+
+    const baseBoxes = compareLane.baselinePlacements;
+    const nextIds = new Set(baseBoxes.map((b) => b.id));
+    for (const [id, st] of map.entries()) {
+      if (!nextIds.has(id)) {
+        cmpCargo.remove(st.group);
+        st.mesh.geometry.dispose();
+        st.material.dispose();
+        st.edges.geometry.dispose();
+        st.edgeMaterial.dispose();
+        map.delete(id);
+      }
+    }
+
+    const now = performance.now();
+    for (const box of baseBoxes) {
+      const targetPos = boxWorldCenter(box, container, 0);
+      const sx = Math.max(0.05, box.lx * MM - 0.01);
+      const sy = Math.max(0.05, box.ly * MM - 0.01);
+      const sz = Math.max(0.05, box.lz * MM - 0.01);
+      const targetScale = new THREE.Vector3(sx, sy, sz);
+      const isStranded = Boolean(box.stranded);
+
+      let st = map.get(box.id);
+      if (!st) {
+        const group = new THREE.Group();
+        const geom = new THREE.BoxGeometry(1, 1, 1);
+        const pal = CARGO_PALETTE[box.cargoClass];
+        const material = new THREE.MeshStandardMaterial({
+          map: getCargoTexture(box.cargoClass),
+          roughness: pal.roughness,
+          metalness: pal.metalness,
+          color: isStranded ? 0xfce4e2 : 0xffffff,
+          emissive: isStranded ? 0xc5221f : 0x000000,
+          emissiveIntensity: isStranded ? 0.14 : 0,
+        });
+        const mesh = new THREE.Mesh(geom, material);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+
+        const edges = new THREE.LineSegments(
+          new THREE.EdgesGeometry(geom),
+          new THREE.LineBasicMaterial({
+            color: isStranded ? 0xc5221f : pal.edgeHex,
+            transparent: true,
+            opacity: isStranded ? 0.92 : 0.44,
+          }),
+        );
+        group.add(edges);
+        group.position.copy(targetPos);
+        group.scale.copy(targetScale);
+        cmpCargo.add(group);
+
+        st = {
+          group,
+          mesh,
+          material,
+          edges,
+          edgeMaterial: edges.material as THREE.LineBasicMaterial,
+          currentPos: targetPos.clone(),
+          startPos: targetPos.clone(),
+          targetPos: targetPos.clone(),
+          currentScale: targetScale.clone(),
+          targetScale: targetScale.clone(),
+          arcHeight: 0,
+          animStartTime: now,
+          animDuration: 280,
+          delayMs: 0,
+          data: box,
+        };
+        map.set(box.id, st);
+      } else {
+        st.targetPos.copy(targetPos);
+        st.group.position.copy(targetPos);
+        st.group.scale.copy(targetScale);
+        st.data = box;
+      }
+
+      if (isStranded && box.y <= 10) {
+        const padW = box.lx * MM + 0.14;
+        const padD = box.lz * MM + 0.14;
+        const pad = new THREE.Mesh(
+          new THREE.PlaneGeometry(padW, padD),
+          new THREE.MeshBasicMaterial({
+            color: 0xc5221f,
+            transparent: true,
+            opacity: 0.14,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+          }),
+        );
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.set(targetPos.x, 0.008, targetPos.z);
+        cmpOverlay.add(pad);
+      }
+    }
+
+    // Crisp crimson forward shift arrows on Baseline FFD during Brake -7%
+    if (driveSim.active && driveSim.maneuver === 'brake_downhill') {
+      const arrowMat = new THREE.MeshBasicMaterial({ color: 0xd93025, depthTest: false });
+      const unstableList = baseBoxes
+        .filter((b) => compareLane.baselineGradeOffendingIds.includes(b.id) || b.y > 400)
+        .slice(0, 3);
+      for (const ub of unstableList) {
+        const cPos = boxWorldCenter(ub, container, 0);
+        const ay = cPos.y + ub.ly * MM * 0.5 + 0.24;
+        const sLen = 0.95;
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, sLen, 12), arrowMat);
+        shaft.rotation.z = Math.PI / 2;
+        shaft.position.set(cPos.x - sLen * 0.5, ay, cPos.z);
+        shaft.renderOrder = 10;
+        cmpOverlay.add(shaft);
+
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 14), arrowMat);
+        cone.rotation.z = Math.PI / 2;
+        cone.position.set(cPos.x - sLen - 0.14, ay, cPos.z);
+        cone.renderOrder = 10;
+        cmpOverlay.add(cone);
+      }
+    }
+  }, [
+    container,
+    compareLane?.enabled,
+    compareLane?.baselinePlacements,
+    compareLane?.baselineGradeOffendingIds,
+    driveSim.active,
+    driveSim.maneuver,
+  ]);
+
+  // ---------------------------------------------------------------------------
+  // 3. Smooth Ease-Out Camera Transitions (presets, dock inclusion, proof sheet, Drive Sim rig, Compare)
   // ---------------------------------------------------------------------------
   useEffect(() => {
     const cam = cameraRef.current;
     const ctrl = controlsRef.current;
     if (!cam || !ctrl) return;
-    const view = getCameraViews(container, cam.aspect, cam.fov, hasStranded, proofOpen)[
-      cameraPreset
-    ];
+    const includeRig = driveSim.active;
+    const cmpOn = Boolean(compareLane?.enabled);
+    const view = getCameraViews(
+      container,
+      cam.aspect,
+      cam.fov,
+      !includeRig && hasStranded,
+      proofOpen,
+      includeRig,
+      cmpOn,
+    )[cameraPreset];
     camTransitionRef.current = {
       active: true,
       startTime: performance.now(),
-      duration: 540,
+      duration: 580,
       fromPos: cam.position.clone(),
       toPos: new THREE.Vector3(...view.pos),
       fromTarget: ctrl.target.clone(),
       toTarget: new THREE.Vector3(...view.target),
     };
-  }, [cameraPreset, cameraResetNonce, container, hasStranded, proofOpen]);
+  }, [
+    cameraPreset,
+    cameraResetNonce,
+    container,
+    hasStranded,
+    proofOpen,
+    driveSim.active,
+    compareLane?.enabled,
+  ]);
 
   return (
     <div className="arena-canvas-host" ref={mountRef}>

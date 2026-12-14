@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "onchain_live": null,
   "units": "mm, kg, ms",
   "chain": {
     "source": "test.finney",

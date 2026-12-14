@@ -1263,13 +1263,17 @@ export function verifyPacking(
     diag.crushes.length === 0;
   const payloadPassed =
     raw.violation_type !== 'max_payload' && diag.totalMassKg <= diag.maxPayloadKg;
+  const earlyHazmatRejected =
+    raw.violation_type === 'invalid_hazmat_class' ||
+    raw.violation_type === 'hazmat_segregation_prohibited' ||
+    raw.violation_type === 'hazmat_separation_violation';
   const cogPassed =
     raw.violation_type !== 'axle_balance' &&
     raw.violation_type !== 'axle_overload' &&
     raw.violation_type !== 'bridge_overload' &&
     raw.violation_type !== 'tire_overload' &&
     payloadPassed &&
-    diag.cogInSafeZone;
+    (earlyHazmatRejected || diag.cogInSafeZone);
   const roadPassed =
     raw.violation_type !== 'invalid_grade_profile' &&
     raw.violation_type !== 'road_tipping' &&

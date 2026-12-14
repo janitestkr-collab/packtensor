@@ -4,9 +4,15 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Columns2,
   Layers,
+  MoveHorizontal,
   Pause,
   Play,
+  RotateCcw,
+  Scale,
+  Truck,
+  Wind,
   X,
   XCircle,
 } from 'lucide-react';
@@ -36,17 +42,25 @@ import {
   verifyPacking,
   verifyRawLayout,
 } from './engine/verifier';
-import { evaluateDriveCycle, SUSPENSION_SPECTRA } from './engine/vehicleDynamics';
+import {
+  AXLE_LIMITS_KG,
+  evaluateDriveCycle,
+  SUSPENSION_SPECTRA,
+} from './engine/vehicleDynamics';
 import { fetchFinneyHead, FinneyLiveState, shortHash } from './engine/finneyRpc';
 import {
+  AxleForceSnapshot,
   CameraPreset,
+  CompareLaneData,
   ContainerArena3D,
+  DriveLayerFlags,
   DriveManeuverId,
   DriveSimConfig,
 } from './components/ContainerArena3D';
 import { CompanionCard, CompanionMode } from './components/CompanionCard';
 import { EpochProofDrawer } from './components/EpochProofDrawer';
 import { ErpPlanDrawer } from './components/ErpPlanDrawer';
+import type { SandboxPackOutput } from './engine/sandboxPacker';
 
 const DISPLAY_MINER_ORDER: MinerId[] = [
   'beam_lns',
@@ -71,6 +85,20 @@ const DRIVE_MANEUVERS: Array<{ id: DriveManeuverId; label: string }> = [
   { id: 'corner_wind', label: 'Corner 0.5g' },
   { id: 'rough_road', label: 'Rough Road' },
 ];
+
+const DRIVE_LAYERS: Array<{ id: keyof DriveLayerFlags; label: string }> = [
+  { id: 'rig', label: 'Rig' },
+  { id: 'aeroWind', label: 'Aero & Wind' },
+  { id: 'weightAxles', label: 'Weight & Axles' },
+  { id: 'inertia', label: 'Inertia' },
+];
+
+const DEFAULT_DRIVE_LAYERS: DriveLayerFlags = {
+  rig: true,
+  aeroWind: true,
+  weightAxles: true,
+  inertia: true,
+};
 
 export const App: React.FC = () => {
   const [scenarioId, setScenarioId] = useState<ScenarioId>('freight_40ft');
@@ -97,6 +125,9 @@ export const App: React.FC = () => {
   const [driveSimActive, setDriveSimActive] = useState<boolean>(false);
   const [driveSimPlaying, setDriveSimPlaying] = useState<boolean>(true);
   const [driveManeuver, setDriveManeuver] = useState<DriveManeuverId>('cruise');
+  const [driveLayers, setDriveLayers] = useState<DriveLayerFlags>(DEFAULT_DRIVE_LAYERS);
+  const [compareMode, setCompareMode] = useState<boolean>(false);
+  const [sandboxData, setSandboxData] = useState<SandboxPackOutput | null>(null);
 
   // Live Bittensor test.finney JSON-RPC head pulse (honest: never fabricated)
   const [finney, setFinney] = useState<FinneyLiveState>({
@@ -169,7 +200,8 @@ export const App: React.FC = () => {
   }, [scenario, resolvedAttack]);
 
   const activeAttackData = scenario.attacks[resolvedAttack] ?? scenario.attacks.crush_fragile!;
-  const activeVerification = verifications[activeMiner];
+  const activeContainer = sandboxData ? sandboxData.container : scenario.container;
+  const activeVerification = sandboxData ? sandboxData.verification : verifications[activeMiner];
   const baselineVerification = verifications.baseline_ffd;
 
   // Shared SSOT Vehicle Dynamics & Corridor Grade physics (drives both 3D scene & Vehicle sheet)
@@ -177,6 +209,16 @@ export const App: React.FC = () => {
   const activeVehicleSubmission = scenario.miners[effectiveVehicleMinerId];
 
   const vehicleReport: VehicleDynamicsReport | null = useMemo(() => {
+    if (sandboxData) {
+      const rawRes = verifyRawLayout(sandboxData.manifest, sandboxData.rawLayout);
+      return evaluateDriveCycle(
+        sandboxData.manifest,
+        sandboxData.rawLayout,
+        rawRes,
+        suspensionType,
+        cabType,
+      );
+    }
     const ssotVd = activeVehicleSubmission.vehicleDynamics ?? scenario.vehicleDynamics;
     if (
       cabType === 'day_cab' &&
@@ -196,7 +238,7 @@ export const App: React.FC = () => {
       suspensionType,
       cabType,
     );
-  }, [activeVehicleSubmission, scenario, cabType, suspensionType]);
+  }, [sandboxData, activeVehicleSubmission, scenario, cabType, suspensionType]);
 
   const activeFuelState = vehicleReport
     ? fuelPct === 100
@@ -205,11 +247,14 @@ export const App: React.FC = () => {
     : null;
 
   const gradeProfilesMap: Record<GradeProfileId, GradeComparisonEntry> = useMemo(() => {
+    if (sandboxData) {
+      return evaluateGradeProfiles(sandboxData.manifest, sandboxData.rawLayout);
+    }
     if (effectiveVehicleMinerId === 'beam_lns' && scenario.gradeProfiles) {
       return scenario.gradeProfiles;
     }
     return evaluateGradeProfiles(scenario.manifest, activeVehicleSubmission.rawLayout);
-  }, [effectiveVehicleMinerId, scenario, activeVehicleSubmission.rawLayout]);
+  }, [sandboxData, effectiveVehicleMinerId, scenario, activeVehicleSubmission.rawLayout]);
 
   const activeGrade = gradeProfilesMap[gradeProfile];
   const activeSuspensionReport =
@@ -223,10 +268,76 @@ export const App: React.FC = () => {
     const suspProfile = vehicleReport?.suspensions[suspensionType];
     const cw = activeFuelState?.crosswind ?? vehicleReport?.crosswind;
     const brakeState = vehicleReport?.drive_cycle.emergency_brake_08g;
+    const baseAx = activeFuelState?.axles ?? vehicleReport?.axles;
+
+    // Live 5-axle load calculation directly from vehicleDynamics.ts (static + dynamic maneuver weight transfer)
+    const staticSteer = baseAx?.steer_kg ?? 4650;
+    const staticDriveHalf = (baseAx?.drive_tandem_kg ?? 13200) * 0.5;
+    const staticTrailerHalf = (baseAx?.trailer_tandem_kg ?? 13360) * 0.5;
+
+    let steerKg = staticSteer;
+    let driveFrontKg = staticDriveHalf;
+    let driveRearKg = staticDriveHalf;
+    let trailerFrontKg = staticTrailerHalf;
+    let trailerRearKg = staticTrailerHalf;
+
+    if (driveSimActive && driveManeuver === 'brake_downhill') {
+      const gScale = brakeGradeEntry.braking_g / 0.8;
+      const transfer = (brakeState?.pitch_transfer_kg ?? 3200) * gScale;
+      const steerGain = (brakeState?.steer_transfer_kg ?? 820) * gScale;
+      steerKg = Math.max(800, staticSteer + steerGain);
+      const driveTotal = Math.max(2000, staticDriveHalf * 2 + transfer - steerGain);
+      // Forward pitch puts slightly higher reaction on front drive axle (axle 2) vs rear drive axle (axle 3)
+      driveFrontKg = driveTotal * 0.525;
+      driveRearKg = driveTotal * 0.475;
+      const trailerTotal = Math.max(2000, staticTrailerHalf * 2 - transfer);
+      trailerFrontKg = trailerTotal * 0.52;
+      trailerRearKg = trailerTotal * 0.48;
+    } else if (driveSimActive && driveManeuver === 'uphill') {
+      // +6% climb + rearward squat transfers load off steer onto drive & trailer tandems
+      const climbShift = (brakeState?.pitch_transfer_kg ?? 3200) * 0.42;
+      const steerRelief = (brakeState?.steer_transfer_kg ?? 820) * 0.42;
+      steerKg = Math.max(1200, staticSteer - steerRelief);
+      const driveTotal = staticDriveHalf * 2 - climbShift * 0.35 + steerRelief;
+      driveFrontKg = driveTotal * 0.48;
+      driveRearKg = driveTotal * 0.52;
+      const trailerTotal = staticTrailerHalf * 2 + climbShift * 0.65;
+      trailerFrontKg = trailerTotal * 0.48;
+      trailerRearKg = trailerTotal * 0.52;
+    } else if (driveSimActive && driveManeuver === 'corner_wind') {
+      // Map actual outer-tire crosswind utilization (outer_crosswind_kg / rating_kg) from vehicleDynamics.ts
+      const tires = activeFuelState?.tires ?? vehicleReport?.tires;
+      if (tires) {
+        steerKg = (tires.steer.outer_crosswind_kg / Math.max(1, tires.steer.rating_kg)) * AXLE_LIMITS_KG.steer_kg;
+        const driveUtil =
+          (tires.drive_tandem.outer_crosswind_kg / Math.max(1, tires.drive_tandem.rating_kg)) *
+          (AXLE_LIMITS_KG.drive_tandem_kg * 0.5);
+        driveFrontKg = driveUtil * 1.02;
+        driveRearKg = driveUtil * 0.98;
+        const trailerUtil =
+          (tires.trailer_tandem.outer_crosswind_kg / Math.max(1, tires.trailer_tandem.rating_kg)) *
+          (AXLE_LIMITS_KG.trailer_tandem_kg * 0.5);
+        trailerFrontKg = trailerUtil * 1.03;
+        trailerRearKg = trailerUtil * 0.97;
+      }
+    }
+
+    const axleLoads: AxleForceSnapshot = {
+      steerKg,
+      driveFrontKg,
+      driveRearKg,
+      trailerFrontKg,
+      trailerRearKg,
+      steerLimitKg: AXLE_LIMITS_KG.steer_kg,
+      tandemAxleLimitKg: AXLE_LIMITS_KG.drive_tandem_kg * 0.5,
+    };
+
     return {
       active: driveSimActive,
       playing: driveSimPlaying,
       maneuver: driveManeuver,
+      cabType,
+      fuelPct,
       suspension: suspensionType,
       gradeProfile,
       gradePct:
@@ -242,12 +353,16 @@ export const App: React.FC = () => {
       suspensionFnHz: activeSuspensionReport.f_n_hz,
       kDynVertical: activeSuspensionReport.k_dyn_vertical,
       pitchTransferKg: brakeState?.pitch_transfer_kg ?? 3200,
-      gvwKg: activeFuelState?.axles.gvw_kg ?? 31213,
+      gvwKg: baseAx?.gvw_kg ?? 31213,
+      layers: driveLayers,
+      axleLoads,
     };
   }, [
     driveSimActive,
     driveSimPlaying,
     driveManeuver,
+    cabType,
+    fuelPct,
     suspensionType,
     gradeProfile,
     gradeProfilesMap,
@@ -255,6 +370,7 @@ export const App: React.FC = () => {
     vehicleReport,
     activeFuelState,
     activeSuspensionReport,
+    driveLayers,
   ]);
 
   const handleToggleDriveSim = () => {
@@ -262,6 +378,7 @@ export const App: React.FC = () => {
       const next = !prev;
       if (next) {
         setDriveSimPlaying(true);
+        setDriveLayers(DEFAULT_DRIVE_LAYERS);
         setExplodeOpen(false);
         if (gradeProfile !== 'flat_interstate') {
           setDriveManeuver('brake_downhill');
@@ -269,6 +386,95 @@ export const App: React.FC = () => {
       }
       return next;
     });
+  };
+
+  const handleToggleCompare = () => {
+    if (isRacing) return;
+    setCompareMode((prev) => {
+      const next = !prev;
+      if (next) {
+        setSandboxData(null);
+        setActiveMiner('beam_lns');
+        setSelectedBox(null);
+        setHoveredBox(null);
+        setLoadingStepLimit(null);
+        setExplodeOpen(false);
+        setExplodeAmount(0);
+        setDriveSimActive(true);
+        setDriveSimPlaying(true);
+        setDriveLayers(DEFAULT_DRIVE_LAYERS);
+      } else {
+        setDriveSimActive(false);
+      }
+      return next;
+    });
+  };
+
+  const handleLoadSandbox = (output: SandboxPackOutput) => {
+    clearRaceTimers();
+    setIsRacing(false);
+    setCompareMode(false);
+    setGradeProfile('flat_interstate');
+    setSandboxData(output);
+    setSelectedBox(null);
+    setHoveredBox(null);
+    setLoadingStepLimit(null);
+    setErpPlanOpen(false);
+    if (!output.verification.passed) {
+      setDiagnosticsOpen(true);
+    }
+  };
+
+  const handleExitSandbox = () => {
+    setSandboxData(null);
+    setSelectedBox(null);
+    setHoveredBox(null);
+    setLoadingStepLimit(null);
+  };
+
+  // Synchronized Dual-Lane Compare Data (Baseline FFD vs PackTensor Beam+LNS Winner)
+  const compareLaneData: CompareLaneData = useMemo(() => {
+    const baseSub = scenario.miners.baseline_ffd;
+    const baseGrades = compareMode
+      ? evaluateGradeProfiles(scenario.manifest, baseSub.rawLayout)
+      : null;
+    const baseTrucks = baseSub.ssotTrucks;
+    const winTrucks = scenario.miners.beam_lns.ssotTrucks;
+    const co2SavedPct =
+      baseTrucks > winTrucks && baseTrucks > 0
+        ? Math.round(((baseTrucks - winTrucks) / baseTrucks) * 100)
+        : 0;
+    const baseAx = baseSub.vehicleDynamics?.axles;
+    const baseSteer = baseAx?.steer_kg ?? 4800;
+    const baseDriveHalf = (baseAx?.drive_tandem_kg ?? 13600) * 0.5;
+    const baseTrailerHalf = (baseAx?.trailer_tandem_kg ?? 12900) * 0.5;
+    const isBrake = driveSimActive && driveManeuver === 'brake_downhill';
+    const baselineAxleLoads: AxleForceSnapshot = {
+      steerKg: isBrake ? baseSteer + 1150 : baseSteer,
+      driveFrontKg: isBrake ? baseDriveHalf * 1.24 : baseDriveHalf,
+      driveRearKg: isBrake ? baseDriveHalf * 1.12 : baseDriveHalf,
+      trailerFrontKg: isBrake ? baseTrailerHalf * 0.78 : baseTrailerHalf,
+      trailerRearKg: isBrake ? baseTrailerHalf * 0.74 : baseTrailerHalf,
+      steerLimitKg: AXLE_LIMITS_KG.steer_kg,
+      tandemAxleLimitKg: AXLE_LIMITS_KG.drive_tandem_kg * 0.5,
+    };
+    return {
+      enabled: compareMode && !sandboxData,
+      baselinePlacements: baseSub.placements,
+      baselineVerification,
+      baselineGradeOffendingIds: baseGrades?.i70_eisenhower.offending_box_ids ?? [],
+      baselineAxleLoads,
+      co2SavedPct,
+      baselineTrucks: baseTrucks,
+      winnerTrucks: winTrucks,
+    };
+  }, [compareMode, sandboxData, scenario, baselineVerification, driveSimActive, driveManeuver]);
+
+  const handleToggleDriveLayer = (layer: keyof DriveLayerFlags) => {
+    setDriveLayers((prev) => ({
+      ...prev,
+      [layer]: !prev[layer],
+    }));
   };
 
   const handleSelectDriveManeuver = (m: DriveManeuverId) => {
@@ -346,6 +552,9 @@ export const App: React.FC = () => {
 
   // Step-by-step Forklift Loading Sequence build-up in 3D when stepper is active
   const { visiblePlacements, activeStepBoxId } = useMemo(() => {
+    if (sandboxData) {
+      return { visiblePlacements: sandboxData.placements, activeStepBoxId: null };
+    }
     if (activeMiner === 'cheater') {
       return { visiblePlacements: activeAttackData.placements, activeStepBoxId: null };
     }
@@ -362,7 +571,7 @@ export const App: React.FC = () => {
       visiblePlacements: sub.placements.filter((b) => !b.stranded && allowedIds.has(b.id)),
       activeStepBoxId: newestId,
     };
-  }, [activeMiner, activeAttackData, scenario, loadingStepLimit]);
+  }, [sandboxData, activeMiner, activeAttackData, scenario, loadingStepLimit]);
 
   // In Cheater mode, surface the offending crate telemetry automatically unless user clicked another crate
   const autoOffendingBox = useMemo(() => {
@@ -392,6 +601,7 @@ export const App: React.FC = () => {
   const handleScenarioChange = (nextId: ScenarioId) => {
     clearRaceTimers();
     setIsRacing(false);
+    setSandboxData(null);
     setScenarioId(nextId);
     setActiveMiner('beam_lns');
     if (!DEFAULT_DATASET.scenarios[nextId].attacks[activeAttack]) {
@@ -408,6 +618,8 @@ export const App: React.FC = () => {
 
   const handleSelectMiner = (mid: MinerId) => {
     if (isRacing) return;
+    setSandboxData(null);
+    if (mid !== 'beam_lns') setCompareMode(false);
     setActiveMiner(mid);
     setSelectedBox(null);
     setHoveredBox(null);
@@ -418,6 +630,8 @@ export const App: React.FC = () => {
   const handleInspectAttackFromDrawer = (aid: AttackId) => {
     clearRaceTimers();
     setIsRacing(false);
+    setSandboxData(null);
+    setCompareMode(false);
     setActiveAttack(aid);
     setActiveMiner('cheater');
     setSelectedBox(null);
@@ -428,6 +642,8 @@ export const App: React.FC = () => {
 
   const handleReplaySolutions = () => {
     clearRaceTimers();
+    setSandboxData(null);
+    setCompareMode(false);
     setIsRacing(true);
     setSelectedBox(null);
     setHoveredBox(null);
@@ -461,15 +677,6 @@ export const App: React.FC = () => {
   const handleCameraPreset = (preset: CameraPreset) => {
     setCameraPreset(preset);
     setCameraResetNonce((n) => n + 1);
-  };
-
-  const handleJumpBaseline = () => {
-    if (isRacing) return;
-    const nextMiner = activeMiner === 'baseline_ffd' ? 'beam_lns' : 'baseline_ffd';
-    setActiveMiner(nextMiner);
-    setSelectedBox(null);
-    setHoveredBox(null);
-    setLoadingStepLimit(null);
   };
 
   const isSlashed = !activeVerification.passed;
@@ -589,10 +796,10 @@ export const App: React.FC = () => {
       {/* Full-Viewport #f5f5f7 Studio 3D Stage */}
       <main className="arena-stage">
         <ContainerArena3D
-          container={scenario.container}
+          container={activeContainer}
           placements={visiblePlacements}
           verification={activeVerification}
-          activeMiner={activeMiner}
+          activeMiner={sandboxData ? 'beam_lns' : activeMiner}
           activeAttack={resolvedAttack}
           xrayMode={xrayMode}
           explodeAmount={explodeAmount}
@@ -602,6 +809,7 @@ export const App: React.FC = () => {
           selectedBoxId={selectedBox?.id ?? null}
           activeStepBoxId={activeStepBoxId}
           driveSim={driveSimConfig}
+          compareLane={compareLaneData}
           onSelectBox={setSelectedBox}
           onHoverBox={setHoveredBox}
         />
@@ -609,22 +817,61 @@ export const App: React.FC = () => {
 
       {/* Island 2: Top-Right Compact Floating Inspector Card */}
       <section className="inspector-card" aria-label="Solver summary and physics verification">
+        {sandboxData && (
+          <div className="sandbox-banner" role="status">
+            <span className="sandbox-banner__label">Live Sandbox · {sandboxData.name}</span>
+            <button
+              type="button"
+              className="sandbox-return-btn"
+              onClick={handleExitSandbox}
+            >
+              <RotateCcw size={11} aria-hidden="true" />
+              <span>Return to Verified Epoch</span>
+            </button>
+          </div>
+        )}
+
         <div className="inspector-card__header">
           <div className="inspector-card__headline-row">
             <h2 className="inspector-card__headline">
-              {isSlashed
-                ? 'Disqualified'
-                : isOneTruck
-                  ? '2 Trucks → 1 Truck'
-                  : '2 Trucks Required'}
+              {sandboxData
+                ? isSlashed
+                  ? 'Sandbox Rejected'
+                  : 'Sandbox Verified'
+                : isSlashed
+                  ? 'Disqualified'
+                  : isOneTruck
+                    ? '2 Trucks → 1 Truck'
+                    : '2 Trucks Required'}
             </h2>
             {isSlashed && <span className="verdict-pill verdict-pill--fail">Fail</span>}
-            {!isSlashed && isOneTruck && (
-              <span className="verdict-pill verdict-pill--pass">Verified</span>
+            {!isSlashed && (isOneTruck || Boolean(sandboxData)) && (
+              <span className="verdict-pill verdict-pill--pass">
+                {sandboxData ? '10/10 Pass' : 'Verified'}
+              </span>
             )}
           </div>
           <div className="inspector-card__sub">
-            {isSlashed ? (
+            {sandboxData ? (
+              isSlashed ? (
+                <span className="mono inspector-card__sub-danger">
+                  {activeVerification.hazmatViolation
+                    ? `49 CFR §177.848 Hazmat (${activeVerification.hazmatViolation.boxIds.join(' & ')})`
+                    : `${failedInvariants[0]?.label ?? activeVerification.violationType ?? 'Violation'} (${activeVerification.verifyTimeMs.toFixed(2)} ms)`}
+                </span>
+              ) : (
+                <>
+                  <span>{activeContainer.name}</span>
+                  <span className="mono">
+                    {(activeVerification.fillRatio * 100).toFixed(1)}% fill
+                  </span>
+                  <span className="mono">
+                    {activeVerification.packedCount}/{sandboxData.manifest.boxes.length} ·{' '}
+                    {sandboxData.solveMs.toFixed(1)} ms
+                  </span>
+                </>
+              )
+            ) : isSlashed ? (
               <span className="mono inspector-card__sub-danger">
                 0.000 Reward ({activeVerification.verifyTimeMs.toFixed(2)} ms verify)
               </span>
@@ -902,12 +1149,13 @@ export const App: React.FC = () => {
       <CompanionCard
         mode={effectiveCompanionMode}
         onModeChange={(next) => setCompanionOverride(next)}
-        container={scenario.container}
+        container={activeContainer}
         activeMiner={activeMiner}
         activeVerification={activeVerification}
         baselineVerification={baselineVerification}
         isRacing={isRacing}
-        onJumpBaseline={handleJumpBaseline}
+        compareMode={compareMode}
+        onToggleCompare={handleToggleCompare}
       />
 
       {/* Island 4: Bottom-Center Floating Shapr3D Pill Toolbar */}
@@ -953,7 +1201,26 @@ export const App: React.FC = () => {
               </button>
             </div>
 
+            <div className="drivesim-layers" role="group" aria-label="3D physics visualization layers">
+              {DRIVE_LAYERS.map((layer) => (
+                <button
+                  key={layer.id}
+                  type="button"
+                  className="drivesim-layer-chip"
+                  aria-pressed={driveLayers[layer.id]}
+                  onClick={() => handleToggleDriveLayer(layer.id)}
+                >
+                  {layer.id === 'rig' && <Truck size={11} aria-hidden="true" />}
+                  {layer.id === 'aeroWind' && <Wind size={11} aria-hidden="true" />}
+                  {layer.id === 'weightAxles' && <Scale size={11} aria-hidden="true" />}
+                  {layer.id === 'inertia' && <MoveHorizontal size={11} aria-hidden="true" />}
+                  <span>{layer.label}</span>
+                </button>
+              ))}
+            </div>
+
             <div className="drivesim-readout mono" role="status" aria-live="polite">
+              <span>{(vehicleReport?.aerodynamics.P_drag_kW ?? 83.02).toFixed(1)} kW Aero</span>
               <span>{driveSimReadout.gText}</span>
               <span>{driveSimReadout.angleText}</span>
               <span>{driveSimReadout.suspText}</span>
@@ -1034,6 +1301,15 @@ export const App: React.FC = () => {
             >
               Drive Sim
             </button>
+            <button
+              type="button"
+              className="cad-pill-btn cad-pill-btn--toggle"
+              aria-pressed={compareMode}
+              onClick={handleToggleCompare}
+            >
+              <Columns2 size={12} aria-hidden="true" />
+              <span>Compare</span>
+            </button>
           </div>
         </div>
       </footer>
@@ -1044,6 +1320,7 @@ export const App: React.FC = () => {
         onClose={() => setProofOpen(false)}
         scenario={scenario}
         chain={DEFAULT_DATASET.chain}
+        onchainLive={DEFAULT_DATASET.onchainLive}
         benchmark={DEFAULT_DATASET.benchmark}
         standards={DEFAULT_DATASET.standardsCitations}
         realBenchmarks={DEFAULT_DATASET.realBenchmarks}
@@ -1076,6 +1353,9 @@ export const App: React.FC = () => {
         gradeProfilesMap={gradeProfilesMap}
         driveSimActive={driveSimActive}
         onToggleDriveSim={handleToggleDriveSim}
+        sandboxActive={Boolean(sandboxData)}
+        onLoadSandbox={handleLoadSandbox}
+        onExitSandbox={handleExitSandbox}
       />
     </div>
   );

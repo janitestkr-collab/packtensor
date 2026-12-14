@@ -6,8 +6,10 @@ import {
   ChevronRight,
   Download,
   Play,
+  Plus,
   RotateCcw,
   ShieldCheck,
+  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -16,9 +18,11 @@ import {
   FuelPct,
   GradeComparisonEntry,
   GradeProfileId,
+  HazmatClass,
   LoadingStep,
   MinerId,
   PackingScenario,
+  RawBoxSpec,
   ReferenceFreightRates,
   StandaloneAxleOverloadReceipt,
   StandaloneHazmatReceipt,
@@ -33,7 +37,12 @@ import {
   parseErpPayload,
   triggerFileDownload,
 } from '../engine/erp';
-import { formatMaterialLabel } from '../engine/verifier';
+import {
+  normalizeHazmatClass,
+  packSandboxManifest,
+  SANDBOX_HAZMAT_OPTIONS,
+  SandboxPackOutput,
+} from '../engine/sandboxPacker';
 import {
   BRIDGE_GROUP_ORDER,
   GRADE_ORDER,
@@ -64,6 +73,9 @@ interface ErpPlanDrawerProps {
   gradeProfilesMap: Record<GradeProfileId, GradeComparisonEntry>;
   driveSimActive: boolean;
   onToggleDriveSim: () => void;
+  sandboxActive: boolean;
+  onLoadSandbox: (output: SandboxPackOutput) => void;
+  onExitSandbox: () => void;
 }
 
 const GRADE_SHORT_LABELS: Record<GradeProfileId, string> = {
@@ -96,6 +108,98 @@ const LANE_LABELS: Record<string, string> = {
 
 const BLOCKING_DIRS: BlockingDirection[] = ['-x', '+x', '-y', '+y'];
 
+interface SandboxRow {
+  rowId: string;
+  sku: string;
+  qty: number;
+  lengthMm: number;
+  widthMm: number;
+  heightMm: number;
+  kg: number;
+  maxLoadKg: number;
+  rotations: number;
+  stopSeq: number;
+  material: string;
+  itemClass: string;
+  hazmatClass: HazmatClass;
+}
+
+function groupBoxesToSandboxRows(boxes: RawBoxSpec[]): SandboxRow[] {
+  const rows: SandboxRow[] = [];
+  for (const box of boxes) {
+    const baseSku = box.id.replace(/-\d{3}$/, '');
+    const hz = normalizeHazmatClass(box.hazmat_class);
+    const prev = rows[rows.length - 1];
+    if (
+      prev &&
+      prev.sku === baseSku &&
+      prev.lengthMm === box.size[0] &&
+      prev.widthMm === box.size[1] &&
+      prev.heightMm === box.size[2] &&
+      prev.kg === box.kg &&
+      prev.maxLoadKg === box.max_load_kg &&
+      prev.stopSeq === (box.stop_seq ?? 1) &&
+      prev.hazmatClass === hz
+    ) {
+      prev.qty += 1;
+    } else {
+      rows.push({
+        rowId: `row-${rows.length}-${baseSku}`,
+        sku: baseSku,
+        qty: 1,
+        lengthMm: box.size[0],
+        widthMm: box.size[1],
+        heightMm: box.size[2],
+        kg: box.kg,
+        maxLoadKg: box.max_load_kg,
+        rotations: box.rotations,
+        stopSeq: box.stop_seq ?? 1,
+        material: box.material ?? 'carton_on_plywood',
+        itemClass: box.item_class,
+        hazmatClass: hz,
+      });
+    }
+  }
+  return rows;
+}
+
+function expandSandboxRowsToBoxes(rows: SandboxRow[]): RawBoxSpec[] {
+  const out: RawBoxSpec[] = [];
+  const usedIds = new Set<string>();
+  let remaining = 40;
+
+  for (const row of rows) {
+    if (remaining <= 0) break;
+    const count = Math.max(1, Math.min(remaining, Math.round(row.qty)));
+    const cleanSku = row.sku.trim() || 'BOX';
+    for (let i = 0; i < count; i++) {
+      let id = count === 1 ? cleanSku : `${cleanSku}-${String(i + 1).padStart(3, '0')}`;
+      let suffix = 2;
+      while (usedIds.has(id)) {
+        id = `${cleanSku}-${suffix++}`;
+      }
+      usedIds.add(id);
+      out.push({
+        id,
+        size: [
+          Math.max(100, Math.min(12000, Math.round(row.lengthMm))),
+          Math.max(100, Math.min(2350, Math.round(row.widthMm))),
+          Math.max(100, Math.min(2690, Math.round(row.heightMm))),
+        ],
+        kg: Math.max(1, Math.min(15000, Math.round(row.kg))),
+        max_load_kg: Math.max(0, Math.round(row.maxLoadKg)),
+        rotations: row.rotations === 6 ? 6 : 2,
+        stop_seq: Math.max(1, Math.round(row.stopSeq)),
+        material: row.material || 'carton_on_plywood',
+        item_class: row.itemClass || 'pallet',
+        hazmat_class: row.hazmatClass,
+      });
+      remaining -= 1;
+    }
+  }
+  return out;
+}
+
 export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   open,
   onClose,
@@ -118,6 +222,9 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   gradeProfilesMap,
   driveSimActive,
   onToggleDriveSim,
+  sandboxActive,
+  onLoadSandbox,
+  onExitSandbox,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -130,6 +237,8 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   const [fleetMpg, setFleetMpg] = useState<number>(7);
   const [erpFormat, setErpFormat] = useState<ErpFormatId>('edi204');
   const [erpPayload, setErpPayload] = useState<string>(ERP_SAMPLES.edi204.payload);
+  const [customRows, setCustomRows] = useState<SandboxRow[] | null>(null);
+  const nextCustomSeqRef = useRef<number>(1);
 
   const laneKeys = useMemo(() => Object.keys(referenceRates.ranges), [referenceRates]);
   const [selectedLane, setSelectedLane] = useState<string>(laneKeys[0] ?? 'FBX01');
@@ -234,6 +343,118 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   const handleSelectSample = (fmt: ErpFormatId) => {
     setErpFormat(fmt);
     setErpPayload(ERP_SAMPLES[fmt].payload);
+    setCustomRows(null);
+  };
+
+  const baseSandboxRows: SandboxRow[] = useMemo(() => {
+    if (!erpResult.ok) return [];
+    return groupBoxesToSandboxRows(erpResult.manifest.boxes);
+  }, [erpResult]);
+
+  const activeSandboxRows: SandboxRow[] = customRows ?? baseSandboxRows;
+
+  const editedErpBoxes: RawBoxSpec[] = useMemo(
+    () => expandSandboxRowsToBoxes(activeSandboxRows),
+    [activeSandboxRows],
+  );
+
+  const editedTotalMassKg = useMemo(
+    () => editedErpBoxes.reduce((acc, b) => acc + b.kg, 0),
+    [editedErpBoxes],
+  );
+
+  const hasBoxOverrides = customRows !== null;
+
+  const updateSandboxRow = (rowId: string, patch: Partial<SandboxRow>) => {
+    setCustomRows((prev) => {
+      const list = prev ?? baseSandboxRows;
+      return list.map((r) => (r.rowId === rowId ? { ...r, ...patch } : r));
+    });
+  };
+
+  const handleSandboxNumChange = (
+    rowId: string,
+    field: 'lengthMm' | 'widthMm' | 'heightMm' | 'kg' | 'qty',
+    rawVal: string,
+    minVal: number,
+    maxVal: number,
+  ) => {
+    const parsed = Number.parseInt(rawVal, 10);
+    if (!Number.isFinite(parsed)) return;
+    updateSandboxRow(rowId, { [field]: Math.max(minVal, Math.min(maxVal, parsed)) });
+  };
+
+  const handleSandboxHazmatChange = (rowId: string, nextClass: HazmatClass) => {
+    updateSandboxRow(rowId, { hazmatClass: nextClass });
+  };
+
+  const handleAddCustomBox = () => {
+    const seq = nextCustomSeqRef.current++;
+    const newRow: SandboxRow = {
+      rowId: `custom-${seq}-${Date.now()}`,
+      sku: `CUSTOM-${seq}`,
+      qty: 1,
+      lengthMm: 1200,
+      widthMm: 1000,
+      heightMm: 1000,
+      kg: 320,
+      maxLoadKg: 500,
+      rotations: 2,
+      stopSeq: 1,
+      material: 'wood_on_wood',
+      itemClass: 'pallet',
+      hazmatClass: 'NONE',
+    };
+    setCustomRows((prev) => [...(prev ?? baseSandboxRows), newRow]);
+  };
+
+  const handleRemoveSandboxRow = (rowId: string) => {
+    setCustomRows((prev) => {
+      const list = prev ?? baseSandboxRows;
+      if (list.length <= 1) return list;
+      return list.filter((r) => r.rowId !== rowId);
+    });
+  };
+
+  const handleInjectHazmatConflict = () => {
+    setCustomRows((prev) => {
+      const list = [...(prev ?? baseSandboxRows)];
+      if (list.length === 0) return list;
+      if (list.length === 1) {
+        const seq = nextCustomSeqRef.current++;
+        return [
+          { ...list[0], hazmatClass: '3' },
+          {
+            rowId: `custom-hz-${seq}`,
+            sku: `OXIDIZER-${seq}`,
+            qty: 1,
+            lengthMm: 1200,
+            widthMm: 1000,
+            heightMm: 1000,
+            kg: 280,
+            maxLoadKg: 400,
+            rotations: 2,
+            stopSeq: 1,
+            material: 'wood_on_wood',
+            itemClass: 'pallet',
+            hazmatClass: '5.1',
+          },
+        ];
+      }
+      return list.map((r, idx) =>
+        idx === 0
+          ? { ...r, hazmatClass: '3' }
+          : idx === 1
+            ? { ...r, hazmatClass: '5.1' }
+            : r,
+      );
+    });
+  };
+
+  const handlePackAndVerifyIn3D = () => {
+    if (!erpResult.ok || editedErpBoxes.length === 0) return;
+    const packed = packSandboxManifest(erpResult.manifest, editedErpBoxes);
+    onLoadSandbox(packed);
   };
 
   const handleLaneChange = (lane: string) => {
@@ -579,10 +800,13 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                 <textarea
                   id="erp-payload-editor"
                   className="erp-textarea mono"
-                  rows={6}
+                  rows={5}
                   spellCheck={false}
                   value={erpPayload}
-                  onChange={(e) => setErpPayload(e.target.value)}
+                  onChange={(e) => {
+                    setErpPayload(e.target.value);
+                    setCustomRows(null);
+                  }}
                 />
 
                 {erpResult.ok ? (
@@ -603,24 +827,192 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                       </span>
                     </div>
                     <div className="step-focus-row">
-                      <span className="step-focus-key">Parsed manifest totals</span>
+                      <span className="step-focus-key">Sandbox manifest totals</span>
                       <span className="step-focus-val mono">
-                        {erpResult.manifest.totalUnits} units,{' '}
-                        {erpResult.manifest.totalMassKg.toLocaleString()} kg,{' '}
-                        {erpResult.manifest.stopCount} stops
+                        {editedErpBoxes.length} units,{' '}
+                        {editedTotalMassKg.toLocaleString()} kg,{' '}
+                        {new Set(editedErpBoxes.map((b) => b.stop_seq ?? 1)).size} stops
                       </span>
                     </div>
 
-                    <div className="erp-parsed-list" role="list" aria-label="Parsed ERP units">
-                      {erpResult.manifest.boxes.map((b) => (
-                        <div key={b.id} className="erp-parsed-row mono" role="listitem">
-                          <span className="erp-parsed-row__id">{b.id}</span>
-                          <span>{b.size.join('×')} mm</span>
-                          <span>{b.kg} kg</span>
-                          <span>S{b.stop_seq ?? 1}</span>
-                          <span>{formatMaterialLabel(b.material)}</span>
+                    <div className="sandbox-editor-head">
+                      <span className="sandbox-editor-title">Quick Box &amp; Hazmat Editor</span>
+                      <div className="sandbox-editor-actions">
+                        <button
+                          type="button"
+                          className="sandbox-ghost-btn sandbox-add-btn"
+                          disabled={editedErpBoxes.length >= 40}
+                          onClick={handleAddCustomBox}
+                        >
+                          <Plus size={11} aria-hidden="true" />
+                          <span>Add Box</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="sandbox-ghost-btn sandbox-hazmat-test-btn"
+                          disabled={activeSandboxRows.length === 0}
+                          onClick={handleInjectHazmatConflict}
+                        >
+                          Class 3 + 5.1
+                        </button>
+                        {hasBoxOverrides && (
+                          <button
+                            type="button"
+                            className="sandbox-ghost-btn"
+                            onClick={() => setCustomRows(null)}
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="erp-parsed-list" role="list" aria-label="Custom cargo sandbox rows">
+                      {activeSandboxRows.map((row) => (
+                        <div
+                          key={row.rowId}
+                          className="erp-parsed-row sandbox-row mono"
+                          role="listitem"
+                        >
+                          <div className="sandbox-row__top">
+                            <span className="erp-parsed-row__id">{row.sku}</span>
+                            <span className="erp-parsed-row__stop">S{row.stopSeq}</span>
+                            <label className="sandbox-hazmat-wrap">
+                              <span className="sr-only">Hazmat class for {row.sku}</span>
+                              <select
+                                className={`sandbox-hazmat-select mono ${
+                                  row.hazmatClass !== 'NONE' && row.hazmatClass !== 'FOOD_PHARMA'
+                                    ? 'sandbox-hazmat-select--alert'
+                                    : ''
+                                }`}
+                                value={row.hazmatClass}
+                                onChange={(e) =>
+                                  handleSandboxHazmatChange(
+                                    row.rowId,
+                                    e.target.value as HazmatClass,
+                                  )
+                                }
+                              >
+                                {SANDBOX_HAZMAT_OPTIONS.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <button
+                              type="button"
+                              className="sandbox-remove-btn"
+                              aria-label={`Remove ${row.sku}`}
+                              disabled={activeSandboxRows.length <= 1}
+                              onClick={() => handleRemoveSandboxRow(row.rowId)}
+                            >
+                              <Trash2 size={12} aria-hidden="true" />
+                            </button>
+                          </div>
+
+                          <div className="sandbox-row__dims">
+                            <label className="sandbox-dim-field">
+                              <span className="sandbox-dim-tag">L</span>
+                              <input
+                                type="number"
+                                className="sandbox-dim-input mono"
+                                aria-label={`Length mm for ${row.sku}`}
+                                min={100}
+                                max={12000}
+                                step={50}
+                                value={row.lengthMm}
+                                onChange={(e) =>
+                                  handleSandboxNumChange(row.rowId, 'lengthMm', e.target.value, 100, 12000)
+                                }
+                              />
+                            </label>
+                            <span className="sandbox-dim-x" aria-hidden="true">×</span>
+                            <label className="sandbox-dim-field">
+                              <span className="sandbox-dim-tag">W</span>
+                              <input
+                                type="number"
+                                className="sandbox-dim-input mono"
+                                aria-label={`Width mm for ${row.sku}`}
+                                min={100}
+                                max={2350}
+                                step={50}
+                                value={row.widthMm}
+                                onChange={(e) =>
+                                  handleSandboxNumChange(row.rowId, 'widthMm', e.target.value, 100, 2350)
+                                }
+                              />
+                            </label>
+                            <span className="sandbox-dim-x" aria-hidden="true">×</span>
+                            <label className="sandbox-dim-field">
+                              <span className="sandbox-dim-tag">H</span>
+                              <input
+                                type="number"
+                                className="sandbox-dim-input mono"
+                                aria-label={`Height mm for ${row.sku}`}
+                                min={100}
+                                max={2690}
+                                step={50}
+                                value={row.heightMm}
+                                onChange={(e) =>
+                                  handleSandboxNumChange(row.rowId, 'heightMm', e.target.value, 100, 2690)
+                                }
+                              />
+                            </label>
+                            <label className="sandbox-dim-field sandbox-dim-field--kg">
+                              <input
+                                type="number"
+                                className="sandbox-kg-input mono"
+                                aria-label={`Weight kg for ${row.sku}`}
+                                min={1}
+                                max={15000}
+                                step={10}
+                                value={row.kg}
+                                onChange={(e) =>
+                                  handleSandboxNumChange(row.rowId, 'kg', e.target.value, 1, 15000)
+                                }
+                              />
+                              <span className="sandbox-kg-unit">kg</span>
+                            </label>
+                            <label className="sandbox-dim-field sandbox-dim-field--qty">
+                              <span className="sandbox-dim-tag">×</span>
+                              <input
+                                type="number"
+                                className="sandbox-qty-input mono"
+                                aria-label={`Quantity for ${row.sku}`}
+                                min={1}
+                                max={20}
+                                step={1}
+                                value={row.qty}
+                                onChange={(e) =>
+                                  handleSandboxNumChange(row.rowId, 'qty', e.target.value, 1, 20)
+                                }
+                              />
+                            </label>
+                          </div>
                         </div>
                       ))}
+                    </div>
+
+                    <div className="sandbox-cta-row">
+                      <button
+                        type="button"
+                        className="sandbox-pack-btn"
+                        onClick={handlePackAndVerifyIn3D}
+                      >
+                        <Play size={13} aria-hidden="true" />
+                        <span>Pack &amp; Verify in 3D</span>
+                      </button>
+                      {sandboxActive && (
+                        <button
+                          type="button"
+                          className="sandbox-exit-btn"
+                          onClick={onExitSandbox}
+                        >
+                          <RotateCcw size={12} aria-hidden="true" />
+                          <span>Return to Verified Epoch</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 ) : (

@@ -11,18 +11,19 @@ interface CompanionCardProps {
   activeVerification: VerificationResult;
   baselineVerification: VerificationResult;
   isRacing: boolean;
-  onJumpBaseline: () => void;
+  compareMode: boolean;
+  onToggleCompare: () => void;
 }
 
 export const CompanionCard: React.FC<CompanionCardProps> = ({
   mode,
   onModeChange,
   container,
-  activeMiner,
   activeVerification,
   baselineVerification,
   isRacing,
-  onJumpBaseline,
+  compareMode,
+  onToggleCompare,
 }) => {
   const baselineFillPct = (baselineVerification.fillRatio * 100).toFixed(2);
   const strandedCount = baselineVerification.strandedCount;
@@ -52,8 +53,6 @@ export const CompanionCard: React.FC<CompanionCardProps> = ({
   const safeH = (container.safeCogBox.zMaxRatio - container.safeCogBox.zMinRatio) * rectH;
   const dotX = rectX + cogLRatio * rectW;
   const dotY = rectY + cogWRatio * rectH;
-
-  const isViewingBaseline = activeMiner === 'baseline_ffd';
 
   return (
     <aside className="companion-card" aria-label="Baseline comparison and axle balance">
@@ -86,13 +85,13 @@ export const CompanionCard: React.FC<CompanionCardProps> = ({
           type="button"
           className="pip-trigger"
           disabled={isRacing}
-          aria-pressed={isViewingBaseline}
+          aria-pressed={compareMode}
           aria-label={
-            isViewingBaseline
-              ? `Return from Baseline FFD (${baselineFillPct}%) to Beam + LNS`
-              : `Inspect Baseline FFD (${baselineFillPct}%, ${strandedCount} stranded)`
+            compareMode
+              ? `Exit 2 Trucks vs 1 Truck 3D compare mode (${baselineFillPct}%)`
+              : `Compare Baseline FFD (${baselineFillPct}%, ${strandedCount} stranded) vs PackTensor in 3D`
           }
-          onClick={onJumpBaseline}
+          onClick={onToggleCompare}
         >
           <div className="pip-preview" aria-hidden="true">
             <svg viewBox="0 0 212 96" className="pip-svg">
@@ -142,9 +141,11 @@ export const CompanionCard: React.FC<CompanionCardProps> = ({
               <span className="mono">{baselineFillPct}%</span>
             </div>
             <div className="pip-caption__sub">
-              {strandedCount > 0
-                ? `${strandedCount} Stranded (2nd Truck Required)`
-                : '0 Stranded (1 Truck)'}
+              {compareMode
+                ? 'Comparing 2 Trucks vs 1 Truck'
+                : strandedCount > 0
+                  ? `${strandedCount} Stranded · Click to Compare 3D`
+                  : '0 Stranded · Click to Compare 3D'}
             </div>
           </div>
         </button>

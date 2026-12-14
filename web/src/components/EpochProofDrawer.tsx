@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronRight, Copy, X } from 'lucide-react';
+import { Check, ChevronRight, Copy, Terminal, X } from 'lucide-react';
 import {
   AttackId,
   BenchmarkStats,
   ChainSnapshot,
+  OnchainLiveProof,
   PackingScenario,
   RealBenchmarksReport,
   StandaloneHazmatReceipt,
@@ -20,6 +21,7 @@ interface EpochProofDrawerProps {
   onClose: () => void;
   scenario: PackingScenario;
   chain: ChainSnapshot;
+  onchainLive: OnchainLiveProof | null;
   benchmark: BenchmarkStats;
   standards: StandardsCitations;
   realBenchmarks: RealBenchmarksReport | null;
@@ -32,6 +34,12 @@ interface EpochProofDrawerProps {
 type BenchmarkDatasetKey = 'bed_bpp' | 'wtpack';
 
 const VERIFY_CLI_CMD = 'python -m pytest -q';
+const MINER_QUICKSTART_LINES = [
+  'python examples/custom_miner_template.py --self-test',
+  'python examples/custom_miner_template.py --serve --port 8104',
+  '.\\scripts\\run_miner.ps1',
+];
+const MINER_QUICKSTART_CMD = MINER_QUICKSTART_LINES.join('\n');
 
 interface HashAuditState {
   status: 'pending' | 'verified' | 'mismatch' | 'unavailable';
@@ -45,6 +53,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
   onClose,
   scenario,
   chain,
+  onchainLive,
   benchmark,
   standards,
   realBenchmarks,
@@ -55,6 +64,8 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const detailsRef = useRef<HTMLDetailsElement | null>(null);
+  const minerSectionRef = useRef<HTMLElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const pressedOutsideRef = useRef<boolean>(false);
 
@@ -202,6 +213,15 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
     );
   };
 
+  const handleJumpMinerQuickstart = () => {
+    if (detailsRef.current && !detailsRef.current.open) {
+      detailsRef.current.open = true;
+    }
+    window.requestAnimationFrame(() => {
+      minerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  };
+
   const minerRows = [
     {
       uid: 'A',
@@ -317,9 +337,27 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                 </span>
               </span>
 
-              <span className="proof-netuid-tag">
-                {finney.status === 'offline' ? 'Offline snapshot' : 'No live NetUID yet'}
-              </span>
+              <div className="proof-hero-right">
+                <button
+                  type="button"
+                  className="miner-join-pill"
+                  onClick={handleJumpMinerQuickstart}
+                >
+                  <Terminal size={11} aria-hidden="true" />
+                  <span>Join as Miner (30s)</span>
+                </button>
+                <span
+                  className={`proof-netuid-tag ${
+                    onchainLive ? 'proof-netuid-tag--live' : ''
+                  }`}
+                >
+                  {onchainLive
+                    ? `NetUID ${onchainLive.netuid} · ${onchainLive.network}`
+                    : finney.status === 'offline'
+                      ? 'Offline snapshot'
+                      : 'No live NetUID yet'}
+                </span>
+              </div>
             </div>
 
             <div className="proof-kpi-row" aria-label="Verification test summary">
@@ -524,14 +562,62 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
             </div>
           </section>
 
-          {/* SINGLE QUIET COLLAPSED NATIVE <details>: 100% SHA-256 Receipts, CLI, Methodology & Scope */}
-          <details className="sheet-details" id="proof-details-disclosure">
+          {/* SINGLE QUIET COLLAPSED NATIVE <details>: 100% SHA-256 Receipts, CLI, Miner Kit, Methodology & Scope */}
+          <details ref={detailsRef} className="sheet-details" id="proof-details-disclosure">
             <summary className="sheet-details__summary">
-              <span>SHA-256 Receipts, CLI Audit, Methodology &amp; Scope</span>
+              <span>SHA-256 Receipts, 30s Miner Kit, CLI Audit &amp; Scope</span>
               <ChevronRight className="sheet-details__chevron" size={14} aria-hidden="true" />
             </summary>
 
             <div className="sheet-details__body">
+              {/* 0. 30-Second External Miner Quickstart */}
+              <section
+                ref={minerSectionRef}
+                id="miner-quickstart-section"
+                className="proof-section"
+              >
+                <div className="proof-section__head">
+                  <h4 className="proof-section__title">Join as external miner (30s)</h4>
+                  <button
+                    type="button"
+                    className="cli-copy-btn miner-copy-btn"
+                    aria-label="Copy 3-line external miner quickstart commands"
+                    onClick={() => copyText('miner', MINER_QUICKSTART_CMD)}
+                  >
+                    {copiedKey === 'miner' ? (
+                      <>
+                        <Check size={11} aria-hidden="true" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={11} aria-hidden="true" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <pre className="miner-cli-block mono" tabIndex={0}>
+                  <code>{MINER_QUICKSTART_CMD}</code>
+                </pre>
+                <span className="sr-only" role="status" aria-live="polite">
+                  {copiedKey === 'miner' ? 'Copied miner quickstart commands' : ''}
+                </span>
+                {copyFallback?.key === 'miner' && (
+                  <div className="copy-fallback">
+                    <span className="copy-fallback__hint">
+                      Clipboard unavailable, select and copy:
+                    </span>
+                    <input
+                      className="copy-fallback__input mono"
+                      type="text"
+                      readOnly
+                      value={copyFallback.text}
+                      onFocus={(e) => e.currentTarget.select()}
+                    />
+                  </div>
+                )}
+              </section>
               {/* 1. Honest Chain Provenance */}
               <section className="proof-section">
                 <div className="proof-section__head">
@@ -587,9 +673,50 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                         </button>
                       )}
                     </div>
-                    <span className="provenance-col__sub">No live NetUID linked yet</span>
+                    <span className="provenance-col__sub">
+                      {onchainLive
+                        ? `Live NetUID ${onchainLive.netuid} · Block #${onchainLive.finalized_block.toLocaleString()}`
+                        : 'No live NetUID linked yet'}
+                    </span>
                   </div>
                 </div>
+
+                {onchainLive && (
+                  <div className="onchain-live-card">
+                    <div className="onchain-live-card__head">
+                      <span className="mono">
+                        NetUID {onchainLive.netuid} ({onchainLive.network}) Block #
+                        {onchainLive.finalized_block.toLocaleString()}
+                      </span>
+                      <span className="proof-status proof-status--emerald mono">
+                        {onchainLive.uid_count} UIDs, {onchainLive.epochs_finalized} Epoch
+                      </span>
+                    </div>
+                    {onchainLive.extrinsic_hashes.length > 0 && (
+                      <div className="onchain-live-card__hashes">
+                        {onchainLive.extrinsic_hashes.map((hash, idx) => (
+                          <div key={hash} className="onchain-hash-row mono">
+                            <span title={hash}>
+                              tx #{idx + 1} {shortHash(hash, 10, 8)}
+                            </span>
+                            <button
+                              type="button"
+                              className="inline-copy-btn"
+                              aria-label={`Copy extrinsic hash ${idx + 1}`}
+                              onClick={() => copyText(`tx-${idx}`, hash)}
+                            >
+                              {copiedKey === `tx-${idx}` ? (
+                                <Check size={11} aria-hidden="true" />
+                              ) : (
+                                <Copy size={11} aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {copyFallback?.key === 'seed' && (
                   <div className="copy-fallback">

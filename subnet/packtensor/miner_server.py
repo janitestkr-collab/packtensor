@@ -14,10 +14,11 @@ SOLVERS = {"baseline": MinerA_FFD, "sa_ep": MinerB_ExtremePointsSA,
 
 
 class Miner:
-    def __init__(self, key, validator, role):
+    def __init__(self, key, validator, role, *, solver=None):
         self.key, self.validator = key, validator
         self.health = dict(role=role, address=key.ss58_address)
         self.role = role
+        self.solver = solver
         self.seen = {}
         self.pending = {}
 
@@ -47,7 +48,7 @@ class Miner:
             validate(m)
             if digest("challenge", m, nonce) != cid or cid in self.pending:
                 raise ValueError()
-            layout = SOLVERS[self.role]().solve(m)
+            layout = (self.solver or SOLVERS[self.role]().solve)(m)
             if self.role == "cheater" and layout:
                 layout[0]["pos"][0] = m["container"][0]
             opening = dict(layout=layout, nonce=secrets.token_hex(32))

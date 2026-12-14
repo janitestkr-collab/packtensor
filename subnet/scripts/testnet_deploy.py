@@ -4,6 +4,7 @@ Supports:
   --init-keys : Idempotently generate testnet-only sr25519 coldkey + hotkeys in .keys/
   --status    : Query live test.finney finalized block, lock cost, and wallet balances
   --dry-run   : Build & SCALE-validate unsigned calls against live test.finney metadata
+  --dry-run-bind : Offline proof schema check, no wallet, RPC, or file writes
   --execute   : Live test.finney registration & weight submission (requires --confirm-live-testnet)
 
 Security invariant: NEVER print, log, or export mnemonics, seeds, or private keys.
@@ -16,6 +17,7 @@ from datetime import datetime, timezone
 from hashlib import blake2b
 import json
 import os
+import re
 from pathlib import Path
 import stat
 import struct
@@ -889,6 +891,118 @@ def _execute(keys, endpoint, n, stake, unsafe, substrate, reveal, signatures, ca
                 mode="unsafe-plain" if unsafe else "hash-reveal")
 
 
+def _unique_fields(pairs):
+    data = dict(pairs)
+    require(len(data) == len(pairs), "Duplicate JSON field")
+    return data
+
+
+def _proof_summary(proof):
+    """Check the deploy receipt shape. Only the live caller can attest its origin."""
+    assert_no_secrets(proof)
+    require(proof["network"] == "test.finney" and proof["genesis"] == GENESIS
+            and proof["version"] == 4 and not proof.get("pending_reveal")
+            and not proof.get("failure")
+            and all(proof[k] is True for k in ("completed", "signed", "broadcast")),
+            "Incomplete testnet proof")
+    n, validator, miners = proof["netuid"], proof["validator_uid"], proof["miner_uids"]
+    require(type(n) is int and 0 < n <= 65535 and type(validator) is int
+            and 0 <= validator <= 65535 and miners.keys() == MINERS.keys()
+            and all(type(v) is int and 0 < v <= 65535 for v in miners.values())
+            and len({validator, *miners.values()}) == 4, "Invalid proof identities")
+    rows = proof["weights_readback"]
+    require(isinstance(rows, list) and rows and all(
+        type(uid) is int and uid in miners.values() and type(weight) is int
+        and 0 < weight <= 65535 for uid, weight in rows)
+        and len({row[0] for row in rows}) == len(rows), "Invalid weight readback")
+
+    steps = proof["steps"]
+    hashes, height, votes = [], 0, []
+    for step in steps:
+        fn = step["call_function"]
+        tx = step["extrinsic_hash"]
+        require(step["decoded_roundtrip_ok"] is True and EVENT.get(fn) == step["event"]
+                and fn in EVENT and type(step["block_number"]) is int
+                and 0 < step["block_number"] >= height
+                and all(re.fullmatch(r"0x[0-9a-f]{64}", h) and int(h, 16)
+                        for h in (tx, step["block_hash"]))
+                and tx not in hashes, "Invalid finalized step")
+        height = step["block_number"]
+        hashes.append(tx)
+        if fn in ("commit_weights", "reveal_weights", "set_weights"):
+            votes.append(fn)
+    require(steps and votes and steps[-1]["call_function"] == votes[-1],
+            "Missing final weight transaction")
+    if proof["mode"] == "hash-reveal":
+        require(votes == ["commit_weights", "reveal_weights"]
+                and steps[-2]["call_function"] == "commit_weights"
+                and steps[-2]["attributes"] == steps[-1]["attributes"]
+                and steps[-1]["attributes"][:2] == [steps[-1]["signer"], n],
+                "Unmatched reveal")
+    else:
+        require(proof["mode"] == "unsafe-plain" and votes == ["set_weights"]
+                and steps[-1]["attributes"] == [n, validator], "Invalid weight event")
+    # Each completed deployment receipt proves one vote and four participating UIDs.
+    return dict(netuid=n, network="test.finney", finalized_block=height,
+                extrinsic_hashes=hashes, uid_count=1 + len(miners), epochs_finalized=1)
+
+
+def bind_onchain(exports, *, dry_run=True, verified_result=None):
+    """Only bind the exact receipt just returned by the finalized execution path.
+
+    Never promote a standalone JSON file to live status on the strength of flags.
+    Dry runs inspect the schema offline and never modify either file.
+    """
+    target, source = exports / "epochs.json", exports / "onchain_proof.json"
+    require(not exports.is_symlink() and not source.is_symlink() and not target.is_symlink(),
+            "Redirected proof path")
+    original = target.read_bytes()
+    replay = json.loads(original, object_pairs_hook=_unique_fields)
+    require(replay["schema_version"] == 1 and replay["mode"] == "local-replay"
+            and isinstance(replay["epochs"], list) and replay["epochs"],
+            "Invalid replay")
+    result = dict(dry_run=dry_run, bound=False, proof_present=source.exists(),
+                  signed=False, broadcast=False)
+    if not result["proof_present"]:
+        require(dry_run and "onchain_live" in replay and replay["onchain_live"] is None,
+                "Missing live proof")
+        return dict(result, onchain_live=None)
+    proof = json.loads(source.read_bytes(), object_pairs_hook=_unique_fields)
+    summary = _proof_summary(proof)
+    previous = replay.get("onchain_live")
+    if dry_run:
+        if previous is not None:
+            require({k: previous[k] for k in summary} == summary
+                    and datetime.fromisoformat(previous["verified_at_utc"]).tzinfo == timezone.utc,
+                    "Live summary mismatch")
+        return dict(result, schema_valid=True, live_rechecked=False, onchain_live=previous)
+
+    require(dry_run is False and verified_result is not None
+            and json.dumps(proof, sort_keys=True, allow_nan=False)
+            == json.dumps(verified_result, sort_keys=True, allow_nan=False),
+            "Proof differs from finalized result")
+    if previous is not None:
+        require(previous["network"] == summary["network"] and previous["netuid"] == summary["netuid"]
+                and previous["finalized_block"] <= summary["finalized_block"],
+                "Refusing chain switch or rollback")
+    summary["verified_at_utc"] = datetime.now(timezone.utc).isoformat()
+    replay["onchain_live"] = summary
+    # Do not pass the replay to the wallet writer: challenge seeds are public.
+    newline = "\r\n" if b"\r\n" in original else "\n"
+    temp = target.with_name(target.name + "." + os.urandom(8).hex() + ".tmp")
+    try:
+        with temp.open("x", encoding="utf-8", newline=newline) as handle:
+            json.dump(replay, handle, indent=2, allow_nan=False)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        require(target.read_bytes() == original, "Replay changed during bind")
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
+    return dict(result, bound=True, onchain_live=summary)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="PackTensor Bittensor test.finney 1-Click Deployment Kit"
@@ -897,6 +1011,7 @@ def build_parser() -> argparse.ArgumentParser:
     mode.add_argument("--init-keys", action="store_true", help="Idempotently generate testnet-only keys in .keys/")
     mode.add_argument("--status", action="store_true", help="Query live test.finney block, lock cost, and balances")
     mode.add_argument("--dry-run", action="store_true", help="Validate SCALE-encoded unsigned calls against live test.finney")
+    mode.add_argument("--dry-run-bind", action="store_true", help="Check proof and replay without RPC or writes")
     mode.add_argument("--execute", action="store_true", help="Execute live test.finney deploy (requires --confirm-live-testnet)")
 
     parser.add_argument("--confirm-live-testnet", action="store_true", help="Required safety gate for --execute")
@@ -916,7 +1031,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv=None):
     args = build_parser().parse_args(argv)
     try:
-        if args.init_keys:
+        if args.dry_run_bind:
+            result = bind_onchain(SUBNET_DIR / "exports")
+        elif args.init_keys:
             require(args.keys_dir.name == ".keys", "Use a dedicated .keys directory")
             result = ensure_testnet_wallet(args.keys_dir)
         elif args.status or args.dry_run:
@@ -935,6 +1052,15 @@ def main(argv=None):
                                           args.netuid,args.stake_tao,args.unsafe_disable_cr,
                                           reveal=args.reveal,signatures=args.runtime_proof or args.attestations,
                                           max_spend_tao=args.max_spend_tao)
+            if result["completed"]:
+                # A bind failure must never be reported as a failed transaction.
+                try:
+                    bind_onchain(SUBNET_DIR / "exports", dry_run=False, verified_result=result)
+                except Exception as exc:
+                    print(json.dumps(dict(completed=True, signed=True, broadcast=True,
+                                          bound=False, error=type(exc).__name__,
+                                          warning="Proof saved. Do not resubmit.")), file=sys.stderr)
+                    return 3
         assert_no_secrets(result)
         print(json.dumps(result,indent=2))
         return 0

@@ -767,11 +767,22 @@ export interface BenchmarkStats {
   maxMs: number;
 }
 
+export interface OnchainLiveProof {
+  netuid: number;
+  network: string;
+  finalized_block: number;
+  extrinsic_hashes: string[];
+  uid_count: number;
+  epochs_finalized: number;
+  verified_at_utc?: string | null;
+}
+
 export interface PackTensorEpochDataset {
   schemaVersion: number;
   units: string;
   mode: string;
   syntheticCargo: boolean;
+  onchainLive: OnchainLiveProof | null;
   laws9: string[];
   laws10: string[];
   standardsCitations: StandardsCitations;

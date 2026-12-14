@@ -12,6 +12,7 @@ import {
   LoadingStep,
   MinerId,
   MinerSubmission,
+  OnchainLiveProof,
   PackingScenario,
   PackTensorEpochDataset,
   PlacedBox,
@@ -126,6 +127,7 @@ interface RawStandaloneHazmat {
 
 interface RawEpochsExport {
   schema_version: number;
+  onchain_live?: OnchainLiveProof | null;
   units: string;
   laws_9?: string[];
   laws_10?: string[];
@@ -605,6 +607,7 @@ export const DEFAULT_DATASET: PackTensorEpochDataset = {
   units: RAW_DATA.units,
   mode: RAW_DATA.mode,
   syntheticCargo: RAW_DATA.synthetic_cargo,
+  onchainLive: RAW_DATA.onchain_live ?? null,
   laws9: RAW_DATA.laws_9 ?? [],
   laws10: RAW_DATA.laws_10 ?? [],
   standardsCitations: RAW_DATA.standards_citations,

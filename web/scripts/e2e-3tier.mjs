@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = resolve(__dirname, '..');
-const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-stage510v-profile';
-const PORT = 4187;
-const CDP_PORT = 9237;
+const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-stage512-profile';
+const PORT = 4189;
+const CDP_PORT = 9239;
 const CHROME_EXE = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -296,8 +296,8 @@ try {
   assert(!cold1440.overflowX, 'Horizontal overflow on 1440px cold load');
   report.pass1_macro.coldLoad = cold1440;
 
-  // Capture 1440px Stage 5.10-V calm static CAD studio workspace screenshot
-  report.screenshots.push(await cdp.screenshot('preview-stage510v-1440.png'));
+  // Capture 1440px Stage 5.12 calm static CAD studio workspace screenshot
+  report.screenshots.push(await cdp.screenshot('preview-stage512-1440.png'));
 
   // Scenario switching (all 3 scenarios) + capture Insulated Pharma Reefer screenshot
   const scenarioReceipts = [];
@@ -381,12 +381,26 @@ try {
     bedBtn?.click();
     await new Promise(r => setTimeout(r, 120));
 
-    // Expand native <details> and verify 100% preserved receipts & Codex caveats
-    details?.querySelector('summary')?.click();
-    await new Promise(r => setTimeout(r, 150));
+    // Stage 5.12: Verify "Join as Miner (30s)" pill + 3-line Miner Quickstart CLI + 1-click Copy inside <details>
+    const minerJoinBtn = dialog?.querySelector('.miner-join-pill');
+    const hasMinerJoinPill = Boolean(minerJoinBtn && minerJoinBtn.textContent?.includes('Join as Miner (30s)'));
+    minerJoinBtn?.click();
+    await new Promise(r => setTimeout(r, 180));
     const expandedOpen = details?.open ?? false;
     const txt = dialog?.textContent ?? '';
+    const minerCopyBtn = dialog?.querySelector('.miner-copy-btn');
+    const minerCopyBefore = minerCopyBtn?.textContent?.trim();
+    minerCopyBtn?.click();
+    await new Promise(r => setTimeout(r, 200));
+    const minerCopyAfter = minerCopyBtn?.textContent?.trim();
+    const minerFallbackVisible = !!dialog?.querySelector('#miner-quickstart-section .copy-fallback__input');
     const auditChecks = {
+      hasMinerJoinPill,
+      hasMinerQuickstartLines:
+        txt.includes('python examples/custom_miner_template.py --self-test') &&
+        txt.includes('python examples/custom_miner_template.py --serve --port 8104') &&
+        txt.includes('run_miner.ps1'),
+      minerCopyOk: minerCopyBefore === 'Copy' && (minerCopyAfter === 'Copied' || minerFallbackVisible),
       hasRecomputed4: txt.includes('Recomputed 4/4'),
       hasPytest: txt.includes('python -m pytest -q'),
       has219Engine: txt.includes('219/219 Python Engine'),
@@ -432,13 +446,17 @@ try {
   assert(drawerOpen.attackChipCount === 6, `Expected 6 attack chips on 40ft Freight, got ${drawerOpen.attackChipCount}`);
   assert(drawerOpen.initiallyCollapsed && drawerOpen.expandedOpen, 'Proof <details> toggle failed');
   assert(
-    drawerOpen.hasRecomputed4 &&
+    drawerOpen.hasMinerJoinPill &&
+      drawerOpen.hasMinerQuickstartLines &&
+      drawerOpen.minerCopyOk &&
+      drawerOpen.hasHonestNetuid &&
+      drawerOpen.hasRecomputed4 &&
       drawerOpen.hasPytest &&
       drawerOpen.has219Engine &&
       drawerOpen.has57Plus3 &&
       drawerOpen.has118Median &&
       drawerOpen.hasRealBenchmarksTable,
-    `Preserved audit receipts inside Proof <details> missing: ${JSON.stringify(drawerOpen)}`,
+    `Preserved audit & Stage 5.12 Miner Kit receipts inside Proof <details> missing: ${JSON.stringify(drawerOpen)}`,
   );
 
   // Capture crisp above-the-fold Visual-First Proof sheet screenshot (scrollTop = 0)
@@ -472,11 +490,43 @@ try {
   // PASS 2: MESO (PiP/CoG, X-Ray/Explode, Camera, 6+7 Cheaters + 0.8g Tipping, ERP/Plan Dialog, Crate pick, Stress, Copy)
   // =========================================================================
 
-  // 1. Companion Card
+  // 1. Companion Card + Stage 5.12 "2 Trucks vs 1 Truck" 3D Side-by-Side Compare Mode
   const companionRes = await cdp.eval(`(async () => {
+    const compareBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.includes('Compare'));
+    const compareInitiallyOff = compareBtn?.getAttribute('aria-pressed') === 'false';
+    // PiP card click activates 3D Compare mode
     document.querySelector('.pip-trigger')?.click();
-    await new Promise(r => setTimeout(r, 250));
-    const headlineOnBaseline = document.querySelector('.inspector-card__headline')?.textContent?.trim();
+    await new Promise(r => setTimeout(r, 750));
+    const compareOnAfterPip = compareBtn?.getAttribute('aria-pressed') === 'true';
+    const brakeBtn = [...document.querySelectorAll('.drivesim-pill-btn')].find(b => b.textContent?.includes('Brake -7%'));
+    brakeBtn?.click();
+    await new Promise(r => setTimeout(r, 850));
+    const compareBrakeCallouts = [...document.querySelectorAll('.scene-callout')].map(el => el.textContent?.trim());
+    return { compareInitiallyOff, compareOnAfterPip, compareBrakeCallouts };
+  })()`);
+  assert(
+    companionRes.compareInitiallyOff &&
+      companionRes.compareOnAfterPip &&
+      companionRes.compareBrakeCallouts.some((c) => c?.includes('Baseline FFD · 2 Trucks')) &&
+      companionRes.compareBrakeCallouts.some((c) => c?.includes('PackTensor · 1 Truck')),
+    `3D Compare mode failed: ${JSON.stringify(companionRes)}`,
+  );
+  // Capture Stage 5.12 3D Side-by-Side Compare hero screenshot under Brake -7%!
+  report.screenshots.push(await cdp.screenshot('preview-stage512-compare.png'));
+
+  const companionExit = await cdp.eval(`(async () => {
+    const cornerBtn = [...document.querySelectorAll('.drivesim-pill-btn')].find(b => b.textContent?.includes('Corner 0.5g'));
+    cornerBtn?.click();
+    await new Promise(r => setTimeout(r, 350));
+    const compareCornerCallouts = [...document.querySelectorAll('.scene-callout')].map(el => el.textContent?.trim());
+    const cruiseBtn = [...document.querySelectorAll('.drivesim-pill-btn')].find(b => b.textContent?.trim() === 'Cruise');
+    cruiseBtn?.click();
+    await new Promise(r => setTimeout(r, 180));
+    // Exit Compare mode cleanly via bottom Compare pill
+    const compareBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.includes('Compare'));
+    compareBtn?.click();
+    await new Promise(r => setTimeout(r, 450));
+    const compareOffAfterToggle = compareBtn?.getAttribute('aria-pressed') === 'false';
     const cogBtn = [...document.querySelectorAll('.companion-switch__btn')].find(b => b.textContent.trim() === 'CoG');
     cogBtn?.click();
     await new Promise(r => setTimeout(r, 150));
@@ -485,15 +535,18 @@ try {
     const pipTab = [...document.querySelectorAll('.companion-switch__btn')].find(b => b.textContent.trim() === 'PiP');
     pipTab?.click();
     await new Promise(r => setTimeout(r, 150));
-    document.querySelector('.pip-trigger')?.click();
-    await new Promise(r => setTimeout(r, 250));
     const headlineReturned = document.querySelector('.inspector-card__headline')?.textContent?.trim();
-    return { headlineOnBaseline, hasCogSvg, cogReadout, headlineReturned };
+    return { compareCornerCallouts, compareOffAfterToggle, hasCogSvg, cogReadout, headlineReturned };
   })()`);
-  assert(companionRes.headlineOnBaseline === '2 Trucks Required', `PiP click did not jump to Baseline`);
-  assert(companionRes.hasCogSvg && companionRes.cogReadout?.includes('%'), 'CoG reticle mode failed');
-  assert(companionRes.headlineReturned === '2 Trucks → 1 Truck', 'PiP return click failed');
-  report.pass2_meso.companionCard = companionRes;
+  assert(
+    companionExit.compareCornerCallouts.some((c) => c?.includes('Baseline FFD · 2 Trucks')) &&
+      companionExit.compareOffAfterToggle &&
+      companionExit.hasCogSvg &&
+      companionExit.cogReadout?.includes('%') &&
+      companionExit.headlineReturned === '2 Trucks → 1 Truck',
+    `Compare exit & CoG reticle check failed: ${JSON.stringify(companionExit)}`,
+  );
+  report.pass2_meso.companionCard = { ...companionRes, ...companionExit };
 
   // 2. X-Ray toggle & Explode slider
   const cadRes = await cdp.eval(`(async () => {
@@ -835,13 +888,142 @@ try {
   assert(erpClosed, 'ERP / Plan dialog failed to close');
   report.pass2_meso.erpPlanDialog = { ...erpPlanTest, closedAfterClick: erpClosed };
 
-  // 5B. Interactive 3D Real-Physics Drive Simulation ("Drive Sim": 5 presets + Air/Leaf + Play/Pause)
+  // 5A. Stage 5.12 Live Interactive Cargo Sandbox (Custom L/W/H/kg/Qty/+Add Box -> 10/10 Pass -> Class 3+5.1 Hazmat Rejection -> Return to Verified Epoch)
+  const sandboxPassTest = await cdp.eval(`(async () => {
+    document.querySelector('.erp-plan-btn')?.click();
+    await new Promise(r => setTimeout(r, 350));
+    const dialog = document.querySelector('dialog.erp-dialog');
+    dialog?.querySelector('#tab-erp-sandbox')?.click();
+    await new Promise(r => setTimeout(r, 200));
+
+    const initialRows = dialog?.querySelectorAll('.sandbox-row').length ?? 0;
+    dialog?.querySelector('.sandbox-add-btn')?.click();
+    await new Promise(r => setTimeout(r, 150));
+    const afterAddRows = dialog?.querySelectorAll('.sandbox-row').length ?? 0;
+
+    // Edit custom box dimensions, kg, and qty on the newly added CUSTOM-1 row
+    const rows = [...(dialog?.querySelectorAll('.sandbox-row') ?? [])];
+    const customRow = rows[rows.length - 1];
+    const setNum = (el, val) => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      setter.call(el, String(val));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    const dimInputs = customRow?.querySelectorAll('.sandbox-dim-input');
+    if (dimInputs && dimInputs.length >= 3) {
+      setNum(dimInputs[0], '1100');
+      setNum(dimInputs[1], '900');
+      setNum(dimInputs[2], '950');
+    }
+    const kgInput = customRow?.querySelector('.sandbox-kg-input');
+    const qtyInput = customRow?.querySelector('.sandbox-qty-input');
+    if (kgInput) setNum(kgInput, '410');
+    if (qtyInput) setNum(qtyInput, '2');
+    await new Promise(r => setTimeout(r, 150));
+
+    // Pack & Verify in 3D (valid custom manifest -> 10/10 Pass)
+    dialog?.querySelector('.sandbox-pack-btn')?.click();
+    await new Promise(r => setTimeout(r, 650));
+    const dialogClosedOnPack = !(document.querySelector('dialog.erp-dialog')?.open ?? false);
+    const passHeadline = document.querySelector('.inspector-card__headline')?.textContent?.trim();
+    const passVerdict = document.querySelector('.verdict-pill--pass')?.textContent?.trim();
+    const hasReturnPill = !!document.querySelector('.sandbox-return-btn');
+    const passDiagText = document.querySelector('.diagnostics-toggle__label')?.textContent?.trim();
+
+    // Now test instant 49 CFR §177.848 Hazmat rejection (Class 3 + Class 5.1)
+    document.querySelector('.erp-plan-btn')?.click();
+    await new Promise(r => setTimeout(r, 320));
+    const d2 = document.querySelector('dialog.erp-dialog');
+    d2?.querySelector('#tab-erp-sandbox')?.click();
+    await new Promise(r => setTimeout(r, 180));
+    d2?.querySelector('.sandbox-hazmat-test-btn')?.click();
+    await new Promise(r => setTimeout(r, 150));
+    d2?.querySelector('.sandbox-pack-btn')?.click();
+    await new Promise(r => setTimeout(r, 750));
+
+    const failHeadline = document.querySelector('.inspector-card__headline')?.textContent?.trim();
+    const failSub = document.querySelector('.inspector-card__sub')?.textContent?.trim();
+    const failCallouts = [...document.querySelectorAll('.scene-callout')].map(el => el.textContent?.trim());
+    const failDiagText = document.querySelector('.diagnostics-toggle__label')?.textContent?.trim();
+    return {
+      initialRows,
+      afterAddRows,
+      dialogClosedOnPack,
+      passHeadline,
+      passVerdict,
+      hasReturnPill,
+      passDiagText,
+      failHeadline,
+      failSub,
+      failCallouts,
+      failDiagText,
+    };
+  })()`);
+  assert(
+    sandboxPassTest.afterAddRows === sandboxPassTest.initialRows + 1 &&
+      sandboxPassTest.dialogClosedOnPack &&
+      sandboxPassTest.passHeadline === 'Sandbox Verified' &&
+      sandboxPassTest.passVerdict === '10/10 Pass' &&
+      sandboxPassTest.hasReturnPill &&
+      sandboxPassTest.failHeadline === 'Sandbox Rejected' &&
+      sandboxPassTest.failSub?.includes('49 CFR §177.848 Hazmat') &&
+      sandboxPassTest.failCallouts.some((c) => c?.includes('49 CFR §177.848 Hazmat Rejected')),
+    `Live Cargo Sandbox test failed: ${JSON.stringify(sandboxPassTest)}`,
+  );
+  // Capture Stage 5.12 Live Cargo Sandbox 49 CFR §177.848 Hazmat Rejection 3D screenshot!
+  report.screenshots.push(await cdp.screenshot('preview-stage512-sandbox.png'));
+
+  // Return to Verified Epoch cleanly & verify SSOT unpolluted
+  const sandboxReturn = await cdp.eval(`(async () => {
+    document.querySelector('.sandbox-return-btn')?.click();
+    await new Promise(r => setTimeout(r, 350));
+    // Collapse diagnostics tray if auto-opened on rejection
+    const tray = document.querySelector('#verifier-diagnostics-tray');
+    if (tray) {
+      document.querySelector('.diagnostics-toggle')?.click();
+      await new Promise(r => setTimeout(r, 150));
+    }
+    return {
+      headline: document.querySelector('.inspector-card__headline')?.textContent?.trim(),
+      bannerGone: !document.querySelector('.sandbox-banner'),
+    };
+  })()`);
+  assert(
+    sandboxReturn.headline === '2 Trucks → 1 Truck' && sandboxReturn.bannerGone,
+    `Return to Verified Epoch failed: ${JSON.stringify(sandboxReturn)}`,
+  );
+  report.pass2_meso.liveCargoSandbox = { ...sandboxPassTest, sandboxReturn };
+
+  // 5B. Interactive 3D Real-Physics Drive Simulation ("Drive Sim": 5 presets + 4 layers + Air/Leaf + Play/Pause)
   const driveSimTest = await cdp.eval(`(async () => {
     const driveBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.trim() === 'Drive Sim');
     driveBtn?.click();
-    await new Promise(r => setTimeout(r, 350));
+    await new Promise(r => setTimeout(r, 700));
     const pop = document.querySelector('.drivesim-popover');
     const presetBtns = [...(pop?.querySelectorAll('.drivesim-pill-btn') ?? [])];
+    const layerBtns = [...(pop?.querySelectorAll('.drivesim-layer-chip') ?? [])];
+
+    // Verify all 4 visual layers default ON (aria-pressed="true") and toggle independently
+    const layersInitial = layerBtns.map(b => ({
+      label: b.textContent?.trim(),
+      pressed: b.getAttribute('aria-pressed'),
+    }));
+    const layerToggles = [];
+    for (const lb of layerBtns) {
+      lb.click();
+      await new Promise(r => setTimeout(r, 110));
+      const offState = lb.getAttribute('aria-pressed');
+      lb.click();
+      await new Promise(r => setTimeout(r, 110));
+      const onState = lb.getAttribute('aria-pressed');
+      layerToggles.push({
+        label: lb.textContent?.trim(),
+        offState,
+        onState,
+      });
+    }
+
     const maneuvers = [];
     for (const pb of presetBtns) {
       pb.click();
@@ -852,28 +1034,33 @@ try {
         readout: pop?.querySelector('.drivesim-readout')?.textContent?.trim() ?? '',
       });
     }
+
     // Toggle Air-Ride <-> Leaf-Spring on Rough Road and check K_dyn change (1.38x -> 2.52x)
     const suspBtn = pop?.querySelector('.drivesim-susp-btn');
     const beforeSusp = pop?.querySelector('.drivesim-readout')?.textContent?.trim() ?? '';
     suspBtn?.click();
     await new Promise(r => setTimeout(r, 220));
     const afterSusp = pop?.querySelector('.drivesim-readout')?.textContent?.trim() ?? '';
-    // Restore Air-Ride and select Brake -7% for live 3D simulation screenshot
+
+    // Restore Air-Ride and test Play/Pause, then settle on Brake -7% for hero screenshot
     suspBtn?.click();
     await new Promise(r => setTimeout(r, 120));
     const brakeBtn = presetBtns.find(b => b.textContent?.includes('Brake -7%'));
     brakeBtn?.click();
-    await new Promise(r => setTimeout(r, 650));
+    await new Promise(r => setTimeout(r, 750));
     const pauseBtn = pop?.querySelector('.drivesim-icon-btn');
     const playStateBefore = pauseBtn?.getAttribute('aria-pressed');
     pauseBtn?.click();
     await new Promise(r => setTimeout(r, 120));
     const playStateAfter = pauseBtn?.getAttribute('aria-pressed');
     pauseBtn?.click();
-    await new Promise(r => setTimeout(r, 200));
+    await new Promise(r => setTimeout(r, 260));
     return {
       popoverOpen: !!pop,
       presetCount: presetBtns.length,
+      layerCount: layerBtns.length,
+      layersInitial,
+      layerToggles,
       maneuvers,
       beforeSusp,
       afterSusp,
@@ -884,13 +1071,24 @@ try {
   assert(
     driveSimTest.popoverOpen &&
       driveSimTest.presetCount === 5 &&
+      driveSimTest.layerCount === 4 &&
+      driveSimTest.layersInitial.every((l) => l.pressed === 'true') &&
+      driveSimTest.layerToggles.every((l) => l.offState === 'false' && l.onState === 'true') &&
       driveSimTest.beforeSusp.includes('1.38×') &&
       driveSimTest.afterSusp.includes('2.52×') &&
       driveSimTest.playStateBefore === 'true' &&
       driveSimTest.playStateAfter === 'false',
     `Drive Sim test failed: ${JSON.stringify(driveSimTest)}`,
   );
-  report.screenshots.push(await cdp.screenshot('preview-stage510v-drivesim.png'));
+  report.screenshots.push(await cdp.screenshot('preview-stage511-drivesim-brake.png'));
+
+  // Capture Corner 0.5g + 50 mph crosswind 3D hero screenshot
+  await cdp.eval(`(async () => {
+    const cornerBtn = [...document.querySelectorAll('.drivesim-pill-btn')].find(b => b.textContent?.includes('Corner 0.5g'));
+    cornerBtn?.click();
+    await new Promise(r => setTimeout(r, 850));
+  })()`);
+  report.screenshots.push(await cdp.screenshot('preview-stage511-drivesim-corner.png'));
 
   // Turn Drive Sim OFF and reset grade to Flat 0% via Cruise so subsequent tests start clean
   await cdp.eval(`(async () => {
@@ -899,7 +1097,7 @@ try {
     await new Promise(r => setTimeout(r, 120));
     const driveBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.trim() === 'Drive Sim');
     driveBtn?.click();
-    await new Promise(r => setTimeout(r, 350));
+    await new Promise(r => setTimeout(r, 700));
   })()`);
   report.pass2_meso.driveSim = driveSimTest;
 
@@ -1083,8 +1281,8 @@ try {
   const viewportAudits = {};
   const viewports = [
     { name: '1440x900', width: 1440, height: 900, dpr: 1, mobile: false, shot: null },
-    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-stage510v-390.png' },
-    { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: 'preview-stage510v-360.png' },
+    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-stage512-390.png' },
+    { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: 'preview-stage512-360.png' },
   ];
 
   for (const vp of viewports) {

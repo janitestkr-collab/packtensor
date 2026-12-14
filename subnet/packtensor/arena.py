@@ -215,7 +215,7 @@ def main():
               [(k,r["verify_ms"]) for k,r in e["attacks"].items()])
     payload = dict(schema_version=1,units="mm, kg, ms",chain=chain,benchmark=bench,
                    laws_9=LAWS, standards_citations=STANDARDS, reference_freight_rates=RATES,
-                   synthetic_cargo=True, mode="local-replay", epochs=epochs,
+                   synthetic_cargo=True, mode="local-replay", epochs=epochs, onchain_live=None,
                    laws_10=LAWS_10,real_benchmarks=summary(),
                    attacks={"axle_overload":axle_attack(),"hazmat_segregation":hazmat_attack()},
                    sybil_invariance=[sybil_invariance(e) for e in epochs])

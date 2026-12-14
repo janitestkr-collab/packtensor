@@ -1,9 +1,24 @@
 # PackTensor engine
 
+## Quickstart
+
+    python -m pip install -r requirements.txt
+    python examples/custom_miner_template.py --self-test
+    python examples/custom_miner_template.py --serve --port 8104
+
+Edit `pack(manifest)` in the template. With dependencies installed, run
+`.\scripts\run_miner.ps1` or `sh scripts/run_miner.sh` for both steps.
+The loopback server pins the demo validator by default. For another validator,
+append `--validator <trusted-SS58>`. Give the validator operator the printed
+address for `--peer 4:<address>:127.0.0.1:8104` on the same host (use an
+available UID). Each start creates a fresh HTTP identity. This does not
+register a UID on chain.
+
+## Engine
+
 Run from this directory with Python 3.12.
 The committed replay is self-contained. Tests use loopback only.
 
-    python -m pip install -r requirements.txt
     python -m pytest -v
     python -m packtensor.vectors
     python -m packtensor.arena --offline --output exports/offline.json
@@ -366,3 +381,14 @@ requires a later reveal. With `--runtime-proof`, execution binds the last
 verified epoch to registered UIDs via pinned SS58 addresses. The validator
 and three miners must be distinct. Zero-score miners receive no vote.
 The [earlier testnet report](TESTNET_DEPLOY_REPORT.md) predates this roster.
+
+Run `python scripts/testnet_deploy.py --dry-run-bind` offline to inspect the
+proof schema without accessing a wallet, signing or writing. A fresh arena
+replay has `onchain_live: null`. Only a completed deployment with finalized
+weights (after reveal in protected mode) binds the matching
+`exports/onchain_proof.json` to `exports/epochs.json`. A copied proof alone
+cannot publish a live result. Counts describe one finalized vote and its
+participating UIDs, including the validator. Regenerating the replay resets
+the binding. If binding fails after finalization, preserve the receipt and
+investigate the export error before taking any further action. Never repeat
+a transaction to repair an export.
