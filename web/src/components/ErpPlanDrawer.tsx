@@ -1,5 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, RotateCcw, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Play,
+  RotateCcw,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import {
   BlockingDirection,
   CabType,
@@ -12,6 +22,7 @@ import {
   ReferenceFreightRates,
   StandaloneAxleOverloadReceipt,
   StandaloneHazmatReceipt,
+  SuspensionType,
   VehicleDynamicsReport,
 } from '../data/schema';
 import {
@@ -22,16 +33,11 @@ import {
   parseErpPayload,
   triggerFileDownload,
 } from '../engine/erp';
-import {
-  evaluateGradeProfiles,
-  formatMaterialLabel,
-  verifyRawLayout,
-} from '../engine/verifier';
+import { formatMaterialLabel } from '../engine/verifier';
 import {
   BRIDGE_GROUP_ORDER,
   GRADE_ORDER,
   carbonSavings,
-  evaluateDriveCycle,
 } from '../engine/vehicleDynamics';
 
 export type ErpPlanTab = 'plan' | 'erp' | 'vehicle';
@@ -46,9 +52,28 @@ interface ErpPlanDrawerProps {
   standaloneHazmat: StandaloneHazmatReceipt | null;
   loadingStepLimit: number | null;
   onLoadingStepLimitChange: (limit: number | null) => void;
+  cabType: CabType;
+  onCabTypeChange: (cab: CabType) => void;
+  fuelPct: FuelPct;
+  onFuelPctChange: (pct: FuelPct) => void;
+  suspensionType: SuspensionType;
+  onSuspensionTypeChange: (susp: SuspensionType) => void;
+  gradeProfile: GradeProfileId;
+  onGradeProfileChange: (grade: GradeProfileId) => void;
+  vehicleReport: VehicleDynamicsReport | null;
+  gradeProfilesMap: Record<GradeProfileId, GradeComparisonEntry>;
+  driveSimActive: boolean;
+  onToggleDriveSim: () => void;
 }
 
-const GRADE_LABELS: Record<GradeProfileId, string> = {
+const GRADE_SHORT_LABELS: Record<GradeProfileId, string> = {
+  flat_interstate: 'Flat 0%',
+  i80_donner_pass: 'I-80 6%',
+  i70_eisenhower: 'I-70 7%',
+  i80_donner_pass_east: '7.5%',
+};
+
+const GRADE_FULL_LABELS: Record<GradeProfileId, string> = {
   flat_interstate: 'Flat 0%',
   i80_donner_pass: 'I-80 Donner 6%',
   i70_eisenhower: 'I-70 Eisenhower 7%',
@@ -81,6 +106,18 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   standaloneHazmat,
   loadingStepLimit,
   onLoadingStepLimitChange,
+  cabType,
+  onCabTypeChange,
+  fuelPct,
+  onFuelPctChange,
+  suspensionType,
+  onSuspensionTypeChange,
+  gradeProfile,
+  onGradeProfileChange,
+  vehicleReport,
+  gradeProfilesMap,
+  driveSimActive,
+  onToggleDriveSim,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -88,9 +125,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   const pressedOutsideRef = useRef<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<ErpPlanTab>('plan');
-  const [cabType, setCabType] = useState<CabType>('day_cab');
-  const [fuelPct, setFuelPct] = useState<FuelPct>(100);
-  const [gradeProfile, setGradeProfile] = useState<GradeProfileId>('flat_interstate');
+  const [hazmatPreviewOpen, setHazmatPreviewOpen] = useState<boolean>(false);
   const [laneKm, setLaneKm] = useState<number>(1000);
   const [fleetMpg, setFleetMpg] = useState<number>(7);
   const [erpFormat, setErpFormat] = useState<ErpFormatId>('edi204');
@@ -114,38 +149,11 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   const currentStep: LoadingStep | null =
     totalSteps > 0 ? (steps[currentStepCount - 1] ?? null) : null;
 
-  // Deterministic Class-8 vehicle dynamics: SSOT for Day Cab, exact Python-parity live recompute for Sleeper Cab
-  const vehicleReport: VehicleDynamicsReport | null = useMemo(() => {
-    const ssotVd = activeSubmission.vehicleDynamics ?? scenario.vehicleDynamics;
-    if (cabType === 'day_cab' && ssotVd) {
-      return ssotVd;
-    }
-    const rawRes = verifyRawLayout(scenario.manifest, activeSubmission.rawLayout);
-    if (!rawRes.valid && !rawRes.vehicle_dynamics) {
-      return ssotVd;
-    }
-    return evaluateDriveCycle(
-      scenario.manifest,
-      activeSubmission.rawLayout,
-      rawRes,
-      scenario.manifest.suspension ?? 'air_ride',
-      cabType,
-    );
-  }, [activeSubmission, scenario, cabType]);
-
   const activeFuelState = vehicleReport
     ? fuelPct === 100
       ? vehicleReport.fuel_states.departure
       : vehicleReport.fuel_states.arrival
     : null;
-
-  // Live Corridor Grade comparison (SSOT for Winner C, exact Python-parity recompute for A/B)
-  const gradeProfilesMap: Record<GradeProfileId, GradeComparisonEntry> = useMemo(() => {
-    if (effectiveMinerId === 'beam_lns' && scenario.gradeProfiles) {
-      return scenario.gradeProfiles;
-    }
-    return evaluateGradeProfiles(scenario.manifest, activeSubmission.rawLayout);
-  }, [effectiveMinerId, scenario, activeSubmission.rawLayout]);
 
   const activeGrade = gradeProfilesMap[gradeProfile];
   const flatGrade = gradeProfilesMap.flat_interstate;
@@ -299,9 +307,17 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
         <header className="proof-sheet__header">
           <div className="proof-sheet__heading">
             <h2 id="erp-plan-title" className="proof-sheet__title">
-              ERP &amp; Loading Plan
+              {activeTab === 'vehicle' ? 'Vehicle & Physics' : 'ERP & Loading Plan'}
             </h2>
-            <span className="proof-sheet__scenario">{scenario.shortLabel}</span>
+            {activeTab === 'vehicle' ? (
+              <span className="proof-status proof-status--muted">
+                {driveSimActive || gradeProfile !== 'flat_interstate'
+                  ? 'Live Simulation'
+                  : scenario.shortLabel}
+              </span>
+            ) : (
+              <span className="proof-sheet__scenario">{scenario.shortLabel}</span>
+            )}
           </div>
           <button
             ref={closeBtnRef}
@@ -347,7 +363,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
               className="erp-tab-btn"
               onClick={() => setActiveTab('vehicle')}
             >
-              Vehicle &amp; Drive
+              Vehicle &amp; Physics
             </button>
           </div>
         </div>
@@ -711,445 +727,231 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
             >
               {vehicleReport && activeFuelState && (
                 <>
-                  {/* Section 1: Cab & Fuel Selector + Live FHWA 3-Axle Progress Bars */}
+                  {/* ABOVE THE FOLD 1: Class-8 5-Axle Rig SVG + 3 Horizontal Axle Load Bars */}
                   <section className="proof-section">
-                    <div className="proof-section__head">
-                      <h3 className="proof-section__title">
-                        Class-8 FHWA axle weights ({activeSubmission.name})
-                      </h3>
-                      <span
-                        className={`proof-status ${
-                          activeFuelState.axles.passed
-                            ? 'proof-status--emerald'
-                            : 'proof-status--crimson'
-                        }`}
+                    <div className="vd-visual-head">
+                      <h3 className="proof-section__title">Class-8 configuration</h3>
+                      <div className="vd-compact-controls">
+                        <div className="vd-mini-seg" role="group" aria-label="Tractor cab profile">
+                          <button
+                            type="button"
+                            className="vd-mini-seg__btn"
+                            aria-pressed={cabType === 'day_cab'}
+                            onClick={() => onCabTypeChange('day_cab')}
+                          >
+                            Day
+                          </button>
+                          <button
+                            type="button"
+                            className="vd-mini-seg__btn"
+                            aria-pressed={cabType === 'sleeper_cab'}
+                            onClick={() => onCabTypeChange('sleeper_cab')}
+                          >
+                            Sleeper
+                          </button>
+                        </div>
+
+                        <div className="vd-mini-seg" role="group" aria-label="Diesel fuel state">
+                          <button
+                            type="button"
+                            className="vd-mini-seg__btn mono"
+                            aria-pressed={fuelPct === 100}
+                            onClick={() => onFuelPctChange(100)}
+                          >
+                            Fuel 100%
+                          </button>
+                          <button
+                            type="button"
+                            className="vd-mini-seg__btn mono"
+                            aria-pressed={fuelPct === 10}
+                            onClick={() => onFuelPctChange(10)}
+                          >
+                            10%
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Crisp Inline SVG 5-Axle Class-8 Rig Silhouette (Day vs Sleeper + Live Fuel Bar) */}
+                    <div className="rig-svg-wrap">
+                      <svg
+                        viewBox="0 0 420 108"
+                        className="rig-svg"
+                        role="img"
+                        aria-label={`5-axle Class-8 ${cabType === 'sleeper_cab' ? 'Sleeper Cab' : 'Day Cab'} rig at ${fuelPct}% diesel fuel, GVW ${Math.round(activeFuelState.axles.gvw_kg).toLocaleString()} kg`}
                       >
-                        {activeFuelState.axles.passed ? 'FHWA Pass' : 'Overload'}
-                      </span>
+                        {/* Ground datum line */}
+                        <line x1="12" y1="98" x2="408" y2="98" className="rig-svg__ground" />
+
+                        {/* 40ft ISO Container Body & Corrugation */}
+                        <rect x="150" y="16" width="248" height="58" rx="3" className="rig-svg__trailer" />
+                        {[168, 186, 204, 222, 240, 258, 276, 294, 312, 330, 348, 366, 384].map((rx) => (
+                          <line key={rx} x1={rx} y1="20" x2={rx} y2="70" className="rig-svg__rib" />
+                        ))}
+                        {/* Trailer Chassis Beam & Landing Gear */}
+                        <rect x="148" y="74" width="250" height="5" rx="1.5" className="rig-svg__chassis" />
+                        <path d="M214 79 L214 91 M210 91 L218 91" className="rig-svg__stroke" />
+
+                        {/* Tractor Chassis Rail & Fifth-Wheel Coupler */}
+                        <rect x="26" y="77" width="144" height="5" rx="1.5" className="rig-svg__chassis" />
+                        <rect x="148" y="73" width="16" height="4" rx="1" className="rig-svg__chassis" />
+
+                        {/* Tractor Hood & Cab Silhouette: switches cleanly between Day Cab & Sleeper Cab */}
+                        {cabType === 'sleeper_cab' ? (
+                          <g>
+                            {/* Raised Aero Sleeper Fairing + Extended Berth */}
+                            <path
+                              d="M28 76 L28 60 Q30 51 44 49 L62 47 L69 27 Q76 18 102 18 L138 18 L138 76 Z"
+                              className="rig-svg__cab"
+                            />
+                            {/* Windshield & Side Door Window */}
+                            <path d="M68 47 L74 32 L92 32 L92 47 Z" className="rig-svg__glass" />
+                            {/* Sleeper Berth Upper Window */}
+                            <rect x="108" y="34" width="18" height="10" rx="2" className="rig-svg__glass" />
+                            <line x1="98" y1="20" x2="98" y2="75" className="rig-svg__rib" />
+                          </g>
+                        ) : (
+                          <g>
+                            {/* Compact Day Cab Profile (flat vertical rear cab wall) */}
+                            <path
+                              d="M28 76 L28 60 Q30 51 44 49 L62 47 L69 29 Q72 25 82 25 L108 25 L108 76 Z"
+                              className="rig-svg__cab"
+                            />
+                            {/* Windshield & Side Door Window */}
+                            <path d="M68 47 L74 32 L96 32 L96 47 Z" className="rig-svg__glass" />
+                          </g>
+                        )}
+
+                        {/* Live Diesel Fuel Tank & Dynamic Fill Bar (100% vs 10%) */}
+                        <rect x="72" y="68" width="42" height="9" rx="2" className="rig-svg__tank-track" />
+                        <rect
+                          x="73.5"
+                          y="69.5"
+                          width={fuelPct === 100 ? 39 : 6}
+                          height="6"
+                          rx="1.2"
+                          className={fuelPct === 100 ? 'rig-svg__tank-fill--full' : 'rig-svg__tank-fill--low'}
+                        />
+
+                        {/* 5-Axle Wheel Sets: Steer (1), Drive Tandem (2-3), Trailer Tandem (4-5) */}
+                        {[
+                          { cx: 50, group: 'steer' },
+                          { cx: 146, group: 'drive' },
+                          { cx: 170, group: 'drive' },
+                          { cx: 342, group: 'trailer' },
+                          { cx: 366, group: 'trailer' },
+                        ].map((w) => (
+                          <g key={w.cx}>
+                            <circle cx={w.cx} cy="87" r="10.5" className="rig-svg__tire" />
+                            <circle cx={w.cx} cy="87" r="5" className="rig-svg__rim" />
+                            <circle cx={w.cx} cy="87" r="1.8" className="rig-svg__hub" />
+                          </g>
+                        ))}
+                      </svg>
                     </div>
 
-                    <div className="vd-selector-grid">
-                      <div className="vd-seg-track" role="group" aria-label="Tractor cab profile">
-                        <button
-                          type="button"
-                          className="vd-seg-btn"
-                          aria-pressed={cabType === 'day_cab'}
-                          onClick={() => setCabType('day_cab')}
-                        >
-                          Day Cab 7,257 kg
-                        </button>
-                        <button
-                          type="button"
-                          className="vd-seg-btn"
-                          aria-pressed={cabType === 'sleeper_cab'}
-                          onClick={() => setCabType('sleeper_cab')}
-                        >
-                          Sleeper 8,391 kg
-                        </button>
-                      </div>
-
-                      <div className="vd-seg-track" role="group" aria-label="Diesel fuel state">
-                        <button
-                          type="button"
-                          className="vd-seg-btn"
-                          aria-pressed={fuelPct === 100}
-                          onClick={() => setFuelPct(100)}
-                        >
-                          100% Fuel (+643 kg)
-                        </button>
-                        <button
-                          type="button"
-                          className="vd-seg-btn"
-                          aria-pressed={fuelPct === 10}
-                          onClick={() => setFuelPct(10)}
-                        >
-                          10% Arrival (+64 kg)
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="erp-note mono">
-                      {cabType === 'day_cab'
-                        ? `Dry 7,257 kg, 85 kg Driver LHD (-600 mm) + 25 kg gear, Fuel +${activeFuelState.axles.diesel_kg} kg`
-                        : `Dry 8,391 kg, 85 kg Driver LHD (-600 mm) + 95 kg bunk/supplies, Fuel +${activeFuelState.axles.diesel_kg} kg`}
-                      {activeFuelState.axles.reefer_diesel_kg > 0
-                        ? `, Reefer +${activeFuelState.axles.reefer_diesel_kg} kg`
-                        : ''}
-                    </p>
-
-                    <div className="axle-bar-list">
+                    {/* 3 Clean Horizontal Axle Load Bars Directly Underneath Steer / Drive / Trailer */}
+                    <div className="axle-trio-grid" aria-label="FHWA 3-group axle weights">
                       {(
                         [
                           {
                             key: 'steer',
-                            label: 'Steer Axle',
+                            label: 'Steer',
                             val: activeFuelState.axles.steer_kg,
                             limit: activeFuelState.axles.limits_kg.steer_kg,
                           },
                           {
                             key: 'drive',
-                            label: 'Drive Tandem',
+                            label: 'Drive',
                             val: activeFuelState.axles.drive_tandem_kg,
                             limit: activeFuelState.axles.limits_kg.drive_tandem_kg,
                           },
                           {
                             key: 'trailer',
-                            label: 'Trailer Tandem',
+                            label: 'Trailer',
                             val: activeFuelState.axles.trailer_tandem_kg,
                             limit: activeFuelState.axles.limits_kg.trailer_tandem_kg,
-                          },
-                          {
-                            key: 'gvw',
-                            label: 'Gross Vehicle Weight (GVW)',
-                            val: activeFuelState.axles.gvw_kg,
-                            limit: activeFuelState.axles.limits_kg.gvw_kg,
                           },
                         ] as const
                       ).map((row) => {
                         const ratio = row.val / row.limit;
                         const over = row.val > row.limit;
                         return (
-                          <div key={row.key} className="axle-bar-item">
-                            <div className="axle-bar-head">
-                              <span className="axle-bar-label">{row.label}</span>
-                              <span
-                                className={`axle-bar-val mono ${over ? 'axle-bar-val--danger' : ''}`}
-                              >
-                                {Math.round(row.val).toLocaleString()} /{' '}
-                                {row.limit.toLocaleString()} kg ({(ratio * 100).toFixed(1)}%)
+                          <div
+                            key={row.key}
+                            className="axle-trio-item"
+                            title={`${row.label}: ${Math.round(row.val).toLocaleString()} / ${row.limit.toLocaleString()} kg (${(ratio * 100).toFixed(1)}%)`}
+                          >
+                            <div className="axle-trio-item__head">
+                              <span className="axle-trio-item__label">{row.label}</span>
+                              <span className="axle-trio-item__pct mono">
+                                {(ratio * 100).toFixed(0)}%
                               </span>
                             </div>
-                            <div className="load-bar-track" aria-hidden="true">
+                            <div className="axle-trio-track" aria-hidden="true">
                               <div
-                                className={`load-bar-fill ${
-                                  over ? 'load-bar-fill--danger' : 'load-bar-fill--safe'
+                                className={`axle-trio-fill ${
+                                  over ? 'axle-trio-fill--danger' : 'axle-trio-fill--pass'
                                 }`}
                                 style={{
-                                  transform: `scaleX(${Math.max(0.03, Math.min(1, ratio))})`,
+                                  transform: `scaleX(${Math.max(0.04, Math.min(1, ratio))})`,
                                 }}
                               />
                             </div>
+                            <span
+                              className={`axle-trio-item__val mono ${
+                                over ? 'axle-bar-val--danger' : ''
+                              }`}
+                            >
+                              {Math.round(row.val).toLocaleString()} kg
+                            </span>
                           </div>
                         );
                       })}
                     </div>
 
-                    {standaloneAxleOverload && (
-                      <div className="vd-overload-receipt" role="note">
-                        <div className="vd-overload-receipt__head">
-                          <span className="vd-overload-receipt__title">
-                            20t Front-Heavy Axle Overload
-                          </span>
-                          <span className="proof-status proof-status--crimson mono">
-                            Rejected ({standaloneAxleOverload.violationType})
-                          </span>
-                        </div>
-                        <p className="vd-overload-receipt__body mono">
-                          Drive tandem{' '}
-                          {standaloneAxleOverload.driveTandemKg.toLocaleString('en-US', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}{' '}
-                          kg &gt; {standaloneAxleOverload.driveLimitKg.toLocaleString()} kg FHWA
-                          limit (Steer {Math.round(standaloneAxleOverload.steerKg).toLocaleString()}{' '}
-                          kg, GVW {Math.round(standaloneAxleOverload.gvwKg).toLocaleString()} kg,{' '}
-                          {standaloneAxleOverload.verifyMs.toFixed(2)} ms)
-                        </p>
-                      </div>
-                    )}
-                  </section>
-
-                  {/* Section 2: Tire (295/75R22.5 @ 110 PSI), Suspension PSD & ISO 1496-1 Floor/Lashing */}
-                  <section className="proof-section">
-                    <div className="proof-section__head">
-                      <h3 className="proof-section__title">
-                        Tires ({activeFuelState.tires.size} @ {activeFuelState.tires.cold_psi} PSI)
-                        &amp; ASTM D4169 PSD
-                      </h3>
+                    <div className="vd-gvw-strip">
+                      <span className="vd-gvw-strip__metric mono">
+                        GVW {Math.round(activeFuelState.axles.gvw_kg).toLocaleString()} /{' '}
+                        {activeFuelState.axles.limits_kg.gvw_kg.toLocaleString()} kg (
+                        {(
+                          (activeFuelState.axles.gvw_kg /
+                            activeFuelState.axles.limits_kg.gvw_kg) *
+                          100
+                        ).toFixed(1)}
+                        %)
+                      </span>
                       <span
                         className={`proof-status ${
-                          activeFuelState.tires.passed &&
-                          vehicleReport.floor.passed &&
-                          vehicleReport.lashing.passed
+                          activeFuelState.axles.passed && activeFuelState.bridge.passed
                             ? 'proof-status--emerald'
                             : 'proof-status--crimson'
                         }`}
                       >
-                        {activeFuelState.tires.passed ? 'Static Ratings Pass' : 'Tire Overload'}
+                        {activeFuelState.axles.passed && activeFuelState.bridge.passed
+                          ? 'FHWA + Bridge Pass'
+                          : 'Overload'}
                       </span>
-                    </div>
-
-                    <div
-                      className="vd-compare-table"
-                      role="table"
-                      aria-label="Air-Ride vs Leaf-Spring suspension comparison"
-                    >
-                      <div className="vd-compare-row vd-compare-row--head" role="row">
-                        <span role="columnheader">Metric (ASTM D4169)</span>
-                        <span role="columnheader" className="mono">
-                          Air-Ride 1.5 Hz
-                        </span>
-                        <span role="columnheader" className="mono">
-                          Leaf-Spring 3.5 Hz
-                        </span>
-                      </div>
-                      <div className="vd-compare-row" role="row">
-                        <span role="cell">Sprung Grms</span>
-                        <span role="cell" className="mono">
-                          {vehicleReport.suspensions.air_ride.grms_sprung.toFixed(3)} g
-                        </span>
-                        <span role="cell" className="mono">
-                          {vehicleReport.suspensions.leaf_spring.grms_sprung.toFixed(3)} g
-                        </span>
-                      </div>
-                      <div className="vd-compare-row" role="row">
-                        <span role="cell">Vertical K_dyn</span>
-                        <span role="cell" className="mono">
-                          {vehicleReport.suspensions.air_ride.k_dyn_vertical.toFixed(2)}×
-                        </span>
-                        <span role="cell" className="mono">
-                          {vehicleReport.suspensions.leaf_spring.k_dyn_vertical.toFixed(2)}×
-                        </span>
-                      </div>
-                      <div className="vd-compare-row" role="row">
-                        <span role="cell">Static Deflection</span>
-                        <span role="cell" className="mono">
-                          {vehicleReport.suspensions.air_ride.static_deflection_mm.toFixed(1)} mm
-                        </span>
-                        <span role="cell" className="mono">
-                          {vehicleReport.suspensions.leaf_spring.static_deflection_mm.toFixed(1)} mm
-                        </span>
-                      </div>
-                      <div className="vd-compare-row" role="row">
-                        <span role="cell">0.5g Body Roll</span>
-                        <span role="cell" className="mono">
-                          {vehicleReport.suspensions.air_ride.roll_angle_deg_05g.toFixed(2)}°
-                        </span>
-                        <span role="cell" className="mono">
-                          {vehicleReport.suspensions.leaf_spring.roll_angle_deg_05g.toFixed(2)}°
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="step-focus-summary">
-                      <div className="step-focus-row">
-                        <span className="step-focus-key">
-                          295/75R22.5 Load Range {activeFuelState.tires.load_range} (Steer / Drive /
-                          Trailer)
-                        </span>
-                        <span className="step-focus-val mono">
-                          {Math.round(activeFuelState.tires.steer.static_kg).toLocaleString()} /{' '}
-                          {Math.round(activeFuelState.tires.drive_tandem.static_kg).toLocaleString()}{' '}
-                          /{' '}
-                          {Math.round(
-                            activeFuelState.tires.trailer_tandem.static_kg,
-                          ).toLocaleString()}{' '}
-                          kg
-                        </span>
-                      </div>
-                      <div className="step-focus-row">
-                        <span className="step-focus-key">ISO 1496-1 floor bearing</span>
-                        <span className="step-focus-val mono">
-                          {Math.round(vehicleReport.floor.peak_kg_m2).toLocaleString()} /{' '}
-                          {vehicleReport.floor.limit_kg_m2.toLocaleString()} kg/m² (
-                          {(
-                            (vehicleReport.floor.peak_kg_m2 / vehicleReport.floor.limit_kg_m2) *
-                            100
-                          ).toFixed(1)}
-                          %, {vehicleReport.floor.critical_box ?? '—'})
-                        </span>
-                      </div>
-                      <div className="step-focus-row">
-                        <span className="step-focus-key">
-                          ISO 1496-1 lashing ({vehicleReport.lashing.rings} rings)
-                        </span>
-                        <span className="step-focus-val mono">
-                          {vehicleReport.lashing.demand_daN.toLocaleString()} /{' '}
-                          {vehicleReport.lashing.total_capacity_daN.toLocaleString()} daN (
-                          {vehicleReport.lashing.utilization_pct.toFixed(2)}%)
-                        </span>
-                      </div>
                     </div>
                   </section>
 
-                  {/* Section 3: Rigid-Body Inertia, SAE J1252 Drag & Honest 50 mph Crosswind Advisory */}
+                  {/* ABOVE THE FOLD 2: Road Grade & Slope Segmented Pill + Slope Triangle + Chip */}
                   <section className="proof-section">
                     <div className="proof-section__head">
-                      <h3 className="proof-section__title">
-                        Rigid-body inertia &amp; SAE J1252 aero
-                      </h3>
-                      <span className="proof-status proof-status--emerald mono">
-                        {(
-                          scenario.cruiseComparison?.avoided_drag_power_kW ??
-                          vehicleReport.aerodynamics.P_drag_kW
-                        ).toFixed(2)}{' '}
-                        kW saved
-                      </span>
-                    </div>
-
-                    <div className="vd-inertia-grid" aria-label="Cargo rigid-body inertia tensor">
-                      <div className="vd-metric-cell">
-                        <span className="vd-metric-cell__label">I_xx Roll</span>
-                        <span className="vd-metric-cell__val mono">
-                          {Math.round(vehicleReport.inertia.I_xx).toLocaleString()} kg·m²
-                        </span>
-                      </div>
-                      <div className="vd-metric-cell">
-                        <span className="vd-metric-cell__label">I_yy Pitch</span>
-                        <span className="vd-metric-cell__val mono">
-                          {Math.round(vehicleReport.inertia.I_yy).toLocaleString()} kg·m²
-                        </span>
-                      </div>
-                      <div className="vd-metric-cell">
-                        <span className="vd-metric-cell__label">I_zz Yaw</span>
-                        <span className="vd-metric-cell__val mono">
-                          {Math.round(vehicleReport.inertia.I_zz).toLocaleString()} kg·m²
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="step-focus-summary">
-                      <div className="step-focus-row">
-                        <span className="step-focus-key">
-                          SAE J1252 cruise drag ({vehicleReport.aerodynamics.speed_kmh} km/h)
-                        </span>
-                        <span className="step-focus-val step-focus-val--emerald mono">
-                          {vehicleReport.aerodynamics.P_drag_kW.toFixed(2)} kW (
-                          {Math.round(vehicleReport.aerodynamics.F_drag_N).toLocaleString()} N)
-                          eliminated per avoided truck
-                        </span>
-                      </div>
-                      <div className="step-focus-row">
-                        <span className="step-focus-key">Combined CG height / still SRT</span>
-                        <span className="step-focus-val mono">
-                          h_cg {activeFuelState.crosswind.h_cg_total_m.toFixed(2)} m, still SRT{' '}
-                          {activeFuelState.crosswind.SRT_still_g.toFixed(3)} g
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="vd-advisory" role="note" aria-label="Crosswind rollover advisory">
-                      <div className="vd-advisory__head">
-                        <span className="vd-advisory__title">
-                          50 mph Crosswind Rollover Advisory
-                        </span>
-                        <span className="proof-status proof-status--amber mono">
-                          SRT {activeFuelState.crosswind.SRT_g.toFixed(3)} g (Speed Advisory)
-                        </span>
-                      </div>
-                      <p className="vd-advisory__body">
-                        Warning: simultaneous 0.5g curve + 50 mph beam crosswind (
-                        {Math.round(activeFuelState.crosswind.M_wind_Nm).toLocaleString()} N·m)
-                        lowers modeled SRT to{' '}
-                        <strong className="mono">
-                          {activeFuelState.crosswind.SRT_g.toFixed(3)} g
-                        </strong>{' '}
-                        (&lt; 0.50 g; wheel-lift risk). Reduce speed in high winds (screening
-                        estimate, not a rollover certification).
-                      </p>
-                    </div>
-                  </section>
-
-                  {/* Section 4: 23 U.S.C. §127 10-Group Federal Bridge Formula B */}
-                  <section className="proof-section">
-                    <div className="proof-section__head">
-                      <h3 className="proof-section__title">
-                        Federal Bridge Formula B (23 U.S.C. §127)
-                      </h3>
-                      <span
-                        className={`proof-status mono ${
-                          activeFuelState.bridge.passed
-                            ? 'proof-status--emerald'
-                            : 'proof-status--crimson'
-                        }`}
+                      <h3 className="proof-section__title">Road grade &amp; slope</h3>
+                      <button
+                        type="button"
+                        className={`vd-sim-link ${driveSimActive ? 'vd-sim-link--active' : ''}`}
+                        aria-pressed={driveSimActive}
+                        onClick={onToggleDriveSim}
                       >
-                        {
-                          BRIDGE_GROUP_ORDER.filter((k) => activeFuelState.bridge.groups[k]?.pass)
-                            .length
-                        }
-                        /{BRIDGE_GROUP_ORDER.length} Groups Pass
-                      </span>
-                    </div>
-
-                    <p className="erp-note">
-                      5-axle Class-8 consecutive axle groups at {fuelPct}% fuel (static equal
-                      tandem split; inner bridge 2-5 and overall 1-5 checked alongside tandems).
-                    </p>
-
-                    <div
-                      className="data-table-wrap"
-                      tabIndex={0}
-                      role="region"
-                      aria-label="23 U.S.C. 127 10-group Federal Bridge Formula table"
-                    >
-                      <table className="compact-table">
-                        <thead>
-                          <tr>
-                            <th scope="col">Group</th>
-                            <th scope="col" className="mono">
-                              Span (ft)
-                            </th>
-                            <th scope="col" className="mono">
-                              Actual (kg)
-                            </th>
-                            <th scope="col" className="mono">
-                              Limit (kg)
-                            </th>
-                            <th scope="col">Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {BRIDGE_GROUP_ORDER.map((gk) => {
-                            const g = activeFuelState.bridge.groups[gk];
-                            if (!g) return null;
-                            const tag = BRIDGE_GROUP_NOTES[gk];
-                            return (
-                              <tr key={gk}>
-                                <th scope="row" className="mono">
-                                  {gk}
-                                  {tag ? ` (${tag})` : ''}
-                                </th>
-                                <td className="mono">{g.L_ft.toFixed(2)}</td>
-                                <td className="mono">{Math.round(g.actual_kg).toLocaleString()}</td>
-                                <td className="mono">
-                                  {Math.round(g.bridge_limit_kg).toLocaleString()}
-                                </td>
-                                <td
-                                  className={`mono ${
-                                    g.pass
-                                      ? 'compact-table__val--emerald'
-                                      : 'compact-table__val--crimson'
-                                  }`}
-                                >
-                                  {g.pass ? 'Pass' : 'Over'}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </section>
-
-                  {/* Section 5: Interstate Corridor Mountain Grade Selector */}
-                  <section className="proof-section">
-                    <div className="proof-section__head">
-                      <h3 className="proof-section__title">
-                        Corridor grade braking &amp; friction
-                      </h3>
-                      <span
-                        className={`proof-status mono ${
-                          activeGrade.valid ? 'proof-status--emerald' : 'proof-status--amber'
-                        }`}
-                      >
-                        {activeGrade.valid
-                          ? `${activeGrade.braking_g.toFixed(3)} g Pass`
-                          : `${activeGrade.braking_g.toFixed(3)} g Advisory`}
-                      </span>
+                        <Play size={11} aria-hidden="true" />
+                        <span>{driveSimActive ? '3D Sim Active' : 'Simulate 3D'}</span>
+                      </button>
                     </div>
 
                     <div
-                      className="vd-grade-grid"
+                      className="vd-grade-seg"
                       role="group"
                       aria-label="Interstate corridor grade profile"
                     >
@@ -1157,90 +959,121 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                         <button
                           key={gp}
                           type="button"
-                          className="vd-grade-btn"
+                          className="vd-grade-seg__btn"
                           aria-pressed={gradeProfile === gp}
-                          onClick={() => setGradeProfile(gp)}
+                          onClick={() => onGradeProfileChange(gp)}
                         >
-                          {GRADE_LABELS[gp]}
+                          {GRADE_SHORT_LABELS[gp]}
                         </button>
                       ))}
                     </div>
 
-                    <div className="step-focus-summary">
-                      <div className="step-focus-row">
-                        <span className="step-focus-key">
-                          Downhill demand (0.8g + g sin θ) / normal cos θ
-                        </span>
-                        <span className="step-focus-val mono">
-                          {activeGrade.braking_g.toFixed(3)} g / cos θ{' '}
-                          {activeGrade.cos_theta.toFixed(4)}
+                    <div className="vd-grade-telemetry">
+                      <div className="vd-grade-g">
+                        <svg
+                          viewBox="0 0 32 18"
+                          className="slope-tri-svg"
+                          aria-hidden="true"
+                        >
+                          <line x1="2" y1="15" x2="30" y2="15" className="slope-tri-svg__base" />
+                          <line
+                            x1="2"
+                            y1={15 - Math.round((activeGrade.grade_pct / 7.5) * 11)}
+                            x2="30"
+                            y2="15"
+                            className="slope-tri-svg__ramp"
+                          />
+                        </svg>
+                        <span className="vd-grade-g__val mono">
+                          {activeGrade.braking_g.toFixed(2)}g
                         </span>
                       </div>
-                      <div className="step-focus-row">
-                        <span className="step-focus-key">Forward lashing demand (unblocked)</span>
-                        <span className="step-focus-val mono">
-                          {activeGrade.forward_lashing_daN.toLocaleString()} daN
-                          {gradeLashDelta > 0 ? ` (+${gradeLashDelta.toLocaleString()} daN vs Flat)` : ''}
-                        </span>
-                      </div>
-                      {activeGrade.min_friction_margin_g !== null && (
-                        <div className="step-focus-row">
-                          <span className="step-focus-key">Minimum friction margin</span>
-                          <span className="step-focus-val mono">
-                            {activeGrade.min_friction_margin_g.toFixed(3)} g
+
+                      {!activeGrade.valid ? (
+                        <span className="vd-grade-chip vd-grade-chip--amber" role="status">
+                          <AlertTriangle size={12} aria-hidden="true" />
+                          <span>
+                            {activeGrade.grade_pct % 1 === 0
+                              ? activeGrade.grade_pct.toFixed(0)
+                              : activeGrade.grade_pct.toFixed(1)}
+                            % Grade: {activeGrade.offending_box_ids.join(', ') || 'Unit'} Restraint
+                            Advisory
                           </span>
-                        </div>
+                        </span>
+                      ) : (
+                        <span className="vd-grade-chip vd-grade-chip--emerald" role="status">
+                          <Check size={12} aria-hidden="true" />
+                          <span>0% Flat: All Units Secured</span>
+                        </span>
                       )}
                     </div>
-
-                    {!activeGrade.valid && (
-                      <div
-                        className="vd-advisory"
-                        role="note"
-                        aria-label="Downhill corridor tipping advisory"
-                      >
-                        <div className="vd-advisory__head">
-                          <span className="vd-advisory__title">
-                            Downhill Grade Tipping Advisory ({GRADE_LABELS[gradeProfile]})
-                          </span>
-                          <span className="proof-status proof-status--amber mono">
-                            {activeGrade.violation_type ?? 'road_tipping'}
-                          </span>
-                        </div>
-                        <p className="vd-advisory__body">
-                          On {activeGrade.grade_pct.toFixed(1)}% descent, effective forward demand
-                          rises to <strong className="mono">{activeGrade.braking_g.toFixed(3)} g</strong>{' '}
-                          while deck normal drops to{' '}
-                          <strong className="mono">{activeGrade.cos_theta.toFixed(4)}</strong>.
-                          Unblocked unit{' '}
-                          <strong className="mono">
-                            {activeGrade.offending_box_ids.join(', ') || 'unit'}
-                          </strong>{' '}
-                          requires bulkhead blocking or supplemental top-over restraint before
-                          mountain descent (I-80 East 7.5% is an unverified stress case).
-                        </p>
-                      </div>
-                    )}
                   </section>
 
-                  {/* Section 6: EPA SmartWay & GLEC Diesel / CO2 Savings (Editable, Modeled Reference) */}
+                  {/* ABOVE THE FOLD 3: Environmental Impact Apple-Health Comparison Bars + Inline Inputs */}
                   <section className="proof-section">
                     <div className="proof-section__head">
-                      <h3 className="proof-section__title">
-                        EPA SmartWay &amp; GLEC diesel / CO₂ savings
-                      </h3>
+                      <h3 className="proof-section__title">Environmental impact</h3>
                       <span className="proof-status proof-status--muted">Modeled Reference</span>
                     </div>
 
-                    <p className="erp-note">
-                      Modeled from EPA 10.180 kg CO₂/US gal (TTW) and illustrative GLEC-style 1.20×
-                      WTW reference (12.216 kg/gal). Editable MPG and lane distance; not a
-                      carrier-audited Scope 3 certificate.
-                    </p>
+                    {carbonReport && carbonReport.comparison_available ? (
+                      <div className="co2-compare" aria-label="EPA CO2 freight intensity comparison">
+                        {(() => {
+                          const baseG = carbonReport.baseline_intensity_g_co2_per_ton_mile ?? 162;
+                          const winG = carbonReport.intensity_g_co2_per_ton_mile;
+                          const winRatio = baseG > 0 ? Math.max(0.08, Math.min(1, winG / baseG)) : 0.5;
+                          const pctDrop = baseG > 0 ? Math.round((1 - winG / baseG) * 100) : 50;
+                          return (
+                            <>
+                              <div className="co2-bar-row">
+                                <span className="co2-bar-row__label">
+                                  {carbonReport.baseline_trucks} Trucks
+                                </span>
+                                <div className="co2-bar-track" aria-hidden="true">
+                                  <div
+                                    className="co2-bar-fill co2-bar-fill--slate"
+                                    style={{ transform: 'scaleX(1)' }}
+                                  />
+                                </div>
+                                <span className="co2-bar-row__val mono">
+                                  {Math.round(baseG)} g
+                                </span>
+                              </div>
 
-                    <div className="freight-inputs">
-                      <label className="freight-field" htmlFor="carbon-lane-km">
-                        <span className="freight-field__label">Lane distance (km)</span>
+                              <div className="co2-bar-row">
+                                <span className="co2-bar-row__label">
+                                  {carbonReport.trucks} Truck
+                                </span>
+                                <div className="co2-bar-track" aria-hidden="true">
+                                  <div
+                                    className="co2-bar-fill co2-bar-fill--emerald"
+                                    style={{ transform: `scaleX(${winRatio})` }}
+                                  />
+                                </div>
+                                <span className="co2-bar-row__val co2-bar-row__val--emerald mono">
+                                  {Math.round(winG)} g
+                                </span>
+                              </div>
+
+                              <div className="co2-delta-row mono">
+                                <span className="co2-delta-row__pct">-{pctDrop}% intensity</span>
+                                <span className="co2-delta-row__kg">
+                                  {(carbonReport.co2_ttw_kg_saved ?? 0).toFixed(1)} kg CO₂ saved
+                                </span>
+                              </div>
+                            </>
+                          );
+                        })()}
+                      </div>
+                    ) : (
+                      <div className="erp-error" role="alert">
+                        Enter positive finite lane distance (km) and fuel economy (MPG).
+                      </div>
+                    )}
+
+                    <div className="co2-inline-inputs">
+                      <label className="co2-mini-field" htmlFor="carbon-lane-km">
+                        <span className="co2-mini-field__label">Lane</span>
                         <input
                           id="carbon-lane-km"
                           name="lane_km"
@@ -1249,14 +1082,15 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                           min={1}
                           max={100000}
                           step={50}
-                          className="freight-input mono"
+                          className="co2-mini-input mono"
                           value={laneKm}
                           onChange={(e) => setLaneKm(Number(e.target.value))}
                         />
+                        <span className="co2-mini-field__unit mono">km</span>
                       </label>
 
-                      <label className="freight-field" htmlFor="carbon-mpg">
-                        <span className="freight-field__label">Fleet economy (MPG)</span>
+                      <label className="co2-mini-field" htmlFor="carbon-mpg">
+                        <span className="co2-mini-field__label">Fleet</span>
                         <input
                           id="carbon-mpg"
                           name="fleet_mpg"
@@ -1265,98 +1099,51 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                           min={1}
                           max={100}
                           step={0.5}
-                          className="freight-input mono"
+                          className="co2-mini-input mono"
                           value={fleetMpg}
                           onChange={(e) => setFleetMpg(Number(e.target.value))}
                         />
+                        <span className="co2-mini-field__unit mono">MPG</span>
                       </label>
                     </div>
-
-                    {carbonReport && carbonReport.comparison_available ? (
-                      <div className="step-focus-summary">
-                        <div className="step-focus-row">
-                          <span className="step-focus-key">
-                            Diesel avoided ({carbonReport.trucks_saved} truck saved)
-                          </span>
-                          <span className="step-focus-val step-focus-val--emerald mono">
-                            {(carbonReport.liters_saved ?? 0).toFixed(1)} L (
-                            {(carbonReport.gallons_saved ?? 0).toFixed(1)} US gal)
-                          </span>
-                        </div>
-                        <div className="step-focus-row">
-                          <span className="step-focus-key">EPA TTW CO₂ avoided (10.180 kg/gal)</span>
-                          <span className="step-focus-val step-focus-val--emerald mono">
-                            {(carbonReport.co2_ttw_kg_saved ?? 0).toFixed(1)} kg CO₂
-                          </span>
-                        </div>
-                        <div className="step-focus-row">
-                          <span className="step-focus-key">
-                            GLEC-style WTW ref (1.20×, 12.216 kg/gal)
-                          </span>
-                          <span className="step-focus-val mono">
-                            {(carbonReport.co2e_wtw_kg_saved ?? 0).toFixed(1)} kg CO₂e
-                          </span>
-                        </div>
-                        <div className="step-focus-row">
-                          <span className="step-focus-key">
-                            Freight intensity (FFD → Beam + LNS)
-                          </span>
-                          <span className="step-focus-val mono">
-                            {(carbonReport.baseline_intensity_g_co2_per_ton_mile ?? 0).toFixed(1)} →{' '}
-                            {carbonReport.intensity_g_co2_per_ton_mile.toFixed(1)} g CO₂/ton-mi
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="erp-error" role="alert">
-                        Enter positive finite lane distance (km) and fuel economy (MPG).
-                      </div>
-                    )}
                   </section>
 
-                  {/* Section 7: Law 10 — 49 CFR §177.848 & §177.841(e) Hazmat Segregation */}
+                  {/* ABOVE THE FOLD 4: Law 10 Hazmat Guard Single Crisp Green Shield Row */}
                   <section className="proof-section">
-                    <div className="proof-section__head">
-                      <h3 className="proof-section__title">
-                        Law 10: Hazmat segregation (49 CFR §177.848)
-                      </h3>
-                      <span className="proof-status proof-status--emerald">
-                        {scenario.laws10Status?.hazmat_segregation === 'passed'
-                          ? 'Active Pass'
-                          : 'Guard Armed (No Hazmat)'}
-                      </span>
-                    </div>
-
-                    <div className="step-focus-summary">
-                      <div className="step-focus-row">
-                        <span className="step-focus-key">Active manifest status</span>
-                        <span className="step-focus-val mono">
+                    <div className="law10-shield-row">
+                      <span className="law10-shield-row__left">
+                        <ShieldCheck size={15} aria-hidden="true" />
+                        <span>
+                          Law 10: 49 CFR Hazmat{' '}
                           {scenario.laws10Status?.hazmat_segregation === 'passed'
-                            ? 'All hazmat pairs segregated'
-                            : 'Non-hazmat manifest (Law 10 active)'}
+                            ? 'Segregation Pass'
+                            : 'Guard Armed'}
                         </span>
-                      </div>
-                      <div className="step-focus-row">
-                        <span className="step-focus-key">Policy matrix (conservative project rules)</span>
-                        <span className="step-focus-val mono">
-                          9 X-prohibited pairs, 600 / 1,000 mm O clearance
-                        </span>
-                      </div>
+                      </span>
+                      {standaloneHazmat && (
+                        <button
+                          type="button"
+                          className="law10-preview-btn"
+                          aria-expanded={hazmatPreviewOpen}
+                          onClick={() => setHazmatPreviewOpen((v) => !v)}
+                        >
+                          {hazmatPreviewOpen ? 'Hide 3+5.1' : 'Class 3+5.1 Test'}
+                        </button>
+                      )}
                     </div>
 
-                    {standaloneHazmat && (
+                    {hazmatPreviewOpen && standaloneHazmat && (
                       <div className="vd-overload-receipt" role="note">
                         <div className="vd-overload-receipt__head">
                           <span className="vd-overload-receipt__title">
-                            Standalone Hazmat Attack (Class {standaloneHazmat.offendingBoxIds.join(' + ')})
+                            Standalone Class {standaloneHazmat.offendingBoxIds.join(' + ')} Rejected
                           </span>
                           <span className="proof-status proof-status--crimson mono">
-                            Rejected ({standaloneHazmat.violationType})
+                            {standaloneHazmat.violationType}
                           </span>
                         </div>
                         <p className="vd-overload-receipt__body mono">
-                          49 CFR §177.848 / §177.841(e) conservative segregation rejected Class{' '}
-                          {standaloneHazmat.offendingBoxIds.join(' + ')} drums in{' '}
+                          49 CFR §177.848 / §177.841(e) rejected in{' '}
                           {standaloneHazmat.verifyMsMedian.toFixed(3)} ms median (max{' '}
                           {standaloneHazmat.maxMs.toFixed(3)} ms, n={standaloneHazmat.samplesCount},
                           non-guaranteed worst-case).
@@ -1364,6 +1151,468 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                       </div>
                     )}
                   </section>
+
+                  {/* SINGLE QUIET COLLAPSED NATIVE <details>: 100% Audit & Interactive Content */}
+                  <details className="sheet-details" id="vehicle-details-disclosure">
+                    <summary className="sheet-details__summary">
+                      <span>Details, 10 Axle Groups, Tires, PSD &amp; Scope</span>
+                      <ChevronRight className="sheet-details__chevron" size={14} aria-hidden="true" />
+                    </summary>
+
+                    <div className="sheet-details__body">
+                      {/* 1. Cab & Fuel Mass Breakdown + 20t Front-Heavy Axle Overload Receipt */}
+                      <section className="proof-section">
+                        <div className="proof-section__head">
+                          <h4 className="proof-section__title">
+                            Cab mass equilibrium ({activeSubmission.name})
+                          </h4>
+                          <span className="erp-sub-metric mono">
+                            Fuel +{activeFuelState.axles.diesel_kg} kg
+                          </span>
+                        </div>
+                        <p className="erp-note mono">
+                          {cabType === 'day_cab'
+                            ? `Day Cab Dry 7,257 kg, 85 kg Driver LHD (-600 mm) + 25 kg gear, Fuel +${activeFuelState.axles.diesel_kg} kg`
+                            : `Sleeper Dry 8,391 kg, 85 kg Driver LHD (-600 mm) + 95 kg bunk/supplies, Fuel +${activeFuelState.axles.diesel_kg} kg`}
+                          {activeFuelState.axles.reefer_diesel_kg > 0
+                            ? `, Reefer +${activeFuelState.axles.reefer_diesel_kg} kg`
+                            : ''}
+                        </p>
+
+                        {standaloneAxleOverload && (
+                          <div className="vd-overload-receipt" role="note">
+                            <div className="vd-overload-receipt__head">
+                              <span className="vd-overload-receipt__title">
+                                20t Front-Heavy Axle Overload
+                              </span>
+                              <span className="proof-status proof-status--crimson mono">
+                                Rejected ({standaloneAxleOverload.violationType})
+                              </span>
+                            </div>
+                            <p className="vd-overload-receipt__body mono">
+                              Drive tandem{' '}
+                              {standaloneAxleOverload.driveTandemKg.toLocaleString('en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}{' '}
+                              kg &gt; {standaloneAxleOverload.driveLimitKg.toLocaleString()} kg FHWA
+                              limit (Steer {Math.round(standaloneAxleOverload.steerKg).toLocaleString()}{' '}
+                              kg, GVW {Math.round(standaloneAxleOverload.gvwKg).toLocaleString()} kg,{' '}
+                              {standaloneAxleOverload.verifyMs.toFixed(2)} ms)
+                            </p>
+                          </div>
+                        )}
+                      </section>
+
+                      {/* 2. 23 U.S.C. §127 10-Group Federal Bridge Formula B Table */}
+                      <section className="proof-section">
+                        <div className="proof-section__head">
+                          <h4 className="proof-section__title">
+                            Federal Bridge Formula B (23 U.S.C. §127)
+                          </h4>
+                          <span
+                            className={`proof-status mono ${
+                              activeFuelState.bridge.passed
+                                ? 'proof-status--emerald'
+                                : 'proof-status--crimson'
+                            }`}
+                          >
+                            {
+                              BRIDGE_GROUP_ORDER.filter(
+                                (k) => activeFuelState.bridge.groups[k]?.pass,
+                              ).length
+                            }
+                            /{BRIDGE_GROUP_ORDER.length} Groups Pass
+                          </span>
+                        </div>
+
+                        <div
+                          className="data-table-wrap"
+                          tabIndex={0}
+                          role="region"
+                          aria-label="23 U.S.C. 127 10-group Federal Bridge Formula table"
+                        >
+                          <table className="compact-table">
+                            <thead>
+                              <tr>
+                                <th scope="col">Group</th>
+                                <th scope="col" className="mono">
+                                  Span (ft)
+                                </th>
+                                <th scope="col" className="mono">
+                                  Actual (kg)
+                                </th>
+                                <th scope="col" className="mono">
+                                  Limit (kg)
+                                </th>
+                                <th scope="col">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {BRIDGE_GROUP_ORDER.map((gk) => {
+                                const g = activeFuelState.bridge.groups[gk];
+                                if (!g) return null;
+                                const tag = BRIDGE_GROUP_NOTES[gk];
+                                return (
+                                  <tr key={gk}>
+                                    <th scope="row" className="mono">
+                                      {gk}
+                                      {tag ? ` (${tag})` : ''}
+                                    </th>
+                                    <td className="mono">{g.L_ft.toFixed(2)}</td>
+                                    <td className="mono">
+                                      {Math.round(g.actual_kg).toLocaleString()}
+                                    </td>
+                                    <td className="mono">
+                                      {Math.round(g.bridge_limit_kg).toLocaleString()}
+                                    </td>
+                                    <td
+                                      className={`mono ${
+                                        g.pass
+                                          ? 'compact-table__val--emerald'
+                                          : 'compact-table__val--crimson'
+                                      }`}
+                                    >
+                                      {g.pass ? 'Pass' : 'Over'}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+
+                      {/* 3. Corridor Grade Braking & Friction Detailed Telemetry */}
+                      <section className="proof-section">
+                        <div className="proof-section__head">
+                          <h4 className="proof-section__title">
+                            Corridor grade braking ({GRADE_FULL_LABELS[gradeProfile]})
+                          </h4>
+                          <span
+                            className={`proof-status mono ${
+                              activeGrade.valid ? 'proof-status--emerald' : 'proof-status--amber'
+                            }`}
+                          >
+                            {activeGrade.braking_g.toFixed(3)} g
+                          </span>
+                        </div>
+                        <div className="step-focus-summary">
+                          <div className="step-focus-row">
+                            <span className="step-focus-key">
+                              Downhill demand (0.8g + g sin θ) / normal cos θ
+                            </span>
+                            <span className="step-focus-val mono">
+                              {activeGrade.braking_g.toFixed(3)} g / cos θ{' '}
+                              {activeGrade.cos_theta.toFixed(4)}
+                            </span>
+                          </div>
+                          <div className="step-focus-row">
+                            <span className="step-focus-key">Forward lashing demand (unblocked)</span>
+                            <span className="step-focus-val mono">
+                              {activeGrade.forward_lashing_daN.toLocaleString()} daN
+                              {gradeLashDelta > 0
+                                ? ` (+${gradeLashDelta.toLocaleString()} daN vs Flat)`
+                                : ''}
+                            </span>
+                          </div>
+                          {activeGrade.min_friction_margin_g !== null && (
+                            <div className="step-focus-row">
+                              <span className="step-focus-key">Minimum friction margin</span>
+                              <span className="step-focus-val mono">
+                                {activeGrade.min_friction_margin_g.toFixed(3)} g
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        {!activeGrade.valid && (
+                          <div
+                            className="vd-advisory"
+                            role="note"
+                            aria-label="Downhill corridor tipping advisory"
+                          >
+                            <div className="vd-advisory__head">
+                              <span className="vd-advisory__title">
+                                Downhill Grade Tipping Advisory ({GRADE_FULL_LABELS[gradeProfile]})
+                              </span>
+                              <span className="proof-status proof-status--amber mono">
+                                {activeGrade.violation_type ?? 'road_tipping'}
+                              </span>
+                            </div>
+                            <p className="vd-advisory__body">
+                              On {activeGrade.grade_pct.toFixed(1)}% descent, effective forward demand
+                              rises to{' '}
+                              <strong className="mono">{activeGrade.braking_g.toFixed(3)} g</strong>{' '}
+                              while deck normal drops to{' '}
+                              <strong className="mono">{activeGrade.cos_theta.toFixed(4)}</strong>.
+                              Unblocked unit{' '}
+                              <strong className="mono">
+                                {activeGrade.offending_box_ids.join(', ') || 'unit'}
+                              </strong>{' '}
+                              requires bulkhead blocking or supplemental top-over restraint before
+                              mountain descent (I-80 East 7.5% is an unverified stress case).
+                            </p>
+                          </div>
+                        )}
+                      </section>
+
+                      {/* 4. Tires (295/75R22.5 @ 110 PSI), Suspension PSD & ISO 1496-1 Floor/Lashing */}
+                      <section className="proof-section">
+                        <div className="proof-section__head">
+                          <h4 className="proof-section__title">
+                            Tires ({activeFuelState.tires.size} @ {activeFuelState.tires.cold_psi} PSI)
+                            &amp; ASTM D4169 PSD
+                          </h4>
+                          <div className="vd-mini-seg" role="group" aria-label="Active suspension profile">
+                            <button
+                              type="button"
+                              className="vd-mini-seg__btn"
+                              aria-pressed={suspensionType === 'air_ride'}
+                              onClick={() => onSuspensionTypeChange('air_ride')}
+                            >
+                              Air-Ride
+                            </button>
+                            <button
+                              type="button"
+                              className="vd-mini-seg__btn"
+                              aria-pressed={suspensionType === 'leaf_spring'}
+                              onClick={() => onSuspensionTypeChange('leaf_spring')}
+                            >
+                              Leaf-Spring
+                            </button>
+                          </div>
+                        </div>
+
+                        <div
+                          className="vd-compare-table"
+                          role="table"
+                          aria-label="Air-Ride vs Leaf-Spring suspension comparison"
+                        >
+                          <div className="vd-compare-row vd-compare-row--head" role="row">
+                            <span role="columnheader">Metric (ASTM D4169)</span>
+                            <span role="columnheader" className="mono">
+                              Air-Ride 1.5 Hz
+                            </span>
+                            <span role="columnheader" className="mono">
+                              Leaf-Spring 3.5 Hz
+                            </span>
+                          </div>
+                          <div className="vd-compare-row" role="row">
+                            <span role="cell">Sprung Grms</span>
+                            <span role="cell" className="mono">
+                              {vehicleReport.suspensions.air_ride.grms_sprung.toFixed(3)} g
+                            </span>
+                            <span role="cell" className="mono">
+                              {vehicleReport.suspensions.leaf_spring.grms_sprung.toFixed(3)} g
+                            </span>
+                          </div>
+                          <div className="vd-compare-row" role="row">
+                            <span role="cell">Vertical K_dyn</span>
+                            <span role="cell" className="mono">
+                              {vehicleReport.suspensions.air_ride.k_dyn_vertical.toFixed(2)}×
+                            </span>
+                            <span role="cell" className="mono">
+                              {vehicleReport.suspensions.leaf_spring.k_dyn_vertical.toFixed(2)}×
+                            </span>
+                          </div>
+                          <div className="vd-compare-row" role="row">
+                            <span role="cell">Static Deflection</span>
+                            <span role="cell" className="mono">
+                              {vehicleReport.suspensions.air_ride.static_deflection_mm.toFixed(1)} mm
+                            </span>
+                            <span role="cell" className="mono">
+                              {vehicleReport.suspensions.leaf_spring.static_deflection_mm.toFixed(1)} mm
+                            </span>
+                          </div>
+                          <div className="vd-compare-row" role="row">
+                            <span role="cell">0.5g Body Roll</span>
+                            <span role="cell" className="mono">
+                              {vehicleReport.suspensions.air_ride.roll_angle_deg_05g.toFixed(2)}°
+                            </span>
+                            <span role="cell" className="mono">
+                              {vehicleReport.suspensions.leaf_spring.roll_angle_deg_05g.toFixed(2)}°
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="step-focus-summary">
+                          <div className="step-focus-row">
+                            <span className="step-focus-key">
+                              295/75R22.5 Load Range {activeFuelState.tires.load_range} (Steer / Drive /
+                              Trailer)
+                            </span>
+                            <span className="step-focus-val mono">
+                              {Math.round(activeFuelState.tires.steer.static_kg).toLocaleString()} /{' '}
+                              {Math.round(activeFuelState.tires.drive_tandem.static_kg).toLocaleString()}{' '}
+                              /{' '}
+                              {Math.round(
+                                activeFuelState.tires.trailer_tandem.static_kg,
+                              ).toLocaleString()}{' '}
+                              kg
+                            </span>
+                          </div>
+                          <div className="step-focus-row">
+                            <span className="step-focus-key">ISO 1496-1 floor bearing</span>
+                            <span className="step-focus-val mono">
+                              {Math.round(vehicleReport.floor.peak_kg_m2).toLocaleString()} /{' '}
+                              {vehicleReport.floor.limit_kg_m2.toLocaleString()} kg/m² (
+                              {(
+                                (vehicleReport.floor.peak_kg_m2 / vehicleReport.floor.limit_kg_m2) *
+                                100
+                              ).toFixed(1)}
+                              %, {vehicleReport.floor.critical_box ?? '—'})
+                            </span>
+                          </div>
+                          <div className="step-focus-row">
+                            <span className="step-focus-key">
+                              ISO 1496-1 lashing ({vehicleReport.lashing.rings} rings)
+                            </span>
+                            <span className="step-focus-val mono">
+                              {vehicleReport.lashing.demand_daN.toLocaleString()} /{' '}
+                              {vehicleReport.lashing.total_capacity_daN.toLocaleString()} daN (
+                              {vehicleReport.lashing.utilization_pct.toFixed(2)}%)
+                            </span>
+                          </div>
+                        </div>
+                      </section>
+
+                      {/* 5. Rigid-Body Inertia, SAE J1252 Drag & 50 mph Crosswind Advisory */}
+                      <section className="proof-section">
+                        <div className="proof-section__head">
+                          <h4 className="proof-section__title">
+                            Rigid-body inertia &amp; SAE J1252 aero
+                          </h4>
+                          <span className="proof-status proof-status--emerald mono">
+                            {(
+                              scenario.cruiseComparison?.avoided_drag_power_kW ??
+                              vehicleReport.aerodynamics.P_drag_kW
+                            ).toFixed(2)}{' '}
+                            kW saved
+                          </span>
+                        </div>
+
+                        <div className="vd-inertia-grid" aria-label="Cargo rigid-body inertia tensor">
+                          <div className="vd-metric-cell">
+                            <span className="vd-metric-cell__label">I_xx Roll</span>
+                            <span className="vd-metric-cell__val mono">
+                              {Math.round(vehicleReport.inertia.I_xx).toLocaleString()} kg·m²
+                            </span>
+                          </div>
+                          <div className="vd-metric-cell">
+                            <span className="vd-metric-cell__label">I_yy Pitch</span>
+                            <span className="vd-metric-cell__val mono">
+                              {Math.round(vehicleReport.inertia.I_yy).toLocaleString()} kg·m²
+                            </span>
+                          </div>
+                          <div className="vd-metric-cell">
+                            <span className="vd-metric-cell__label">I_zz Yaw</span>
+                            <span className="vd-metric-cell__val mono">
+                              {Math.round(vehicleReport.inertia.I_zz).toLocaleString()} kg·m²
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="step-focus-summary">
+                          <div className="step-focus-row">
+                            <span className="step-focus-key">
+                              SAE J1252 cruise drag ({vehicleReport.aerodynamics.speed_kmh} km/h)
+                            </span>
+                            <span className="step-focus-val step-focus-val--emerald mono">
+                              {vehicleReport.aerodynamics.P_drag_kW.toFixed(2)} kW (
+                              {Math.round(vehicleReport.aerodynamics.F_drag_N).toLocaleString()} N)
+                              eliminated per avoided truck
+                            </span>
+                          </div>
+                          <div className="step-focus-row">
+                            <span className="step-focus-key">Combined CG height / still SRT</span>
+                            <span className="step-focus-val mono">
+                              h_cg {activeFuelState.crosswind.h_cg_total_m.toFixed(2)} m, still SRT{' '}
+                              {activeFuelState.crosswind.SRT_still_g.toFixed(3)} g
+                            </span>
+                          </div>
+                        </div>
+
+                        <div
+                          className="vd-advisory"
+                          role="note"
+                          aria-label="Crosswind rollover advisory"
+                        >
+                          <div className="vd-advisory__head">
+                            <span className="vd-advisory__title">
+                              50 mph Crosswind Rollover Advisory
+                            </span>
+                            <span className="proof-status proof-status--amber mono">
+                              SRT {activeFuelState.crosswind.SRT_g.toFixed(3)} g (Speed Advisory)
+                            </span>
+                          </div>
+                          <p className="vd-advisory__body">
+                            Warning: simultaneous 0.5g curve + 50 mph beam crosswind (
+                            {Math.round(activeFuelState.crosswind.M_wind_Nm).toLocaleString()} N·m)
+                            lowers modeled SRT to{' '}
+                            <strong className="mono">
+                              {activeFuelState.crosswind.SRT_g.toFixed(3)} g
+                            </strong>{' '}
+                            (&lt; 0.50 g; wheel-lift risk). Reduce speed in high winds (screening
+                            estimate, not a rollover certification).
+                          </p>
+                        </div>
+                      </section>
+
+                      {/* 6. Full EPA SmartWay / GLEC & Law 10 Methodology & Scope */}
+                      <section className="proof-section">
+                        <div className="proof-section__head">
+                          <h4 className="proof-section__title">
+                            EPA SmartWay / GLEC &amp; Law 10 methodology
+                          </h4>
+                        </div>
+                        {carbonReport && carbonReport.comparison_available && (
+                          <div className="step-focus-summary">
+                            <div className="step-focus-row">
+                              <span className="step-focus-key">
+                                Diesel avoided ({carbonReport.trucks_saved} truck saved)
+                              </span>
+                              <span className="step-focus-val step-focus-val--emerald mono">
+                                {(carbonReport.liters_saved ?? 0).toFixed(1)} L (
+                                {(carbonReport.gallons_saved ?? 0).toFixed(1)} US gal)
+                              </span>
+                            </div>
+                            <div className="step-focus-row">
+                              <span className="step-focus-key">
+                                EPA TTW CO₂ (10.180 kg CO₂/US gal)
+                              </span>
+                              <span className="step-focus-val step-focus-val--emerald mono">
+                                {(carbonReport.co2_ttw_kg_saved ?? 0).toFixed(1)} kg CO₂
+                              </span>
+                            </div>
+                            <div className="step-focus-row">
+                              <span className="step-focus-key">
+                                GLEC-style WTW ref (1.20×, 12.216 kg/gal)
+                              </span>
+                              <span className="step-focus-val mono">
+                                {(carbonReport.co2e_wtw_kg_saved ?? 0).toFixed(1)} kg CO₂e
+                              </span>
+                            </div>
+                            <div className="step-focus-row">
+                              <span className="step-focus-key">
+                                Law 10 policy (49 CFR §177.848 / §177.841(e))
+                              </span>
+                              <span className="step-focus-val mono">
+                                9 X-prohibited pairs, 600 / 1,000 mm O clearance
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                        <p className="erp-note">
+                          Modeled Reference from EPA 10.180 kg CO₂/US gal (TTW) and illustrative
+                          GLEC-style 1.20× WTW reference (12.216 kg/gal); editable MPG and lane
+                          distance, not a carrier-audited Scope 3 certificate.
+                          {standaloneHazmat
+                            ? ` Standalone Law 10 hazmat (Class ${standaloneHazmat.offendingBoxIds.join(' + ')}) rejection (${standaloneHazmat.violationType}): ${standaloneHazmat.verifyMsMedian.toFixed(3)} ms median (max ${standaloneHazmat.maxMs.toFixed(3)} ms, n=${standaloneHazmat.samplesCount}, non-guaranteed worst-case).`
+                            : ''}
+                        </p>
+                      </section>
+                    </div>
+                  </details>
                 </>
               )}
             </div>

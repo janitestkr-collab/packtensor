@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Copy, X } from 'lucide-react';
+import { Check, ChevronRight, Copy, X } from 'lucide-react';
 import {
   AttackId,
   BenchmarkStats,
@@ -28,6 +28,8 @@ interface EpochProofDrawerProps {
   activeAttack: AttackId;
   onInspectAttack: (attackId: AttackId) => void;
 }
+
+type BenchmarkDatasetKey = 'bed_bpp' | 'wtpack';
 
 const VERIFY_CLI_CMD = 'python -m pytest -q';
 
@@ -58,6 +60,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [copyFallback, setCopyFallback] = useState<{ key: string; text: string } | null>(null);
+  const [benchDataset, setBenchDataset] = useState<BenchmarkDatasetKey>('bed_bpp');
   const [hashAudit, setHashAudit] = useState<HashAuditState>({
     status: 'pending',
     matchedCount: 0,
@@ -290,373 +293,216 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
         </header>
 
         <div className="proof-sheet__body">
-          {/* 1. Honest Chain Provenance */}
+          {/* ABOVE THE FOLD 1: SHA-256 Verified Pill + Subtle NetUID Tag + 3 Compact KPI Pills */}
           <section className="proof-section">
-            <div className="proof-section__head">
-              <h3 className="proof-section__title">Honest chain provenance</h3>
+            <div className="proof-hero-strip">
               <span
-                className={`proof-status ${
-                  finney.status === 'live'
-                    ? 'proof-status--emerald'
-                    : finney.status === 'connecting'
-                      ? 'proof-status--amber'
-                      : 'proof-status--muted'
+                className={`proof-verified-pill ${
+                  hashAudit.status === 'verified'
+                    ? 'proof-verified-pill--emerald'
+                    : hashAudit.status === 'mismatch'
+                      ? 'proof-verified-pill--crimson'
+                      : 'proof-verified-pill--muted'
                 }`}
               >
-                {finney.status === 'live'
-                  ? 'Live RPC'
-                  : finney.status === 'connecting'
-                    ? 'Connecting'
-                    : 'Offline snapshot'}
+                <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+                <span>
+                  {hashAudit.status === 'verified'
+                    ? `SHA-256 Verified ${hashAudit.matchedCount}/${hashAudit.totalCount}`
+                    : hashAudit.status === 'pending'
+                      ? 'Recomputing SHA-256…'
+                      : hashAudit.status === 'mismatch'
+                        ? 'SHA-256 Mismatch'
+                        : 'SHA-256 Static'}
+                </span>
+              </span>
+
+              <span className="proof-netuid-tag">
+                {finney.status === 'offline' ? 'Offline snapshot' : 'No live NetUID yet'}
               </span>
             </div>
 
-            <div className="provenance-grid">
-              <div className="provenance-col">
-                <span className="provenance-col__label">Live {chain.source} Head</span>
-                <span className="provenance-col__value mono">{liveHeadDisplay}</span>
-                <span className="provenance-col__sub mono" title={finney.parentHash ?? chain.endpoint}>
-                  {finney.status === 'live' && finney.parentHash
-                    ? `parent ${shortHash(finney.parentHash, 8, 6)}`
-                    : chain.endpoint.replace('https://', '')}
-                </span>
-              </div>
+            <div className="proof-kpi-row" aria-label="Verification test summary">
+              <span className="proof-kpi-pill mono">219 Tests</span>
+              <span className="proof-kpi-pill mono">60/60 Parity</span>
+              <span className="proof-kpi-pill mono">{benchmark.medianMs.toFixed(2)} ms</span>
+            </div>
+          </section>
 
-              <div className="provenance-col">
-                <span className="provenance-col__label">Local Replay Seed</span>
-                <div className="provenance-seed-row">
-                  <span className="provenance-col__value mono">{seedDisplay}</span>
-                  {scenario.blockHash && (
+          {/* ABOVE THE FOLD 2: Real Warehouse Orders Visual Horizontal Bar Chart */}
+          {realBenchmarks && (() => {
+            const ds = realBenchmarks.datasets[benchDataset];
+            const isBed = benchDataset === 'bed_bpp';
+            const ffdPct = ds.miners.A.first_bin_fill_rate * 100;
+            const saPct = ds.miners.B.first_bin_fill_rate * 100;
+            const beamPct = ds.miners.C.first_bin_fill_rate * 100;
+            const binsSaved = ds.miners.A.bins_used - ds.miners.C.bins_used;
+            const savingsLabel = isBed
+              ? `-${binsSaved} Pallets (${ds.miners.A.bins_used} → ${ds.miners.C.bins_used})`
+              : `-${binsSaved} Container (${ds.miners.A.bins_used} → ${ds.miners.C.bins_used})`;
+            const rows = [
+              {
+                key: 'A',
+                label: 'Baseline FFD',
+                pct: ffdPct,
+                tone: 'light' as const,
+              },
+              {
+                key: 'B',
+                label: 'SA + EP',
+                pct: saPct,
+                tone: 'mid' as const,
+              },
+              {
+                key: 'C',
+                label: 'PackTensor Beam + LNS',
+                pct: beamPct,
+                tone: 'accent' as const,
+              },
+            ];
+
+            return (
+              <section className="proof-section">
+                <div className="bench-head">
+                  <div className="bench-head__left">
+                    <h3 className="proof-section__title">Real warehouse orders</h3>
+                    <span className="bench-savings-pill mono">{savingsLabel}</span>
+                  </div>
+
+                  <div className="vd-mini-seg" role="group" aria-label="Benchmark dataset">
                     <button
                       type="button"
-                      className="inline-copy-btn"
-                      aria-label="Copy replay seed block hash"
-                      title={scenario.blockHash}
-                      onClick={() => copyText('seed', scenario.blockHash!)}
+                      className="vd-mini-seg__btn"
+                      aria-pressed={benchDataset === 'bed_bpp'}
+                      onClick={() => setBenchDataset('bed_bpp')}
                     >
-                      {copiedKey === 'seed' ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                      BED-BPP
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      className="vd-mini-seg__btn"
+                      aria-pressed={benchDataset === 'wtpack'}
+                      onClick={() => setBenchDataset('wtpack')}
+                    >
+                      wtpack1
+                    </button>
+                  </div>
                 </div>
-                <span className="provenance-col__sub">No live NetUID linked yet</span>
-              </div>
-            </div>
 
-            {copyFallback?.key === 'seed' && (
-              <div className="copy-fallback">
-                <span className="copy-fallback__hint">Clipboard unavailable, select and copy:</span>
-                <input
-                  className="copy-fallback__input mono"
-                  type="text"
-                  readOnly
-                  value={copyFallback.text}
-                  onFocus={(e) => e.currentTarget.select()}
-                />
-              </div>
-            )}
-
-            <div className="provenance-meta mono">
-              <span>Manifest seed {shortHash(scenario.seed, 8, 4)}</span>
-              <span>{scenario.manifestCount} boxes</span>
-              <span>p95 {benchmark.p95Ms.toFixed(2)} ms</span>
-            </div>
-          </section>
-
-          {/* 2. Commit-Reveal & Live In-Browser SHA-256 Deduplication */}
-          <section className="proof-section">
-            <div className="proof-section__head">
-              <h3 className="proof-section__title">Commit-reveal &amp; SHA-256 deduplication</h3>
-              <span
-                className={`proof-status ${
-                  hashAudit.status === 'verified'
-                    ? 'proof-status--emerald'
-                    : hashAudit.status === 'mismatch'
-                      ? 'proof-status--crimson'
-                      : 'proof-status--muted'
-                }`}
-              >
-                {hashAudit.status === 'verified'
-                  ? `Recomputed ${hashAudit.matchedCount}/${hashAudit.totalCount}`
-                  : hashAudit.status === 'pending'
-                    ? 'Recomputing…'
-                    : hashAudit.status === 'mismatch'
-                      ? 'Hash mismatch'
-                      : 'Static only'}
-              </span>
-            </div>
-
-            <div className="dedup-table" role="table" aria-label="Commit-reveal SHA-256 audit">
-              {minerRows.map(({ uid, name, miner, weightPct, tone }) => (
-                <div key={uid} className="dedup-row" role="row">
-                  <span className="dedup-row__name" role="cell">
-                    {tone === 'emerald' && (
-                      <span className="dedup-marker dedup-marker--emerald" aria-hidden="true" />
-                    )}
-                    <span className="mono">UID {uid}</span>
-                    <span>{name}</span>
-                  </span>
-                  <span
-                    className="dedup-row__hash mono"
-                    role="cell"
-                    title={`layout ${miner.layoutHash} | commit ${miner.commitHash}`}
-                  >
-                    {shortHash(miner.layoutHash, 6, 4)}
-                  </span>
-                  <span
-                    className={`dedup-row__reward mono ${
-                      tone === 'emerald'
-                        ? 'dedup-row__reward--emerald'
-                        : tone === 'muted'
-                          ? 'dedup-row__reward--muted'
-                          : ''
-                    }`}
-                    role="cell"
-                  >
-                    {weightPct}
-                  </span>
+                <div className="bench-bars" aria-label="First-bin volumetric fill comparison">
+                  {rows.map((r) => (
+                    <div key={r.key} className="bench-bar-item">
+                      <div className="bench-bar-item__head">
+                        <span
+                          className={`bench-bar-item__label ${
+                            r.tone === 'accent' ? 'bench-bar-item__label--strong' : ''
+                          }`}
+                        >
+                          {r.label}
+                        </span>
+                        <span
+                          className={`bench-bar-item__pct mono ${
+                            r.tone === 'accent' ? 'bench-bar-item__pct--accent' : ''
+                          }`}
+                        >
+                          {r.pct.toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="bench-bar-track" aria-hidden="true">
+                        <div
+                          className={`bench-bar-fill bench-bar-fill--${r.tone}`}
+                          style={{
+                            transform: `scaleX(${Math.max(0.06, Math.min(1, r.pct / 100))})`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
 
-              <div className="dedup-row dedup-row--clone" role="row">
-                <span className="dedup-row__name" role="cell">
-                  <span className="dedup-marker dedup-marker--crimson" aria-hidden="true" />
-                  <span>Clone Replay (Duplicate of {cloneAttack.firstUid ?? 'C'})</span>
-                </span>
-                <span
-                  className="dedup-row__hash mono"
-                  role="cell"
-                  title={`layout ${cloneAttack.layoutHash ?? ''} | commit ${cloneAttack.commitHash}`}
-                >
-                  {shortHash(cloneAttack.layoutHash ?? '', 6, 4)}
-                </span>
-                <span className="dedup-row__reward dedup-row__reward--crimson mono" role="cell">
-                  0.000 Reward
-                </span>
-              </div>
-            </div>
-          </section>
+                <div className="bench-meta-strip mono">
+                  <span>
+                    {isBed ? '20 German orders (MIT)' : '5 OR-Library instances'}
+                  </span>
+                  <span>{ds.miners.C.items_packed} items</span>
+                  <span>{ds.miners.C.rejected_proposals} rejected</span>
+                </div>
+              </section>
+            );
+          })()}
 
-          {/* 3. Sybil Invariance Visual Proof (1 / 5 / 100 UIDs SVG Chart from epochs.json) */}
+          {/* ABOVE THE FOLD 3: Sybil Invariance 3-Column SVG Bar Chart (1 / 5 / 100 UIDs) */}
           {sybil && (
             <section className="proof-section">
               <div className="proof-section__head">
-                <h3 className="proof-section__title">Sybil invariance visual proof</h3>
+                <h3 className="proof-section__title">Sybil invariance (1 / 5 / 100 UIDs)</h3>
                 <span
-                  className={`proof-status ${
+                  className={`proof-status mono ${
                     sybil.passed ? 'proof-status--emerald' : 'proof-status--crimson'
                   }`}
                 >
-                  {sybil.passed ? 'Invariant pass' : 'Failed'}
+                  {sybilDriftPct}% Drift
                 </span>
-              </div>
-
-              <div className="sybil-summary">
-                <span className="mono">{sybilBasePct}% Total Cluster Payout</span>
-                <span className="sybil-summary__drift mono">{sybilDriftPct}% Inflation</span>
               </div>
 
               <div className="sybil-chart-wrap">
                 <svg
-                  viewBox="0 0 360 76"
+                  viewBox="0 0 360 92"
                   className="sybil-chart"
                   role="img"
                   aria-label={`Sybil invariance bar chart: ${sybil.clusterSizes
                     .map(
                       (sz, i) =>
-                        `${sz} ${sz === 1 ? 'UID' : 'UIDs'} receives ${((sybil.normalizedClusterRewards[i] ?? 0) * 100).toFixed(2)}%`,
+                        `${sz} ${sz === 1 ? 'UID' : 'UIDs'} receives ${((sybil.normalizedClusterRewards[i] ?? 0) * 100).toFixed(1)}%`,
                     )
                     .join(', ')}`}
                 >
-                  {/* Reference baseline & invariance dashed ceiling */}
-                  <line x1="8" y1="10" x2="352" y2="10" className="sybil-chart__ceiling" />
-                  <line x1="8" y1="58" x2="352" y2="58" className="sybil-chart__axis" />
+                  {/* Constant 50.0% ceiling label + dashed reference line */}
+                  <text x="180" y="13" textAnchor="middle" className="sybil-chart__ceiling-label">
+                    {sybilBasePct}%
+                  </text>
+                  <line x1="12" y1="22" x2="348" y2="22" className="sybil-chart__ceiling" />
+                  <line x1="12" y1="70" x2="348" y2="70" className="sybil-chart__axis" />
 
                   {sybil.clusterSizes.map((sz, idx) => {
                     const reward = sybil.normalizedClusterRewards[idx] ?? 0;
                     const maxRef = Math.max(...sybil.normalizedClusterRewards, 0.01);
-                    const barH = Math.max(8, (reward / maxRef) * 48);
-                    const barY = 58 - barH;
-                    const cx = 62 + idx * 118;
-                    const barW = 54;
+                    const barH = Math.max(10, (reward / maxRef) * 48);
+                    const barY = 70 - barH;
+                    const cx = 64 + idx * 116;
+                    const barW = 58;
                     const barX = cx - barW / 2;
-                    const slices = sz === 1 ? 1 : sz === 5 ? 5 : 12;
-                    const gap = sz === 1 ? 0 : sz === 5 ? 2 : 1.25;
-                    const sliceH = (barH - gap * (slices - 1)) / slices;
 
                     return (
                       <g key={sz}>
-                        {Array.from({ length: slices }).map((_, sIdx) => (
-                          <rect
-                            key={sIdx}
-                            x={barX}
-                            y={barY + sIdx * (sliceH + gap)}
-                            width={barW}
-                            height={Math.max(1.2, sliceH)}
-                            rx={slices === 1 ? 2 : 0.6}
-                            className="sybil-chart__bar"
-                          />
-                        ))}
-                        <text x={cx} y={72} textAnchor="middle" className="sybil-chart__label">
-                          {sz === 1 ? '1 UID' : `${sz} UIDs`}
+                        <rect
+                          x={barX}
+                          y={barY}
+                          width={barW}
+                          height={barH}
+                          rx="4"
+                          className="sybil-chart__col"
+                        />
+                        <text x={cx} y="86" textAnchor="middle" className="sybil-chart__label">
+                          {sz}
                         </text>
                       </g>
                     );
                   })}
                 </svg>
               </div>
-
-              <p className="sybil-footnote">
-                Up to ±{sybil.maxShiftMm} mm wall shift across 1→5→100 Sybil UIDs preserves cluster
-                payout (tolerance {sybil.tolerance.toExponential(0)}). Unsigned local weights plan:
-                cr_v{wp.commitRevealVersion}, uids=[{wp.uids.join(', ')}], u16=[
-                {wp.weights.join(', ')}], broadcast={String(wp.broadcast)}.
-              </p>
             </section>
           )}
 
-          {/* 4. Real-World Published Benchmarks (BED-BPP MIT & OR-Library wtpack1) */}
-          {realBenchmarks && (
-            <section className="proof-section">
-              <div className="proof-section__head">
-                <h3 className="proof-section__title">Real-world published benchmarks</h3>
-                <span className="proof-status proof-status--emerald mono">
-                  {realBenchmarks.datasets.bed_bpp.order_count +
-                    realBenchmarks.datasets.wtpack.order_count}{' '}
-                  Instances Verified
-                </span>
-              </div>
-
-              <p className="erp-note">
-                BED-BPP (20 real German orders, MIT, 1,200×800×2,000 mm, 658 items, 0 rejected) and
-                OR-Library wtpack1 (5 instances, 5,870×2,330×2,200 mm, 736 items, 0 rejected).
-              </p>
-
-              <div
-                className="data-table-wrap"
-                tabIndex={0}
-                role="region"
-                aria-label="Published real-world bin-packing benchmarks"
-              >
-                <table className="compact-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Benchmark Metric</th>
-                      <th scope="col" className="mono">
-                        A (FFD)
-                      </th>
-                      <th scope="col" className="mono">
-                        B (SA+EP)
-                      </th>
-                      <th scope="col" className="mono">
-                        C (Beam+LNS)
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <th scope="row">BED-BPP First-Bin Fill</th>
-                      <td className="mono">
-                        {(realBenchmarks.datasets.bed_bpp.miners.A.first_bin_fill_rate * 100).toFixed(2)}%
-                      </td>
-                      <td className="mono">
-                        {(realBenchmarks.datasets.bed_bpp.miners.B.first_bin_fill_rate * 100).toFixed(2)}%
-                      </td>
-                      <td className="mono compact-table__val--emerald">
-                        {(realBenchmarks.datasets.bed_bpp.miners.C.first_bin_fill_rate * 100).toFixed(2)}%
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row">BED-BPP All-Bins Fill</th>
-                      <td className="mono">
-                        {(realBenchmarks.datasets.bed_bpp.miners.A.fill_rate * 100).toFixed(2)}%
-                      </td>
-                      <td className="mono">
-                        {(realBenchmarks.datasets.bed_bpp.miners.B.fill_rate * 100).toFixed(2)}%
-                      </td>
-                      <td className="mono compact-table__val--emerald">
-                        {(realBenchmarks.datasets.bed_bpp.miners.C.fill_rate * 100).toFixed(2)}%
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row">BED-BPP Pallets Used</th>
-                      <td className="mono">{realBenchmarks.datasets.bed_bpp.miners.A.bins_used}</td>
-                      <td className="mono">{realBenchmarks.datasets.bed_bpp.miners.B.bins_used}</td>
-                      <td className="mono compact-table__val--emerald">
-                        {realBenchmarks.datasets.bed_bpp.miners.C.bins_used} (38→36→34)
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row">wtpack1 First-Bin Fill</th>
-                      <td className="mono">
-                        {(realBenchmarks.datasets.wtpack.miners.A.first_bin_fill_rate * 100).toFixed(2)}%
-                      </td>
-                      <td className="mono">
-                        {(realBenchmarks.datasets.wtpack.miners.B.first_bin_fill_rate * 100).toFixed(2)}%
-                      </td>
-                      <td className="mono compact-table__val--emerald">
-                        {(realBenchmarks.datasets.wtpack.miners.C.first_bin_fill_rate * 100).toFixed(2)}%
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row">wtpack1 All-Bins Fill</th>
-                      <td className="mono">
-                        {(realBenchmarks.datasets.wtpack.miners.A.fill_rate * 100).toFixed(2)}%
-                      </td>
-                      <td className="mono">
-                        {(realBenchmarks.datasets.wtpack.miners.B.fill_rate * 100).toFixed(2)}%
-                      </td>
-                      <td className="mono">
-                        {(realBenchmarks.datasets.wtpack.miners.C.fill_rate * 100).toFixed(2)}%
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row">wtpack1 Containers</th>
-                      <td className="mono">{realBenchmarks.datasets.wtpack.miners.A.bins_used}</td>
-                      <td className="mono">{realBenchmarks.datasets.wtpack.miners.B.bins_used}</td>
-                      <td className="mono compact-table__val--emerald">
-                        {realBenchmarks.datasets.wtpack.miners.C.bins_used} (11→10→10)
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="provenance-meta mono">
-                <span title={realBenchmarks.datasets.bed_bpp.raw_sha256}>
-                  BED-BPP SHA-256 {shortHash(realBenchmarks.datasets.bed_bpp.raw_sha256, 8, 6)}
-                </span>
-                {realBenchmarks.datasets.bed_bpp.sample_sha256 && (
-                  <span title={realBenchmarks.datasets.bed_bpp.sample_sha256}>
-                    Sample {shortHash(realBenchmarks.datasets.bed_bpp.sample_sha256, 8, 6)}
-                  </span>
-                )}
-                <span title={realBenchmarks.datasets.wtpack.raw_sha256}>
-                  wtpack1 SHA-256 {shortHash(realBenchmarks.datasets.wtpack.raw_sha256, 8, 6)}
-                </span>
-              </div>
-
-              <p className="sybil-footnote">
-                Honesty caveats: BED-BPP (Kagerer et al. 2023, IJRR, MIT) omits crush ratings, so
-                stacking uses a modeled 32-ECT envelope max_load_kg = max(15, 5×ceil(mass_kg))
-                (heuristic, not measured ECT). OR-Library wtpack1 (Ratcliff &amp; Bischoff 1998,
-                aggregate results only) splits loads &gt;26,480 kg across multiple containers.
-                EPA WTW 1.20× and I-80 Donner 7.5% east are modeled reference/stress assumptions.
-                {standaloneHazmat
-                  ? ` Standalone Law 10 hazmat (Class ${standaloneHazmat.offendingBoxIds.join(' + ')}) rejection: ${standaloneHazmat.verifyMsMedian.toFixed(3)} ms median (max ${standaloneHazmat.maxMs.toFixed(3)} ms, n=${standaloneHazmat.samplesCount}, non-guaranteed worst-case).`
-                  : ''}
-              </p>
-            </section>
-          )}
-
-          {/* 5. Interactive Adversarial Cases */}
+          {/* ABOVE THE FOLD 4: Compact 2x3 Visual Attack Chips */}
           <section className="proof-section">
             <div className="proof-section__head">
               <h3 className="proof-section__title">Adversarial rejection vectors</h3>
-              <span className="proof-status proof-status--crimson">
+              <span className="proof-status proof-status--crimson mono">
                 {scenario.attackOrder.length}/{scenario.attackOrder.length} Rejected
               </span>
             </div>
-            <div className="attack-jump-grid">
+            <div className="attack-chip-grid">
               {scenario.attackOrder.map((aid) => {
                 const atk = scenario.attacks[aid];
                 if (!atk) return null;
@@ -665,13 +511,11 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                   <button
                     key={aid}
                     type="button"
-                    className={`attack-jump-btn ${
-                      isSelected ? 'attack-jump-btn--active' : ''
-                    }`}
+                    className={`attack-chip-btn ${isSelected ? 'attack-chip-btn--active' : ''}`}
                     onClick={() => onInspectAttack(aid)}
                   >
-                    <span className="attack-jump-btn__label">{atk.shortLabel}</span>
-                    <span className="attack-jump-btn__ms mono">
+                    <span className="attack-chip-btn__label">{atk.shortLabel}</span>
+                    <span className="attack-chip-btn__ms mono">
                       {atk.ssotVerifyMs.toFixed(2)} ms
                     </span>
                   </button>
@@ -680,47 +524,379 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
             </div>
           </section>
 
-          {/* 5. Reproducible Local Audit & Scope */}
-          <section className="proof-section">
-            <div className="proof-section__head">
-              <h3 className="proof-section__title">Reproducible local audit</h3>
+          {/* SINGLE QUIET COLLAPSED NATIVE <details>: 100% SHA-256 Receipts, CLI, Methodology & Scope */}
+          <details className="sheet-details" id="proof-details-disclosure">
+            <summary className="sheet-details__summary">
+              <span>SHA-256 Receipts, CLI Audit, Methodology &amp; Scope</span>
+              <ChevronRight className="sheet-details__chevron" size={14} aria-hidden="true" />
+            </summary>
+
+            <div className="sheet-details__body">
+              {/* 1. Honest Chain Provenance */}
+              <section className="proof-section">
+                <div className="proof-section__head">
+                  <h4 className="proof-section__title">Honest chain provenance</h4>
+                  <span
+                    className={`proof-status ${
+                      finney.status === 'live'
+                        ? 'proof-status--emerald'
+                        : finney.status === 'connecting'
+                          ? 'proof-status--amber'
+                          : 'proof-status--muted'
+                    }`}
+                  >
+                    {finney.status === 'live'
+                      ? 'Live RPC'
+                      : finney.status === 'connecting'
+                        ? 'Connecting'
+                        : 'Offline snapshot'}
+                  </span>
+                </div>
+
+                <div className="provenance-grid">
+                  <div className="provenance-col">
+                    <span className="provenance-col__label">Live {chain.source} Head</span>
+                    <span className="provenance-col__value mono">{liveHeadDisplay}</span>
+                    <span
+                      className="provenance-col__sub mono"
+                      title={finney.parentHash ?? chain.endpoint}
+                    >
+                      {finney.status === 'live' && finney.parentHash
+                        ? `parent ${shortHash(finney.parentHash, 8, 6)}`
+                        : chain.endpoint.replace('https://', '')}
+                    </span>
+                  </div>
+
+                  <div className="provenance-col">
+                    <span className="provenance-col__label">Local Replay Seed</span>
+                    <div className="provenance-seed-row">
+                      <span className="provenance-col__value mono">{seedDisplay}</span>
+                      {scenario.blockHash && (
+                        <button
+                          type="button"
+                          className="inline-copy-btn"
+                          aria-label="Copy replay seed block hash"
+                          title={scenario.blockHash}
+                          onClick={() => copyText('seed', scenario.blockHash!)}
+                        >
+                          {copiedKey === 'seed' ? (
+                            <Check size={12} aria-hidden="true" />
+                          ) : (
+                            <Copy size={12} aria-hidden="true" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+                    <span className="provenance-col__sub">No live NetUID linked yet</span>
+                  </div>
+                </div>
+
+                {copyFallback?.key === 'seed' && (
+                  <div className="copy-fallback">
+                    <span className="copy-fallback__hint">
+                      Clipboard unavailable, select and copy:
+                    </span>
+                    <input
+                      className="copy-fallback__input mono"
+                      type="text"
+                      readOnly
+                      value={copyFallback.text}
+                      onFocus={(e) => e.currentTarget.select()}
+                    />
+                  </div>
+                )}
+
+                <div className="provenance-meta mono">
+                  <span>Manifest seed {shortHash(scenario.seed, 8, 4)}</span>
+                  <span>{scenario.manifestCount} boxes</span>
+                  <span>p95 {benchmark.p95Ms.toFixed(2)} ms</span>
+                </div>
+              </section>
+
+              {/* 2. Commit-Reveal & Live In-Browser SHA-256 Deduplication */}
+              <section className="proof-section">
+                <div className="proof-section__head">
+                  <h4 className="proof-section__title">Commit-reveal &amp; SHA-256 receipts</h4>
+                  <span
+                    className={`proof-status ${
+                      hashAudit.status === 'verified'
+                        ? 'proof-status--emerald'
+                        : hashAudit.status === 'mismatch'
+                          ? 'proof-status--crimson'
+                          : 'proof-status--muted'
+                    }`}
+                  >
+                    {hashAudit.status === 'verified'
+                      ? `Recomputed ${hashAudit.matchedCount}/${hashAudit.totalCount}`
+                      : hashAudit.status === 'pending'
+                        ? 'Recomputing…'
+                        : hashAudit.status === 'mismatch'
+                          ? 'Hash mismatch'
+                          : 'Static only'}
+                  </span>
+                </div>
+
+                <div className="dedup-table" role="table" aria-label="Commit-reveal SHA-256 audit">
+                  {minerRows.map(({ uid, name, miner, weightPct, tone }) => (
+                    <div key={uid} className="dedup-row" role="row">
+                      <span className="dedup-row__name" role="cell">
+                        {tone === 'emerald' && (
+                          <span className="dedup-marker dedup-marker--emerald" aria-hidden="true" />
+                        )}
+                        <span className="mono">UID {uid}</span>
+                        <span>{name}</span>
+                      </span>
+                      <span
+                        className="dedup-row__hash mono"
+                        role="cell"
+                        title={`layout ${miner.layoutHash} | commit ${miner.commitHash}`}
+                      >
+                        {shortHash(miner.layoutHash, 6, 4)}
+                      </span>
+                      <span
+                        className={`dedup-row__reward mono ${
+                          tone === 'emerald'
+                            ? 'dedup-row__reward--emerald'
+                            : tone === 'muted'
+                              ? 'dedup-row__reward--muted'
+                              : ''
+                        }`}
+                        role="cell"
+                      >
+                        {weightPct}
+                      </span>
+                    </div>
+                  ))}
+
+                  <div className="dedup-row dedup-row--clone" role="row">
+                    <span className="dedup-row__name" role="cell">
+                      <span className="dedup-marker dedup-marker--crimson" aria-hidden="true" />
+                      <span>Clone Replay (Duplicate of {cloneAttack.firstUid ?? 'C'})</span>
+                    </span>
+                    <span
+                      className="dedup-row__hash mono"
+                      role="cell"
+                      title={`layout ${cloneAttack.layoutHash ?? ''} | commit ${cloneAttack.commitHash}`}
+                    >
+                      {shortHash(cloneAttack.layoutHash ?? '', 6, 4)}
+                    </span>
+                    <span className="dedup-row__reward dedup-row__reward--crimson mono" role="cell">
+                      0.000 Reward
+                    </span>
+                  </div>
+                </div>
+
+                {sybil && (
+                  <p className="sybil-footnote">
+                    Up to ±{sybil.maxShiftMm} mm wall shift across 1→5→100 Sybil UIDs preserves
+                    cluster payout (tolerance {sybil.tolerance.toExponential(0)}). Unsigned local
+                    weights plan: cr_v{wp.commitRevealVersion}, uids=[{wp.uids.join(', ')}], u16=[
+                    {wp.weights.join(', ')}], broadcast={String(wp.broadcast)}.
+                  </p>
+                )}
+              </section>
+
+              {/* 3. Full Real-World Published Benchmarks Breakdown (First-Bin vs All-Bins + SHA-256) */}
+              {realBenchmarks && (
+                <section className="proof-section">
+                  <div className="proof-section__head">
+                    <h4 className="proof-section__title">
+                      First-bin vs all-bins benchmark breakdown
+                    </h4>
+                    <span className="proof-status proof-status--emerald mono">
+                      {realBenchmarks.datasets.bed_bpp.order_count +
+                        realBenchmarks.datasets.wtpack.order_count}{' '}
+                      Instances
+                    </span>
+                  </div>
+
+                  <div
+                    className="data-table-wrap"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Published real-world bin-packing benchmarks"
+                  >
+                    <table className="compact-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Benchmark Metric</th>
+                          <th scope="col" className="mono">
+                            A (FFD)
+                          </th>
+                          <th scope="col" className="mono">
+                            B (SA+EP)
+                          </th>
+                          <th scope="col" className="mono">
+                            C (Beam+LNS)
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <th scope="row">BED-BPP First-Bin Fill</th>
+                          <td className="mono">
+                            {(
+                              realBenchmarks.datasets.bed_bpp.miners.A.first_bin_fill_rate * 100
+                            ).toFixed(2)}
+                            %
+                          </td>
+                          <td className="mono">
+                            {(
+                              realBenchmarks.datasets.bed_bpp.miners.B.first_bin_fill_rate * 100
+                            ).toFixed(2)}
+                            %
+                          </td>
+                          <td className="mono compact-table__val--emerald">
+                            {(
+                              realBenchmarks.datasets.bed_bpp.miners.C.first_bin_fill_rate * 100
+                            ).toFixed(2)}
+                            %
+                          </td>
+                        </tr>
+                        <tr>
+                          <th scope="row">BED-BPP All-Bins Fill</th>
+                          <td className="mono">
+                            {(realBenchmarks.datasets.bed_bpp.miners.A.fill_rate * 100).toFixed(2)}%
+                          </td>
+                          <td className="mono">
+                            {(realBenchmarks.datasets.bed_bpp.miners.B.fill_rate * 100).toFixed(2)}%
+                          </td>
+                          <td className="mono compact-table__val--emerald">
+                            {(realBenchmarks.datasets.bed_bpp.miners.C.fill_rate * 100).toFixed(2)}%
+                          </td>
+                        </tr>
+                        <tr>
+                          <th scope="row">BED-BPP Pallets Used</th>
+                          <td className="mono">
+                            {realBenchmarks.datasets.bed_bpp.miners.A.bins_used}
+                          </td>
+                          <td className="mono">
+                            {realBenchmarks.datasets.bed_bpp.miners.B.bins_used}
+                          </td>
+                          <td className="mono compact-table__val--emerald">
+                            {realBenchmarks.datasets.bed_bpp.miners.C.bins_used} (38→36→34)
+                          </td>
+                        </tr>
+                        <tr>
+                          <th scope="row">wtpack1 First-Bin Fill</th>
+                          <td className="mono">
+                            {(
+                              realBenchmarks.datasets.wtpack.miners.A.first_bin_fill_rate * 100
+                            ).toFixed(2)}
+                            %
+                          </td>
+                          <td className="mono">
+                            {(
+                              realBenchmarks.datasets.wtpack.miners.B.first_bin_fill_rate * 100
+                            ).toFixed(2)}
+                            %
+                          </td>
+                          <td className="mono compact-table__val--emerald">
+                            {(
+                              realBenchmarks.datasets.wtpack.miners.C.first_bin_fill_rate * 100
+                            ).toFixed(2)}
+                            %
+                          </td>
+                        </tr>
+                        <tr>
+                          <th scope="row">wtpack1 All-Bins Fill</th>
+                          <td className="mono">
+                            {(realBenchmarks.datasets.wtpack.miners.A.fill_rate * 100).toFixed(2)}%
+                          </td>
+                          <td className="mono">
+                            {(realBenchmarks.datasets.wtpack.miners.B.fill_rate * 100).toFixed(2)}%
+                          </td>
+                          <td className="mono">
+                            {(realBenchmarks.datasets.wtpack.miners.C.fill_rate * 100).toFixed(2)}%
+                          </td>
+                        </tr>
+                        <tr>
+                          <th scope="row">wtpack1 Containers</th>
+                          <td className="mono">
+                            {realBenchmarks.datasets.wtpack.miners.A.bins_used}
+                          </td>
+                          <td className="mono">
+                            {realBenchmarks.datasets.wtpack.miners.B.bins_used}
+                          </td>
+                          <td className="mono compact-table__val--emerald">
+                            {realBenchmarks.datasets.wtpack.miners.C.bins_used} (11→10→10)
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="provenance-meta mono">
+                    <span title={realBenchmarks.datasets.bed_bpp.raw_sha256}>
+                      BED-BPP SHA-256 {shortHash(realBenchmarks.datasets.bed_bpp.raw_sha256, 8, 6)}
+                    </span>
+                    {realBenchmarks.datasets.bed_bpp.sample_sha256 && (
+                      <span title={realBenchmarks.datasets.bed_bpp.sample_sha256}>
+                        Sample {shortHash(realBenchmarks.datasets.bed_bpp.sample_sha256, 8, 6)}
+                      </span>
+                    )}
+                    <span title={realBenchmarks.datasets.wtpack.raw_sha256}>
+                      wtpack1 SHA-256 {shortHash(realBenchmarks.datasets.wtpack.raw_sha256, 8, 6)}
+                    </span>
+                  </div>
+                </section>
+              )}
+
+              {/* 4. Reproducible Local Audit CLI, Honesty Caveats & Standards Scope */}
+              <section className="proof-section">
+                <div className="proof-section__head">
+                  <h4 className="proof-section__title">Reproducible local audit &amp; scope</h4>
+                </div>
+                <div className="cli-row">
+                  <code className="cli-pill mono">$ {VERIFY_CLI_CMD}</code>
+                  <button
+                    type="button"
+                    className="cli-copy-btn"
+                    onClick={() => copyText('cli', VERIFY_CLI_CMD)}
+                  >
+                    {copiedKey === 'cli' ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                {copyFallback?.key === 'cli' && (
+                  <div className="copy-fallback">
+                    <span className="copy-fallback__hint">
+                      Clipboard unavailable, select and copy:
+                    </span>
+                    <input
+                      className="copy-fallback__input mono"
+                      type="text"
+                      readOnly
+                      value={copyFallback.text}
+                      onFocus={(e) => e.currentTarget.select()}
+                    />
+                  </div>
+                )}
+                <div className="audit-receipt">
+                  <span>219/219 Python Engine</span>
+                  <span>57+3 Python-TS Parity</span>
+                  <span className="mono">
+                    {benchmark.medianMs.toFixed(2)} ms Median (n={benchmark.n})
+                  </span>
+                </div>
+                <p className="sybil-footnote">
+                  Honesty caveats: BED-BPP (Kagerer et al. 2023, IJRR, MIT) omits crush ratings, so
+                  stacking uses a modeled 32-ECT envelope max_load_kg = max(15, 5×ceil(mass_kg))
+                  (heuristic, not measured ECT). OR-Library wtpack1 (Ratcliff &amp; Bischoff 1998,
+                  aggregate results only) splits loads &gt;26,480 kg across multiple containers.
+                  EPA WTW 1.20× and I-80 Donner 7.5% east are modeled reference/stress assumptions.
+                  {standaloneHazmat
+                    ? ` Standalone Law 10 hazmat (Class ${standaloneHazmat.offendingBoxIds.join(' + ')}) rejection: ${standaloneHazmat.verifyMsMedian.toFixed(3)} ms median (max ${standaloneHazmat.maxMs.toFixed(3)} ms, n=${standaloneHazmat.samplesCount}, non-guaranteed worst-case).`
+                    : ''}
+                </p>
+                <p className="sybil-footnote">
+                  Standards: 49 CFR 177.848, 49 CFR 177.841(e), 23 U.S.C. 127, EPA SmartWay / GLEC,
+                  Caltrans I-80 Donner / CDOT I-70 Eisenhower, 49 CFR 393.102, 23 CFR 658.17,
+                  295/75R22.5 Load Range G, ASTM D4169-16, EN 12195-1:2010, ISO 668:2020, ISO
+                  1496-2:2018. {standards.scope}
+                </p>
+              </section>
             </div>
-            <div className="cli-row">
-              <code className="cli-pill mono">$ {VERIFY_CLI_CMD}</code>
-              <button
-                type="button"
-                className="cli-copy-btn"
-                onClick={() => copyText('cli', VERIFY_CLI_CMD)}
-              >
-                {copiedKey === 'cli' ? 'Copied' : 'Copy'}
-              </button>
-            </div>
-            {copyFallback?.key === 'cli' && (
-              <div className="copy-fallback">
-                <span className="copy-fallback__hint">Clipboard unavailable, select and copy:</span>
-                <input
-                  className="copy-fallback__input mono"
-                  type="text"
-                  readOnly
-                  value={copyFallback.text}
-                  onFocus={(e) => e.currentTarget.select()}
-                />
-              </div>
-            )}
-            <div className="audit-receipt">
-              <span>219/219 Python Engine</span>
-              <span>57+3 Python-TS Parity</span>
-              <span className="mono">
-                {benchmark.medianMs.toFixed(2)} ms Median (n={benchmark.n})
-              </span>
-            </div>
-            <p className="sybil-footnote">
-              Standards: 49 CFR 177.848, 49 CFR 177.841(e), 23 U.S.C. 127, EPA SmartWay / GLEC,
-              Caltrans I-80 Donner / CDOT I-70 Eisenhower, 49 CFR 393.102, 23 CFR 658.17,
-              295/75R22.5 Load Range G, ASTM D4169-16, EN 12195-1:2010, ISO 668:2020, ISO
-              1496-2:2018. {standards.scope}
-            </p>
-          </section>
+          </details>
         </div>
       </div>
     </dialog>

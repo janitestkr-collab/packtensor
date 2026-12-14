@@ -71,6 +71,20 @@
     --pip-stranded-front: #e8b0ac;
     --pip-wire: #9ca3af;
 
+    /* Stage 5.10-V Rig SVG, Apple-Health Bars & Sybil Column Tokens */
+    --rig-cab: #eef1f5;
+    --rig-trailer: #e3e7ee;
+    --rig-glass: #cdd6e2;
+    --rig-chassis: #58606d;
+    --rig-tire: #3c424d;
+    --rig-rim: #c7cdd6;
+    --rig-rib: #c2c8d2;
+    --bar-slate-light: #c8cdd6;
+    --bar-slate-mid: #8e96a4;
+    --bar-slate-track: #eceef2;
+    --sybil-col: #8fa4bd;
+    --emerald-bar: #2ea44f;
+
     /* Studio Ambient Elevations */
     --shadow-island: 0 2px 12px rgba(29, 29, 31, 0.06), 0 1px 2px rgba(29, 29, 31, 0.04);
     --shadow-pill: 0 4px 16px rgba(29, 29, 31, 0.08), 0 1px 3px rgba(29, 29, 31, 0.05);
@@ -120,7 +134,8 @@
 
   h1,
   h2,
-  h3 {
+  h3,
+  h4 {
     margin: 0;
     text-wrap: balance;
     overflow-wrap: break-word;
@@ -157,7 +172,7 @@
     color: var(--accent-ink);
   }
 
-  :where(button, input, textarea):focus-visible {
+  :where(button, input, textarea, summary):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
@@ -1145,6 +1160,127 @@
     box-shadow: var(--shadow-pill);
   }
 
+  /* Live 3D Drive Simulation Floating Pill */
+  .drivesim-popover {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    background-color: var(--surface-island);
+    border: 1px solid var(--hairline);
+    box-shadow: var(--shadow-pill);
+    max-width: 100%;
+  }
+
+  .drivesim-popover__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .drivesim-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-xs);
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--hairline-soft);
+  }
+
+  .drivesim-pill-btn {
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) var(--ease-studio),
+      color var(--dur-fast) var(--ease-studio),
+      box-shadow var(--dur-fast) var(--ease-studio);
+  }
+
+  .drivesim-pill-btn:hover:not([aria-pressed='true']) {
+    color: var(--ink-primary);
+  }
+
+  .drivesim-pill-btn[aria-pressed='true'] {
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .drivesim-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--hairline);
+    color: var(--ink-primary);
+    transition:
+      background-color var(--dur-fast) var(--ease-studio),
+      border-color var(--dur-fast) var(--ease-studio);
+  }
+
+  .drivesim-icon-btn:hover {
+    background-color: var(--surface-subtle);
+    border-color: var(--hairline-strong);
+  }
+
+  .drivesim-susp-btn {
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--hairline-strong);
+    background-color: transparent;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) var(--ease-studio),
+      border-color var(--dur-fast) var(--ease-studio);
+  }
+
+  .drivesim-susp-btn:hover {
+    background-color: var(--surface-hover);
+    border-color: var(--hairline-strong);
+    color: var(--ink-primary);
+  }
+
+  .drivesim-readout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 12px;
+    font-size: 11px;
+    color: var(--ink-secondary);
+  }
+
+  .drivesim-readout__chip {
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+    font-weight: 600;
+  }
+
+  .drivesim-readout__chip--amber {
+    background-color: var(--amber-soft);
+    color: var(--amber);
+  }
+
+  .drivesim-readout__chip--emerald {
+    background-color: var(--emerald-soft);
+    color: var(--emerald);
+  }
+
   .explode-popover__label {
     display: inline-flex;
     align-items: center;
@@ -1273,7 +1409,7 @@
     padding: 0;
     border: 0;
     background: transparent;
-    width: min(440px, calc(100% - 32px));
+    width: min(468px, calc(100% - 32px));
     max-width: none;
     max-height: calc(100dvh - 32px);
     overflow: visible;
@@ -1704,6 +1840,762 @@
     background-color: var(--surface-island);
     font-size: 12px;
     color: var(--ink-primary);
+  }
+
+  /* ---------------- Stage 5.10-V Visual-First Vehicle & Proof Components ---------------- */
+  .vd-visual-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .vd-compact-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .vd-mini-seg {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: var(--radius-xs);
+    background-color: var(--surface-track);
+    border: 1px solid var(--hairline-soft);
+    gap: 2px;
+  }
+
+  .vd-mini-seg__btn {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) var(--ease-studio),
+      color var(--dur-fast) var(--ease-studio),
+      box-shadow var(--dur-fast) var(--ease-studio);
+  }
+
+  .vd-mini-seg__btn:hover:not([aria-pressed='true']) {
+    color: var(--ink-primary);
+  }
+
+  .vd-mini-seg__btn[aria-pressed='true'] {
+    background-color: var(--surface-island);
+    color: var(--ink-primary);
+    font-weight: 600;
+    box-shadow: var(--shadow-seg);
+  }
+
+  .rig-svg-wrap {
+    width: 100%;
+    padding-block: 4px 2px;
+  }
+
+  .rig-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .rig-svg__ground {
+    stroke: var(--hairline);
+    stroke-width: 1;
+  }
+
+  .rig-svg__trailer {
+    fill: var(--rig-trailer);
+    stroke: var(--rig-chassis);
+    stroke-width: 1.25;
+  }
+
+  .rig-svg__cab {
+    fill: var(--rig-cab);
+    stroke: var(--rig-chassis);
+    stroke-width: 1.25;
+  }
+
+  .rig-svg__glass {
+    fill: var(--rig-glass);
+    stroke: var(--rig-chassis);
+    stroke-width: 0.9;
+  }
+
+  .rig-svg__rib {
+    stroke: var(--rig-rib);
+    stroke-width: 0.9;
+  }
+
+  .rig-svg__chassis {
+    fill: var(--rig-chassis);
+  }
+
+  .rig-svg__stroke {
+    stroke: var(--rig-chassis);
+    stroke-width: 1.4;
+    fill: none;
+  }
+
+  .rig-svg__tank-track {
+    fill: var(--surface-island);
+    stroke: var(--rig-chassis);
+    stroke-width: 1;
+  }
+
+  .rig-svg__tank-fill--full {
+    fill: var(--emerald-bar);
+  }
+
+  .rig-svg__tank-fill--low {
+    fill: var(--amber);
+  }
+
+  .rig-svg__tire {
+    fill: var(--rig-tire);
+  }
+
+  .rig-svg__rim {
+    fill: var(--rig-rim);
+  }
+
+  .rig-svg__hub {
+    fill: var(--rig-chassis);
+  }
+
+  .axle-trio-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .axle-trio-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .axle-trio-item__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .axle-trio-item__label {
+    font-size: 11px;
+    color: var(--ink-subtle);
+    font-weight: 500;
+  }
+
+  .axle-trio-item__pct {
+    font-size: 10.5px;
+    color: var(--ink-subtle);
+  }
+
+  .axle-trio-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background-color: var(--bar-slate-track);
+    overflow: hidden;
+  }
+
+  .axle-trio-fill {
+    width: 100%;
+    height: 100%;
+    border-radius: 3px;
+    transform-origin: left center;
+    transition: transform var(--dur-med) var(--ease-studio);
+  }
+
+  .axle-trio-fill--pass {
+    background-color: var(--emerald-bar);
+  }
+
+  .axle-trio-fill--danger {
+    background-color: var(--crimson-bright);
+  }
+
+  .axle-trio-item__val {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .vd-gvw-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-block-start: 4px;
+  }
+
+  .vd-gvw-strip__metric {
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .vd-sim-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--hairline-strong);
+    background-color: transparent;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+    transition:
+      background-color var(--dur-fast) var(--ease-studio),
+      border-color var(--dur-fast) var(--ease-studio),
+      color var(--dur-fast) var(--ease-studio);
+  }
+
+  .vd-sim-link:hover {
+    border-color: var(--hairline-strong);
+    color: var(--ink-primary);
+  }
+
+  .vd-sim-link--active {
+    background-color: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Apple Action Blue 4-Option Road Grade Segmented Pill */
+  .vd-grade-seg {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--hairline);
+  }
+
+  .vd-grade-seg__btn {
+    padding: 4px;
+    border-radius: var(--radius-xs);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    text-align: center;
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) var(--ease-studio),
+      color var(--dur-fast) var(--ease-studio),
+      box-shadow var(--dur-fast) var(--ease-studio);
+  }
+
+  .vd-grade-seg__btn:hover:not([aria-pressed='true']) {
+    color: var(--ink-primary);
+    background-color: var(--surface-hover);
+  }
+
+  .vd-grade-seg__btn[aria-pressed='true'] {
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+    box-shadow: var(--shadow-seg);
+  }
+
+  .vd-grade-telemetry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block-start: 4px;
+  }
+
+  .vd-grade-g {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .slope-tri-svg {
+    width: 30px;
+    height: 17px;
+    flex-shrink: 0;
+  }
+
+  .slope-tri-svg__base {
+    stroke: var(--ink-muted);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+  }
+
+  .slope-tri-svg__ramp {
+    stroke: var(--accent);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  .vd-grade-g__val {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .vd-grade-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .vd-grade-chip--amber {
+    background-color: var(--amber-soft);
+    border: 1px solid var(--amber-border);
+    color: var(--amber);
+  }
+
+  .vd-grade-chip--emerald {
+    background-color: var(--emerald-soft);
+    border: 1px solid var(--emerald-border);
+    color: var(--emerald);
+  }
+
+  /* Apple-Health Paired Horizontal CO2 Comparison Bars */
+  .co2-compare {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .co2-bar-row {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) 52px;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .co2-bar-row__label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+
+  .co2-bar-track {
+    width: 100%;
+    height: 16px;
+    border-radius: 4px;
+    background-color: var(--bar-slate-track);
+    overflow: hidden;
+  }
+
+  .co2-bar-fill {
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    transform-origin: left center;
+    transition: transform var(--dur-med) var(--ease-studio);
+  }
+
+  .co2-bar-fill--slate {
+    background-color: var(--bar-slate-mid);
+  }
+
+  .co2-bar-fill--emerald {
+    background-color: var(--emerald-bar);
+  }
+
+  .co2-bar-row__val {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .co2-bar-row__val--emerald {
+    color: var(--emerald);
+  }
+
+  .co2-delta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+  }
+
+  .co2-delta-row__pct {
+    color: var(--emerald);
+    font-weight: 600;
+  }
+
+  .co2-delta-row__kg {
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  .co2-inline-inputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-block-start: 2px;
+  }
+
+  .co2-mini-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--hairline);
+    background-color: var(--surface-subtle);
+  }
+
+  .co2-mini-field__label {
+    font-size: 11px;
+    color: var(--ink-subtle);
+    white-space: nowrap;
+  }
+
+  .co2-mini-input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    text-align: end;
+  }
+
+  .co2-mini-field__unit {
+    font-size: 10.5px;
+    color: var(--ink-subtle);
+  }
+
+  /* Law 10 Single Crisp Green Shield Row */
+  .law10-shield-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background-color: var(--emerald-soft);
+    border: 1px solid var(--emerald-border);
+    color: var(--emerald);
+  }
+
+  .law10-shield-row__left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .law10-preview-btn {
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    background-color: var(--surface-island);
+    border: 1px solid var(--emerald-border);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--emerald);
+    transition: background-color var(--dur-fast) var(--ease-studio);
+  }
+
+  .law10-preview-btn:hover {
+    background-color: var(--surface-subtle);
+  }
+
+  /* Verification Proof Above-the-Fold Visual Telemetry */
+  .proof-hero-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .proof-verified-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: var(--radius-xs);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .proof-verified-pill--emerald {
+    background-color: var(--emerald-soft);
+    border: 1px solid var(--emerald-border);
+    color: var(--emerald);
+  }
+
+  .proof-verified-pill--crimson {
+    background-color: var(--crimson-soft);
+    border: 1px solid var(--crimson-border);
+    color: var(--crimson);
+  }
+
+  .proof-verified-pill--muted {
+    background-color: var(--surface-track);
+    border: 1px solid var(--hairline);
+    color: var(--ink-muted);
+  }
+
+  .proof-netuid-tag {
+    font-size: 11px;
+    color: var(--ink-subtle);
+    font-weight: 500;
+  }
+
+  .proof-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .proof-kpi-pill {
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    background-color: var(--surface-track);
+    border: 1px solid var(--hairline-soft);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .bench-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .bench-head__left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .bench-savings-pill {
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+    background-color: var(--surface-track);
+    border: 1px solid var(--hairline);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  .bench-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .bench-bar-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .bench-bar-item__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .bench-bar-item__label {
+    color: var(--ink-secondary);
+    font-weight: 500;
+  }
+
+  .bench-bar-item__label--strong {
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  .bench-bar-item__pct {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  .bench-bar-item__pct--accent {
+    color: var(--accent);
+  }
+
+  .bench-bar-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background-color: var(--bar-slate-track);
+    overflow: hidden;
+  }
+
+  .bench-bar-fill {
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    transform-origin: left center;
+    transition: transform var(--dur-med) var(--ease-studio);
+  }
+
+  .bench-bar-fill--light {
+    background-color: var(--bar-slate-light);
+  }
+
+  .bench-bar-fill--mid {
+    background-color: var(--bar-slate-mid);
+  }
+
+  .bench-bar-fill--accent {
+    background-color: var(--accent);
+  }
+
+  .bench-meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    font-size: 11px;
+    color: var(--ink-subtle);
+  }
+
+  .sybil-chart__ceiling-label {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--ink-muted);
+  }
+
+  .sybil-chart__col {
+    fill: var(--sybil-col);
+  }
+
+  /* Compact 2x3 Visual Attack Chips */
+  .attack-chip-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .attack-chip-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px;
+    border-radius: var(--radius-xs);
+    background-color: var(--crimson-soft);
+    border: 1px solid var(--crimson-border);
+    text-align: start;
+    transition:
+      border-color var(--dur-fast) var(--ease-studio),
+      background-color var(--dur-fast) var(--ease-studio),
+      transform var(--dur-fast) var(--ease-studio);
+  }
+
+  .attack-chip-btn:hover {
+    border-color: var(--crimson);
+  }
+
+  .attack-chip-btn:active {
+    transform: scale(0.985);
+  }
+
+  .attack-chip-btn--active {
+    border-color: var(--crimson);
+    box-shadow: inset 0 0 0 1px var(--crimson);
+  }
+
+  .attack-chip-btn__label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--crimson);
+    line-height: 1.25;
+  }
+
+  .attack-chip-btn__ms {
+    font-size: 10.5px;
+    color: var(--ink-secondary);
+  }
+
+  /* Quiet Native <details> Progressive Disclosure (Modern Web Guidance) */
+  .sheet-details {
+    border-block-start: 1px solid var(--hairline-soft);
+    padding-block-start: 4px;
+  }
+
+  .sheet-details__summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 4px;
+    border-radius: var(--radius-xs);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-studio),
+      color var(--dur-fast) var(--ease-studio);
+  }
+
+  .sheet-details__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .sheet-details__summary:hover {
+    background-color: var(--surface-subtle);
+    color: var(--ink-primary);
+  }
+
+  .sheet-details__chevron {
+    flex-shrink: 0;
+    color: var(--ink-subtle);
+    rotate: 0deg;
+    transition: rotate var(--dur-fast) var(--ease-studio);
+  }
+
+  .sheet-details[open] > .sheet-details__summary {
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  .sheet-details[open] > .sheet-details__summary .sheet-details__chevron {
+    rotate: 90deg;
+  }
+
+  .sheet-details__body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-block-start: 8px;
   }
 
   /* ---------------- Vehicle & Drive Telemetry Tab ---------------- */
@@ -2553,13 +3445,17 @@
     .cad-toolbar {
       width: 100%;
       justify-content: space-between;
-      padding: 4px 8px;
+      padding: 4px;
       gap: 4px;
     }
 
+    .cad-group {
+      gap: 0;
+    }
+
     .cad-pill-btn {
-      padding: 4px 8px;
-      font-size: 11px;
+      padding: 4px;
+      font-size: 10.5px;
     }
 
     .explode-popover {
@@ -2673,6 +3569,38 @@
 
     .vd-grade-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .vd-grade-seg {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .axle-trio-grid {
+      gap: 8px;
+    }
+
+    .axle-trio-item__val {
+      font-size: 12px;
+    }
+
+    .attack-chip-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .drivesim-popover {
+      width: 100%;
+      max-width: none;
+      padding: 8px;
+    }
+
+    .drivesim-pill-btn {
+      padding: 4px;
+      font-size: 10.5px;
+    }
+
+    .drivesim-readout {
+      font-size: 10.5px;
+      gap: 4px 8px;
     }
   }
 

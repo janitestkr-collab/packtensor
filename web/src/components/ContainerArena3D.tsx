@@ -4,8 +4,10 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   AttackId,
   ContainerSpec,
+  GradeProfileId,
   MinerId,
   PlacedBox,
+  SuspensionType,
   VerificationResult,
 } from '../data/schema';
 import {
@@ -18,6 +20,32 @@ import {
 import { formatCrushRatio, formatLoadKg } from '../engine/verifier';
 
 export type CameraPreset = 'iso' | 'side' | 'top' | 'dock';
+
+export type DriveManeuverId =
+  | 'cruise'
+  | 'uphill'
+  | 'brake_downhill'
+  | 'corner_wind'
+  | 'rough_road';
+
+export interface DriveSimConfig {
+  active: boolean;
+  playing: boolean;
+  maneuver: DriveManeuverId;
+  suspension: SuspensionType;
+  gradeProfile: GradeProfileId;
+  gradePct: number;
+  brakingG: number;
+  gradeOffendingBoxIds: string[];
+  rollAngleDeg05g: number;
+  srtG: number;
+  srtStillG: number;
+  grmsSprung: number;
+  suspensionFnHz: number;
+  kDynVertical: number;
+  pitchTransferKg: number;
+  gvwKg: number;
+}
 
 interface ProjectedCallout {
   id: string;
@@ -42,6 +70,7 @@ interface ContainerArena3DProps {
   proofOpen: boolean;
   selectedBoxId: string | null;
   activeStepBoxId?: string | null;
+  driveSim: DriveSimConfig;
   onSelectBox: (box: PlacedBox | null) => void;
   onHoverBox: (box: PlacedBox | null) => void;
 }
@@ -216,6 +245,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   proofOpen,
   selectedBoxId,
   activeStepBoxId = null,
+  driveSim,
   onSelectBox,
   onHoverBox,
 }) => {
@@ -227,6 +257,12 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   const controlsRef = useRef<OrbitControls | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const dockMeshRef = useRef<THREE.Mesh | null>(null);
+  const rigPivotRef = useRef<THREE.Group | null>(null);
+  const roadRefGroupRef = useRef<THREE.Group | null>(null);
+  const roadDashMeshesRef = useRef<THREE.Mesh[]>([]);
+  const slopeBaselineRef = useRef<THREE.Line | null>(null);
+  const slopeAngleArcRef = useRef<THREE.Line | null>(null);
+  const gradeOverlayGroupRef = useRef<THREE.Group | null>(null);
   const boxMapRef = useRef<Map<string, BoxAnimState>>(new Map());
   const cargoGroupRef = useRef<THREE.Group | null>(null);
   const overlayGroupRef = useRef<THREE.Group | null>(null);
@@ -247,6 +283,17 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   const placementsRef = useRef<PlacedBox[]>(placements);
   const containerRef = useRef<ContainerSpec>(container);
   const proofOpenRef = useRef<boolean>(proofOpen);
+  const driveSimRef = useRef<DriveSimConfig>(driveSim);
+  const simClockRef = useRef<{ lastNow: number; phaseSec: number; roadOffset: number }>({
+    lastNow: 0,
+    phaseSec: 0,
+    roadOffset: 0,
+  });
+  const rigPoseRef = useRef<{ pitchZ: number; rollX: number; liftY: number }>({
+    pitchZ: 0,
+    rollX: 0,
+    liftY: 0,
+  });
   const camTransitionRef = useRef<{
     active: boolean;
     startTime: number;
@@ -267,6 +314,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   placementsRef.current = placements;
   containerRef.current = container;
   proofOpenRef.current = proofOpen;
+  driveSimRef.current = driveSim;
 
   const onSelectBoxRef = useRef(onSelectBox);
   const onHoverBoxRef = useRef(onHoverBox);
@@ -399,9 +447,75 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     contactShadow.position.set(0.22, -0.056, 0.14);
     scene.add(contactShadow);
 
+    // ---- Rigid-Body Container Rig Pivot (60fps GPU pitch/roll/heave) ----
+    const rigPivotGroup = new THREE.Group();
+    scene.add(rigPivotGroup);
+    rigPivotRef.current = rigPivotGroup;
+
+    // ---- Ground-Fixed Slope Reference Baseline & Moving Highway Reference Dashes ----
+    const roadRefGroup = new THREE.Group();
+    roadRefGroup.visible = false;
+    scene.add(roadRefGroup);
+    roadRefGroupRef.current = roadRefGroup;
+
+    const baselinePts = [
+      new THREE.Vector3(-halfL - 0.85, -0.025, halfW + 0.42),
+      new THREE.Vector3(halfL + 0.85, -0.025, halfW + 0.42),
+    ];
+    const slopeBaseline = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(baselinePts),
+      new THREE.LineDashedMaterial({
+        color: 0x6e7684,
+        dashSize: 0.34,
+        gapSize: 0.18,
+        transparent: true,
+        opacity: 0.85,
+      }),
+    );
+    slopeBaseline.computeLineDistances();
+    roadRefGroup.add(slopeBaseline);
+    slopeBaselineRef.current = slopeBaseline;
+
+    const arcInitPts = [
+      new THREE.Vector3(-halfL, -0.025, halfW + 0.42),
+      new THREE.Vector3(halfL, -0.025, halfW + 0.42),
+    ];
+    const slopeAngleArc = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(arcInitPts),
+      new THREE.LineBasicMaterial({
+        color: 0x0066cc,
+        transparent: true,
+        opacity: 0.72,
+      }),
+    );
+    roadRefGroup.add(slopeAngleArc);
+    slopeAngleArcRef.current = slopeAngleArc;
+
+    // Architectural road speed dashes (visible during active Drive Sim)
+    const roadDashMeshes: THREE.Mesh[] = [];
+    const dashGeom = new THREE.PlaneGeometry(1.15, 0.065);
+    const dashMat = new THREE.MeshBasicMaterial({
+      color: 0x8d95a3,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    });
+    for (let i = 0; i < 8; i++) {
+      for (const zSide of [-halfW - 0.95, halfW + 0.95]) {
+        const dash = new THREE.Mesh(dashGeom, dashMat);
+        dash.rotation.x = -Math.PI / 2;
+        dash.position.set(-halfL - 4 + i * 2.8, -0.048, zSide);
+        dash.userData.baseIndex = i;
+        dash.visible = false;
+        roadRefGroup.add(dash);
+        roadDashMeshes.push(dash);
+      }
+    }
+    roadDashMeshesRef.current = roadDashMeshes;
+
     // ---- Architectural ISO Container Frame (Anodized Satin Aluminum) ----
     const frameGroup = new THREE.Group();
-    scene.add(frameGroup);
+    rigPivotGroup.add(frameGroup);
 
     const floorTex = createContainerFloorTexture(container.lengthMm);
     const deckMesh = new THREE.Mesh(
@@ -430,7 +544,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     dockMesh.position.set(halfL + 3.25, -0.036, 0);
     dockMesh.receiveShadow = true;
     dockMesh.visible = initialIncludeDock;
-    frameGroup.add(dockMesh);
+    scene.add(dockMesh);
     dockMeshRef.current = dockMesh;
 
     const railMat = new THREE.MeshStandardMaterial({
@@ -684,20 +798,24 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     floorDot.name = 'cogFloorDot';
     cogGroup.add(floorDot);
     cogGroup.visible = xrayRef.current;
-    scene.add(cogGroup);
+    rigPivotGroup.add(cogGroup);
     cogGroupRef.current = cogGroup;
 
-    // Dynamic groups
+    // Dynamic groups inside rigid rig pivot
     const cargoGroup = new THREE.Group();
-    scene.add(cargoGroup);
+    rigPivotGroup.add(cargoGroup);
     cargoGroupRef.current = cargoGroup;
 
     const overlayGroup = new THREE.Group();
-    scene.add(overlayGroup);
+    rigPivotGroup.add(overlayGroup);
     overlayGroupRef.current = overlayGroup;
 
+    const gradeOverlayGroup = new THREE.Group();
+    rigPivotGroup.add(gradeOverlayGroup);
+    gradeOverlayGroupRef.current = gradeOverlayGroup;
+
     const supportGroup = new THREE.Group();
-    scene.add(supportGroup);
+    rigPivotGroup.add(supportGroup);
     supportGroupRef.current = supportGroup;
 
     // ---- Raycaster Hover & Click ----
@@ -803,15 +921,166 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       controls.update();
 
       const ver = verificationRef.current;
+      const dSim = driveSimRef.current;
       const offendingSet = new Set(ver.offendingBoxIds);
       const isXray = xrayRef.current;
-      const isProofMuted = proofOpenRef.current;
       const isCheaterSpotlight =
         activeMinerRef.current === 'cheater' &&
         activeAttackRef.current !== 'clone_replay' &&
         offendingSet.size > 0;
 
-      // Update each crate's tactile settlement + X-Ray / violation visual state
+      // ---- 60fps Equation-Driven Rig Pitch, Roll, Nose-Dive & Suspension Heave ----
+      const simClock = simClockRef.current;
+      const dtSec =
+        simClock.lastNow > 0 ? Math.min(0.05, (now - simClock.lastNow) / 1000) : 0;
+      simClock.lastNow = now;
+      if (dSim.active && dSim.playing && !reduced) {
+        simClock.phaseSec += dtSec;
+        const speedVisual =
+          dSim.maneuver === 'brake_downhill'
+            ? 3.2
+            : dSim.maneuver === 'rough_road'
+              ? 4.4
+              : dSim.maneuver === 'uphill'
+                ? 4.8
+                : 6.4;
+        simClock.roadOffset = (simClock.roadOffset + dtSec * speedVisual) % 2.8;
+      }
+
+      const gradeRad = Math.atan(Math.max(0, dSim.gradePct) / 100);
+      let targetPitchZ = 0;
+      let targetRollX = 0;
+      let targetHeaveY = 0;
+      let rockingPhase = 0;
+
+      if (dSim.active) {
+        const t = simClock.phaseSec;
+        const omega = 2 * Math.PI * dSim.suspensionFnHz;
+        const grmsScale = Math.min(1.0, dSim.grmsSprung / 0.55);
+        if (dSim.maneuver === 'cruise') {
+          targetPitchZ = gradeRad;
+          if (!reduced) {
+            targetHeaveY =
+              (0.012 + 0.032 * grmsScale) * Math.sin(omega * t) +
+              (0.004 + 0.012 * grmsScale) * Math.sin(omega * 2.13 * t);
+            targetPitchZ += (0.002 + 0.006 * grmsScale) * Math.cos(omega * 0.72 * t);
+          }
+        } else if (dSim.maneuver === 'uphill') {
+          // Climb toward -X: front bulkhead (-X) rises -> negative rotation.z
+          const climbRad = Math.atan(0.06);
+          targetPitchZ = -climbRad - 0.008; // +6% climb + rearward squat
+          if (!reduced) {
+            targetHeaveY = 0.012 * Math.sin(omega * t);
+          }
+        } else if (dSim.maneuver === 'brake_downhill') {
+          const effGradeRad = gradeRad > 0.005 ? gradeRad : Math.atan(0.07);
+          const diveRatio = Math.min(1.4, dSim.pitchTransferKg / Math.max(1, dSim.gvwKg * 0.14));
+          const diveRad = THREE.MathUtils.degToRad(1.15 * diveRatio);
+          targetPitchZ = effGradeRad + diveRad;
+          rockingPhase = reduced ? 1 : 0.65 + 0.35 * Math.sin(t * 5.4);
+          if (!reduced) {
+            targetHeaveY = -0.025 + 0.009 * Math.sin(omega * t);
+          }
+        } else if (dSim.maneuver === 'corner_wind') {
+          // Lateral roll proportional to 0.5g body roll & SRT wind-moment amplification
+          const srtAmp = dSim.srtStillG / Math.max(0.28, dSim.srtG);
+          const rollDeg = Math.min(7.8, Math.max(2.6, dSim.rollAngleDeg05g * srtAmp * 1.45));
+          targetRollX = THREE.MathUtils.degToRad(rollDeg);
+          if (!reduced) {
+            targetRollX += THREE.MathUtils.degToRad(0.45 * Math.sin(t * 2.4));
+            targetHeaveY = 0.01 * Math.sin(omega * t);
+          }
+        } else if (dSim.maneuver === 'rough_road') {
+          // Live ASTM D4169-16 suspension PSD bounce comparison (Air-Ride 1.5Hz vs Leaf 3.5Hz)
+          const amp = dSim.suspension === 'leaf_spring' ? 0.095 : 0.032;
+          if (!reduced) {
+            targetHeaveY =
+              amp * Math.sin(omega * t) + amp * 0.42 * Math.sin(omega * 1.78 * t + 0.7);
+            targetPitchZ =
+              gradeRad +
+              (dSim.suspension === 'leaf_spring' ? 0.022 : 0.006) *
+                Math.sin(omega * 0.85 * t + 0.4);
+            targetRollX =
+              (dSim.suspension === 'leaf_spring' ? 0.018 : 0.005) *
+              Math.cos(omega * 0.65 * t);
+          } else {
+            targetPitchZ = gradeRad;
+          }
+        }
+      } else if (gradeRad > 0.001) {
+        // Static Vehicle & Physics grade selection smoothly tilts the 3D rig
+        targetPitchZ = gradeRad;
+      }
+
+      const rigLenHalf = containerRef.current.lengthMm * MM * 0.5;
+      const rigWidHalf = containerRef.current.widthMm * MM * 0.5;
+      const minClearanceY =
+        Math.abs(Math.sin(targetPitchZ)) * rigLenHalf +
+        Math.abs(Math.sin(targetRollX)) * rigWidHalf +
+        (Math.abs(targetPitchZ) > 0.005 || Math.abs(targetRollX) > 0.005 || dSim.active
+          ? 0.08
+          : 0);
+      const targetLiftY = minClearanceY + targetHeaveY;
+
+      const pose = rigPoseRef.current;
+      if (reduced) {
+        pose.pitchZ = targetPitchZ;
+        pose.rollX = targetRollX;
+        pose.liftY = targetLiftY;
+      } else {
+        const lerpAlpha = 0.12;
+        pose.pitchZ += (targetPitchZ - pose.pitchZ) * lerpAlpha;
+        pose.rollX += (targetRollX - pose.rollX) * lerpAlpha;
+        pose.liftY += (targetLiftY - pose.liftY) * lerpAlpha;
+      }
+
+      const rigPivot = rigPivotRef.current;
+      if (rigPivot) {
+        rigPivot.rotation.set(pose.rollX, 0, pose.pitchZ);
+        rigPivot.position.set(0, Math.max(0, pose.liftY), 0);
+        rigPivot.updateMatrixWorld();
+      }
+
+      // Update slope reference baseline & highway speed dashes on level studio ground
+      const roadRef = roadRefGroupRef.current;
+      const isTilted = Math.abs(pose.pitchZ) > 0.004;
+      if (roadRef) {
+        roadRef.visible = dSim.active || isTilted;
+      }
+      if (slopeBaselineRef.current) {
+        slopeBaselineRef.current.visible = isTilted;
+      }
+      if (slopeAngleArcRef.current) {
+        slopeAngleArcRef.current.visible = isTilted;
+        if (isTilted) {
+          const arcPos = slopeAngleArcRef.current.geometry.getAttribute(
+            'position',
+          ) as THREE.BufferAttribute;
+          const xL = -rigLenHalf;
+          const xR = rigLenHalf;
+          const zRef = rigWidHalf + 0.42;
+          const yL = Math.max(-0.02, pose.liftY + xL * Math.sin(pose.pitchZ) - 0.04);
+          const yR = Math.max(-0.02, pose.liftY + xR * Math.sin(pose.pitchZ) - 0.04);
+          arcPos.setXYZ(0, xL, yL, zRef);
+          arcPos.setXYZ(1, xR, yR, zRef);
+          arcPos.needsUpdate = true;
+        }
+      }
+      for (const dash of roadDashMeshesRef.current) {
+        dash.visible = dSim.active;
+        if (dSim.active) {
+          const idx = dash.userData.baseIndex as number;
+          dash.position.x = -rigLenHalf - 4 + idx * 2.8 + simClock.roadOffset;
+        }
+      }
+
+      const gradeAdvisoryActive =
+        (dSim.gradePct > 0.01 || (dSim.active && dSim.maneuver === 'brake_downhill')) &&
+        activeMinerRef.current !== 'cheater' &&
+        dSim.gradeOffendingBoxIds.length > 0;
+      const gradeAdvisorySet = new Set(gradeAdvisoryActive ? dSim.gradeOffendingBoxIds : []);
+
+      // Update each crate's tactile settlement + X-Ray / violation / grade advisory visual state
       boxMapRef.current.forEach((st, id) => {
         if (reduced) {
           st.currentPos.copy(st.targetPos);
@@ -834,8 +1103,27 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
 
         const isStranded = Boolean(st.data.stranded);
         const isOffending = offendingSet.has(id);
+        const isGradeAdvisory = gradeAdvisorySet.has(id);
         const isHovered = hoveredIdRef.current === id;
         const isSelected = selectedIdRef.current === id || activeStepIdRef.current === id;
+
+        // ONLY unblocked/tipping flagged boxes physically rock forward during Brake -7%; locked boxes stay 0.00° solid!
+        const shouldRock =
+          dSim.active &&
+          dSim.maneuver === 'brake_downhill' &&
+          (isGradeAdvisory || isOffending) &&
+          !isStranded;
+        const targetBoxRockZ = shouldRock ? 0.085 * rockingPhase : 0;
+        const targetBoxShiftX = shouldRock ? -0.035 * rockingPhase : 0;
+        if (reduced) {
+          st.group.rotation.z = targetBoxRockZ;
+          if (shouldRock) st.group.position.x = st.currentPos.x + targetBoxShiftX;
+        } else {
+          st.group.rotation.z += (targetBoxRockZ - st.group.rotation.z) * 0.18;
+          if (shouldRock) {
+            st.group.position.x = st.currentPos.x + targetBoxShiftX;
+          }
+        }
 
         // Crisp translucent architectural glass in X-Ray / Cheater spotlight; solid matte PBR otherwise
         const ghostMode = isXray || (isCheaterSpotlight && !isOffending && !isSelected);
@@ -845,9 +1133,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
             ? isStranded || isSelected
               ? 0.64
               : 0.14
-            : isProofMuted && !activeStepIdRef.current
-              ? 0.56
-              : 1.0;
+            : 1.0;
 
         const wantTransparent = targetOpacity < 0.99;
         if (st.material.transparent !== wantTransparent) {
@@ -858,13 +1144,19 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           ? targetOpacity
           : st.material.opacity + (targetOpacity - st.material.opacity) * 0.22;
         st.material.depthWrite = !wantTransparent || isStranded || isSelected;
-        st.mesh.renderOrder = isOffending ? 4 : ghostMode ? 1 : 2;
+        st.mesh.renderOrder = isOffending || isGradeAdvisory ? 4 : ghostMode ? 1 : 2;
 
         if (isOffending) {
           st.material.color.setHex(0xef4444);
           st.material.emissive.setHex(0xd93025);
           st.material.emissiveIntensity =
             activeAttackRef.current === 'clone_replay' ? 0.16 : 0.28;
+          st.edgeMaterial.color.setHex(0xc5221f);
+          st.edgeMaterial.opacity = 0.96;
+        } else if (isGradeAdvisory) {
+          st.material.color.setHex(0xfff1f0);
+          st.material.emissive.setHex(0xd93025);
+          st.material.emissiveIntensity = 0.18;
           st.edgeMaterial.color.setHex(0xc5221f);
           st.edgeMaterial.opacity = 0.96;
         } else if (isStranded) {
@@ -885,12 +1177,12 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           st.material.emissiveIntensity = 0.1;
           st.edgeMaterial.color.setHex(0x1d1d1f);
           st.edgeMaterial.opacity = 0.85;
-        } else if (ghostMode || (isProofMuted && !activeStepIdRef.current)) {
+        } else if (ghostMode) {
           st.material.color.setHex(0xf0f2f5);
           st.material.emissive.setHex(0x000000);
           st.material.emissiveIntensity = 0;
           st.edgeMaterial.color.setHex(0x9aa1ad);
-          st.edgeMaterial.opacity = isProofMuted ? 0.45 : 0.56;
+          st.edgeMaterial.opacity = 0.56;
         } else {
           st.material.color.setHex(0xffffff);
           st.material.emissive.setHex(0x000000);
@@ -961,17 +1253,31 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const minY = isNarrow ? 120 : 108;
         const maxY = isNarrow ? rect.height - 220 : rect.height - 96;
 
-        const projectPoint = (wx: number, wy: number, wz: number, alwaysClamp = false) => {
+        const projectPoint = (
+          wx: number,
+          wy: number,
+          wz: number,
+          alwaysClamp = false,
+          allowWithSheet = false,
+          inRigSpace = true,
+        ) => {
           tmpVec.set(wx, wy, wz);
+          if (inRigSpace && rigPivotRef.current) {
+            tmpVec.applyMatrix4(rigPivotRef.current.matrixWorld);
+          }
           tmpVec.project(camera);
           const inFront = tmpVec.z < 1;
           const rawX = (tmpVec.x * 0.5 + 0.5) * rect.width;
           const rawY = (-tmpVec.y * 0.5 + 0.5) * rect.height;
-          const x = Math.min(Math.max(rawX, padX), Math.max(padX, rect.width - padX));
+          const maxRight =
+            allowWithSheet && proofOpenRef.current && !isNarrow
+              ? Math.max(padX, rect.width - 570)
+              : Math.max(padX, rect.width - padX);
+          const x = Math.min(Math.max(rawX, padX), maxRight);
           const y = Math.min(Math.max(rawY, minY), Math.max(minY, maxY));
           const visible =
             inFront &&
-            !proofOpenRef.current &&
+            (!proofOpenRef.current || allowWithSheet) &&
             (alwaysClamp ||
               (tmpVec.x > -1.02 && tmpVec.x < 1.02 && tmpVec.y > -0.95 && tmpVec.y < 0.95));
           return { x, y, visible };
@@ -1159,6 +1465,61 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           }
         }
 
+        // Grade Tilt & Inertial Shift Vector 3D Callouts (live in both Vehicle Sheet & Drive Sim!)
+        const activeSim = driveSimRef.current;
+        const showDownhill =
+          activeSim.gradePct > 0.01 ||
+          (activeSim.active && activeSim.maneuver === 'brake_downhill');
+        if (showDownhill && miner !== 'cheater') {
+          const effPct = activeSim.gradePct > 0.01 ? activeSim.gradePct : 7.0;
+          const effDeg = THREE.MathUtils.radToDeg(Math.atan(effPct / 100));
+          const slopePt = projectPoint(0, -0.18, halfWid + 0.55, true, true, false);
+          nextCallouts.push({
+            id: 'grade-slope',
+            title: `${effPct % 1 === 0 ? effPct.toFixed(0) : effPct.toFixed(1)}% Slope Downhill Grade (${effDeg.toFixed(1)}°)`,
+            tone: 'amber',
+            ...slopePt,
+          });
+
+          const tipId = activeSim.gradeOffendingBoxIds[0];
+          const tipBox = tipId ? curPlacements.find((b) => b.id === tipId) : null;
+          if (tipBox) {
+            const tipPt = projectPoint(
+              (tipBox.x + tipBox.lx * 0.5) * MM - halfLen,
+              (tipBox.y + tipBox.ly) * MM + 0.68,
+              (tipBox.z + tipBox.lz * 0.5) * MM - halfWid,
+              true,
+              true,
+              true,
+            );
+            nextCallouts.push({
+              id: 'grade-inertial',
+              title: `${tipBox.id} Inertial Shift Vector`,
+              detail: `${activeSim.brakingG.toFixed(2)}g forward`,
+              tone: 'crimson',
+              ...tipPt,
+            });
+          }
+        } else if (activeSim.active && activeSim.maneuver === 'uphill' && miner !== 'cheater') {
+          const pt = projectPoint(0, -0.18, halfWid + 0.55, true, true, false);
+          nextCallouts.push({
+            id: 'drive-uphill',
+            title: '+6% Uphill Climb (+3.4°)',
+            detail: '-0.35g rearward shift',
+            tone: 'amber',
+            ...pt,
+          });
+        } else if (activeSim.active && activeSim.maneuver === 'corner_wind' && miner !== 'cheater') {
+          const pt = projectPoint(0, c.heightMm * MM + 0.24, 0, true, true, true);
+          nextCallouts.push({
+            id: 'drive-wind',
+            title: '0.5g Turn + 50 mph Crosswind',
+            detail: `SRT ${activeSim.srtG.toFixed(3)}g Speed Advisory`,
+            tone: 'amber',
+            ...pt,
+          });
+        }
+
         setCallouts(nextCallouts);
       }
     };
@@ -1197,7 +1558,8 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     if (!cargoGroup || !overlayGroup || !supportGroup) return;
 
     if (dockMeshRef.current) {
-      dockMeshRef.current.visible = verification.strandedCount > 0 || cameraPreset === 'dock';
+      dockMeshRef.current.visible =
+        !driveSim.active && (verification.strandedCount > 0 || cameraPreset === 'dock');
     }
 
     const now = performance.now();
@@ -1585,7 +1947,144 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         supportGroup.add(node);
       }
     }
-  }, [container, placements, verification, xrayMode, explodeAmount, cameraPreset]);
+  }, [container, placements, verification, xrayMode, explodeAmount, cameraPreset, driveSim.active]);
+
+  // ---------------------------------------------------------------------------
+  // 2B. Live 3D Grade Inertial Shift Vector, Uphill & Crosswind Force Arrows
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    const gradeGroup = gradeOverlayGroupRef.current;
+    if (!gradeGroup) return;
+
+    while (gradeGroup.children.length > 0) {
+      const child = gradeGroup.children.pop()!;
+      gradeGroup.remove(child);
+    }
+
+    if (activeMiner === 'cheater') return;
+
+    const L = container.lengthMm * MM;
+    const W = container.widthMm * MM;
+    const H = container.heightMm * MM;
+    const halfL = L * 0.5;
+    const halfW = W * 0.5;
+
+    const isDownhill =
+      driveSim.gradePct > 0.01 ||
+      (driveSim.active && driveSim.maneuver === 'brake_downhill');
+
+    if (isDownhill && driveSim.gradeOffendingBoxIds.length > 0) {
+      const arrowMat = new THREE.MeshBasicMaterial({
+        color: 0xd93025,
+        depthTest: false,
+      });
+      const outlineMat = new THREE.LineBasicMaterial({
+        color: 0xc5221f,
+        depthTest: false,
+      });
+
+      for (const boxId of driveSim.gradeOffendingBoxIds) {
+        const box = placements.find((b) => b.id === boxId && !b.stranded);
+        if (!box) continue;
+        const center = boxWorldCenter(box, container, explodeAmount);
+        const halfBoxY = box.ly * MM * 0.5;
+
+        // Crisp 3D crimson outline cage around the advisory crate (visible through stack)
+        const cage = new THREE.LineSegments(
+          new THREE.EdgesGeometry(
+            new THREE.BoxGeometry(
+              box.lx * MM + 0.04,
+              box.ly * MM + 0.04,
+              box.lz * MM + 0.04,
+            ),
+          ),
+          outlineMat,
+        );
+        cage.position.copy(center);
+        cage.renderOrder = 9;
+        gradeGroup.add(cage);
+
+        // Bold 3D crimson Inertial Shift Vector arrow rising cleanly above the tipping crate pointing forward (-x)
+        const shaftLen = 1.25;
+        const tipLen = 0.34;
+        const startX = center.x + 0.15;
+        const arrowY = center.y + halfBoxY + 0.24;
+        const arrowZ = center.z;
+
+        const shaft = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, shaftLen, 14),
+          arrowMat,
+        );
+        shaft.rotation.z = Math.PI / 2;
+        shaft.position.set(startX - shaftLen * 0.5, arrowY, arrowZ);
+        shaft.renderOrder = 10;
+        gradeGroup.add(shaft);
+
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, tipLen, 16), arrowMat);
+        cone.rotation.z = Math.PI / 2;
+        cone.position.set(startX - shaftLen - tipLen * 0.5, arrowY, arrowZ);
+        cone.renderOrder = 10;
+        gradeGroup.add(cone);
+      }
+    } else if (driveSim.active && driveSim.maneuver === 'uphill') {
+      // Rearward acceleration/grade vector (+x) along upper centerline
+      const arrowMat = new THREE.MeshBasicMaterial({ color: 0x9a5b00 });
+      const shaftLen = 1.65;
+      const tipLen = 0.36;
+      const yPos = H + 0.36;
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.036, 0.036, shaftLen, 12),
+        arrowMat,
+      );
+      shaft.rotation.z = Math.PI / 2;
+      shaft.position.set(0, yPos, 0);
+      gradeGroup.add(shaft);
+
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, tipLen, 14), arrowMat);
+      cone.rotation.z = -Math.PI / 2;
+      cone.position.set(shaftLen * 0.5 + tipLen * 0.5, yPos, 0);
+      gradeGroup.add(cone);
+    } else if (driveSim.active && driveSim.maneuver === 'corner_wind') {
+      // 3 crisp amber 50 mph beam crosswind + 0.5g lateral force arrows pushing from -Z toward +Z
+      const arrowMat = new THREE.MeshBasicMaterial({ color: 0x9a5b00 });
+      const shaftLen = 1.05;
+      const tipLen = 0.28;
+      for (const xFrac of [-0.32, 0, 0.32]) {
+        const ax = xFrac * L;
+        const ay = H * 0.62;
+        const startZ = -halfW - 1.35;
+        const shaft = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.03, 0.03, shaftLen, 10),
+          arrowMat,
+        );
+        shaft.rotation.x = Math.PI / 2;
+        shaft.position.set(ax, ay, startZ + shaftLen * 0.5);
+        gradeGroup.add(shaft);
+
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, tipLen, 12), arrowMat);
+        cone.rotation.x = Math.PI / 2;
+        cone.position.set(ax, ay, startZ + shaftLen + tipLen * 0.5);
+        gradeGroup.add(cone);
+      }
+      // Subtle lateral roll highlight rail on +Z upper beam
+      const rollBeam = new THREE.Mesh(
+        new THREE.BoxGeometry(L * 0.96, 0.04, 0.04),
+        new THREE.MeshBasicMaterial({ color: 0x9a5b00, transparent: true, opacity: 0.7 }),
+      );
+      rollBeam.position.set(0, H + 0.08, halfW + 0.06);
+      gradeGroup.add(rollBeam);
+      void halfL;
+    }
+  }, [
+    container,
+    placements,
+    explodeAmount,
+    activeMiner,
+    driveSim.active,
+    driveSim.maneuver,
+    driveSim.gradePct,
+    driveSim.gradeOffendingBoxIds,
+  ]);
 
   // ---------------------------------------------------------------------------
   // 3. Smooth Ease-Out Camera Transitions (presets, dock inclusion, proof sheet)

@@ -5,6 +5,8 @@ import {
   ChevronDown,
   ChevronUp,
   Layers,
+  Pause,
+  Play,
   X,
   XCircle,
 } from 'lucide-react';
@@ -16,18 +18,32 @@ import {
 import {
   AttackId,
   BlockingDirection,
+  CabType,
+  FuelPct,
+  GradeComparisonEntry,
+  GradeProfileId,
   MinerId,
   PlacedBox,
   ScenarioId,
+  SuspensionType,
+  VehicleDynamicsReport,
 } from './data/schema';
 import {
+  evaluateGradeProfiles,
   formatCrushRatio,
   formatLoadKg,
   formatMaterialLabel,
   verifyPacking,
+  verifyRawLayout,
 } from './engine/verifier';
+import { evaluateDriveCycle, SUSPENSION_SPECTRA } from './engine/vehicleDynamics';
 import { fetchFinneyHead, FinneyLiveState, shortHash } from './engine/finneyRpc';
-import { CameraPreset, ContainerArena3D } from './components/ContainerArena3D';
+import {
+  CameraPreset,
+  ContainerArena3D,
+  DriveManeuverId,
+  DriveSimConfig,
+} from './components/ContainerArena3D';
 import { CompanionCard, CompanionMode } from './components/CompanionCard';
 import { EpochProofDrawer } from './components/EpochProofDrawer';
 import { ErpPlanDrawer } from './components/ErpPlanDrawer';
@@ -48,6 +64,14 @@ const CAMERA_LABELS: Array<{ id: CameraPreset; label: string }> = [
 
 const BLOCKING_DIRS: BlockingDirection[] = ['-x', '+x', '-y', '+y'];
 
+const DRIVE_MANEUVERS: Array<{ id: DriveManeuverId; label: string }> = [
+  { id: 'cruise', label: 'Cruise' },
+  { id: 'uphill', label: 'Uphill +6%' },
+  { id: 'brake_downhill', label: 'Brake -7%' },
+  { id: 'corner_wind', label: 'Corner 0.5g' },
+  { id: 'rough_road', label: 'Rough Road' },
+];
+
 export const App: React.FC = () => {
   const [scenarioId, setScenarioId] = useState<ScenarioId>('freight_40ft');
   const [activeMiner, setActiveMiner] = useState<MinerId>('beam_lns');
@@ -64,6 +88,15 @@ export const App: React.FC = () => {
   const [loadingStepLimit, setLoadingStepLimit] = useState<number | null>(null);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState<boolean>(false);
   const [companionOverride, setCompanionOverride] = useState<CompanionMode | null>(null);
+
+  // Lifted Vehicle & Physics + Interactive 3D Drive Sim state (calm static CAD on cold load)
+  const [cabType, setCabType] = useState<CabType>('day_cab');
+  const [fuelPct, setFuelPct] = useState<FuelPct>(100);
+  const [suspensionType, setSuspensionType] = useState<SuspensionType>('air_ride');
+  const [gradeProfile, setGradeProfile] = useState<GradeProfileId>('flat_interstate');
+  const [driveSimActive, setDriveSimActive] = useState<boolean>(false);
+  const [driveSimPlaying, setDriveSimPlaying] = useState<boolean>(true);
+  const [driveManeuver, setDriveManeuver] = useState<DriveManeuverId>('cruise');
 
   // Live Bittensor test.finney JSON-RPC head pulse (honest: never fabricated)
   const [finney, setFinney] = useState<FinneyLiveState>({
@@ -138,6 +171,178 @@ export const App: React.FC = () => {
   const activeAttackData = scenario.attacks[resolvedAttack] ?? scenario.attacks.crush_fragile!;
   const activeVerification = verifications[activeMiner];
   const baselineVerification = verifications.baseline_ffd;
+
+  // Shared SSOT Vehicle Dynamics & Corridor Grade physics (drives both 3D scene & Vehicle sheet)
+  const effectiveVehicleMinerId: MinerId = activeMiner === 'cheater' ? 'beam_lns' : activeMiner;
+  const activeVehicleSubmission = scenario.miners[effectiveVehicleMinerId];
+
+  const vehicleReport: VehicleDynamicsReport | null = useMemo(() => {
+    const ssotVd = activeVehicleSubmission.vehicleDynamics ?? scenario.vehicleDynamics;
+    if (
+      cabType === 'day_cab' &&
+      suspensionType === (scenario.manifest.suspension ?? 'air_ride') &&
+      ssotVd
+    ) {
+      return ssotVd;
+    }
+    const rawRes = verifyRawLayout(scenario.manifest, activeVehicleSubmission.rawLayout);
+    if (!rawRes.valid && !rawRes.vehicle_dynamics) {
+      return ssotVd;
+    }
+    return evaluateDriveCycle(
+      scenario.manifest,
+      activeVehicleSubmission.rawLayout,
+      rawRes,
+      suspensionType,
+      cabType,
+    );
+  }, [activeVehicleSubmission, scenario, cabType, suspensionType]);
+
+  const activeFuelState = vehicleReport
+    ? fuelPct === 100
+      ? vehicleReport.fuel_states.departure
+      : vehicleReport.fuel_states.arrival
+    : null;
+
+  const gradeProfilesMap: Record<GradeProfileId, GradeComparisonEntry> = useMemo(() => {
+    if (effectiveVehicleMinerId === 'beam_lns' && scenario.gradeProfiles) {
+      return scenario.gradeProfiles;
+    }
+    return evaluateGradeProfiles(scenario.manifest, activeVehicleSubmission.rawLayout);
+  }, [effectiveVehicleMinerId, scenario, activeVehicleSubmission.rawLayout]);
+
+  const activeGrade = gradeProfilesMap[gradeProfile];
+  const activeSuspensionReport =
+    vehicleReport?.suspensions[suspensionType] ?? SUSPENSION_SPECTRA[suspensionType];
+
+  const driveSimConfig: DriveSimConfig = useMemo(() => {
+    const brakeGradeEntry =
+      driveSimActive && driveManeuver === 'brake_downhill' && gradeProfile === 'flat_interstate'
+        ? gradeProfilesMap.i70_eisenhower
+        : activeGrade;
+    const suspProfile = vehicleReport?.suspensions[suspensionType];
+    const cw = activeFuelState?.crosswind ?? vehicleReport?.crosswind;
+    const brakeState = vehicleReport?.drive_cycle.emergency_brake_08g;
+    return {
+      active: driveSimActive,
+      playing: driveSimPlaying,
+      maneuver: driveManeuver,
+      suspension: suspensionType,
+      gradeProfile,
+      gradePct:
+        driveSimActive && driveManeuver === 'brake_downhill'
+          ? brakeGradeEntry.grade_pct
+          : activeGrade.grade_pct,
+      brakingG: brakeGradeEntry.braking_g,
+      gradeOffendingBoxIds: brakeGradeEntry.offending_box_ids,
+      rollAngleDeg05g: suspProfile?.roll_angle_deg_05g ?? 2.4,
+      srtG: cw?.SRT_g ?? 0.37,
+      srtStillG: cw?.SRT_still_g ?? 0.49,
+      grmsSprung: activeSuspensionReport.grms_sprung,
+      suspensionFnHz: activeSuspensionReport.f_n_hz,
+      kDynVertical: activeSuspensionReport.k_dyn_vertical,
+      pitchTransferKg: brakeState?.pitch_transfer_kg ?? 3200,
+      gvwKg: activeFuelState?.axles.gvw_kg ?? 31213,
+    };
+  }, [
+    driveSimActive,
+    driveSimPlaying,
+    driveManeuver,
+    suspensionType,
+    gradeProfile,
+    gradeProfilesMap,
+    activeGrade,
+    vehicleReport,
+    activeFuelState,
+    activeSuspensionReport,
+  ]);
+
+  const handleToggleDriveSim = () => {
+    setDriveSimActive((prev) => {
+      const next = !prev;
+      if (next) {
+        setDriveSimPlaying(true);
+        setExplodeOpen(false);
+        if (gradeProfile !== 'flat_interstate') {
+          setDriveManeuver('brake_downhill');
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleSelectDriveManeuver = (m: DriveManeuverId) => {
+    setDriveManeuver(m);
+    setDriveSimPlaying(true);
+    if (m === 'brake_downhill' && gradeProfile === 'flat_interstate') {
+      setGradeProfile('i70_eisenhower');
+    } else if (m === 'cruise' || m === 'corner_wind' || m === 'rough_road') {
+      if (gradeProfile !== 'flat_interstate') {
+        setGradeProfile('flat_interstate');
+      }
+    }
+  };
+
+  const handleGradeProfileChange = (nextGrade: GradeProfileId) => {
+    setGradeProfile(nextGrade);
+    if (driveSimActive && nextGrade !== 'flat_interstate') {
+      setDriveManeuver('brake_downhill');
+    }
+  };
+
+  // Compact 1-line live physics telemetry for Drive Sim floating pill
+  const driveSimReadout = useMemo(() => {
+    const suspName = suspensionType === 'air_ride' ? 'Air-Ride 1.5Hz' : 'Leaf-Spring 3.5Hz';
+    const kDynStr = `${activeSuspensionReport.k_dyn_vertical.toFixed(2)}× K_dyn`;
+    if (driveManeuver === 'brake_downhill') {
+      const deg = (Math.atan(driveSimConfig.gradePct / 100) * 180) / Math.PI;
+      const tipId = driveSimConfig.gradeOffendingBoxIds[0];
+      return {
+        gText: `${driveSimConfig.brakingG.toFixed(2)}g brake`,
+        angleText: `-${deg.toFixed(1)}° pitch`,
+        suspText: `${suspName} (${kDynStr})`,
+        advisoryText: tipId ? `${tipId} Restraint Advisory` : 'All Units Locked',
+        advisoryTone: tipId ? ('amber' as const) : ('emerald' as const),
+      };
+    }
+    if (driveManeuver === 'uphill') {
+      return {
+        gText: '-0.35g climb',
+        angleText: '+3.4° pitch',
+        suspText: `${suspName} (${kDynStr})`,
+        advisoryText: 'Rear Axle Weight Shift',
+        advisoryTone: 'emerald' as const,
+      };
+    }
+    if (driveManeuver === 'corner_wind') {
+      const srtAmp = driveSimConfig.srtStillG / Math.max(0.28, driveSimConfig.srtG);
+      const rollDeg = Math.min(7.8, Math.max(2.6, driveSimConfig.rollAngleDeg05g * srtAmp * 1.45));
+      return {
+        gText: '0.50g + 50mph wind',
+        angleText: `${rollDeg.toFixed(1)}° roll`,
+        suspText: `SRT ${driveSimConfig.srtG.toFixed(3)}g`,
+        advisoryText: 'SRT Speed Advisory',
+        advisoryTone: 'amber' as const,
+      };
+    }
+    if (driveManeuver === 'rough_road') {
+      return {
+        gText: `${activeSuspensionReport.grms_sprung.toFixed(3)}g rms`,
+        angleText: 'ASTM D4169 PSD',
+        suspText: `${suspName} (${kDynStr})`,
+        advisoryText:
+          suspensionType === 'air_ride' ? 'Damped Low-Freq' : 'High-Freq Shock',
+        advisoryTone: suspensionType === 'air_ride' ? ('emerald' as const) : ('amber' as const),
+      };
+    }
+    return {
+      gText: '100 km/h cruise',
+      angleText: '0.0° grade',
+      suspText: `${suspName} (${kDynStr})`,
+      advisoryText: `${(vehicleReport?.aerodynamics.P_drag_kW ?? 83.02).toFixed(1)} kW drag avoided`,
+      advisoryTone: 'emerald' as const,
+    };
+  }, [driveManeuver, driveSimConfig, suspensionType, activeSuspensionReport, vehicleReport]);
 
   // Step-by-step Forklift Loading Sequence build-up in 3D when stepper is active
   const { visiblePlacements, activeStepBoxId } = useMemo(() => {
@@ -396,6 +601,7 @@ export const App: React.FC = () => {
           proofOpen={proofOpen || erpPlanOpen}
           selectedBoxId={selectedBox?.id ?? null}
           activeStepBoxId={activeStepBoxId}
+          driveSim={driveSimConfig}
           onSelectBox={setSelectedBox}
           onHoverBox={setHoveredBox}
         />
@@ -706,6 +912,60 @@ export const App: React.FC = () => {
 
       {/* Island 4: Bottom-Center Floating Shapr3D Pill Toolbar */}
       <footer className="cad-toolbar-wrap" aria-label="3D camera and inspection controls">
+        {driveSimActive && (
+          <div className="drivesim-popover" role="region" aria-label="Live 3D road-stress drive simulation">
+            <div className="drivesim-popover__controls">
+              <div className="drivesim-seg" role="group" aria-label="Drive simulation maneuvers">
+                {DRIVE_MANEUVERS.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="drivesim-pill-btn"
+                    aria-pressed={driveManeuver === m.id}
+                    onClick={() => handleSelectDriveManeuver(m.id)}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+
+              <span className="cad-divider" aria-hidden="true" />
+
+              <button
+                type="button"
+                className="drivesim-icon-btn"
+                aria-label={driveSimPlaying ? 'Pause simulation' : 'Play simulation'}
+                aria-pressed={driveSimPlaying}
+                onClick={() => setDriveSimPlaying((p) => !p)}
+              >
+                {driveSimPlaying ? <Pause size={12} aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
+              </button>
+
+              <button
+                type="button"
+                className="drivesim-susp-btn mono"
+                aria-label="Toggle Air-Ride or Leaf-Spring suspension"
+                onClick={() =>
+                  setSuspensionType((s) => (s === 'air_ride' ? 'leaf_spring' : 'air_ride'))
+                }
+              >
+                {suspensionType === 'air_ride' ? 'Air 1.5Hz' : 'Leaf 3.5Hz'}
+              </button>
+            </div>
+
+            <div className="drivesim-readout mono" role="status" aria-live="polite">
+              <span>{driveSimReadout.gText}</span>
+              <span>{driveSimReadout.angleText}</span>
+              <span>{driveSimReadout.suspText}</span>
+              <span
+                className={`drivesim-readout__chip drivesim-readout__chip--${driveSimReadout.advisoryTone}`}
+              >
+                {driveSimReadout.advisoryText}
+              </span>
+            </div>
+          </div>
+        )}
+
         {explodeOpen && (
           <div className="explode-popover">
             <label className="explode-popover__label" htmlFor="explode-slider">
@@ -758,9 +1018,21 @@ export const App: React.FC = () => {
               className="cad-pill-btn cad-pill-btn--toggle"
               aria-expanded={explodeOpen}
               aria-pressed={explodeOpen || explodeAmount > 0}
-              onClick={() => setExplodeOpen((v) => !v)}
+              onClick={() => {
+                setExplodeOpen((v) => !v);
+                if (!explodeOpen) setDriveSimActive(false);
+              }}
             >
               Explode{explodeAmount > 0 ? ` ${Math.round(explodeAmount * 100)}%` : ''}
+            </button>
+            <button
+              type="button"
+              className="cad-pill-btn cad-pill-btn--toggle"
+              aria-expanded={driveSimActive}
+              aria-pressed={driveSimActive}
+              onClick={handleToggleDriveSim}
+            >
+              Drive Sim
             </button>
           </div>
         </div>
@@ -781,7 +1053,7 @@ export const App: React.FC = () => {
         onInspectAttack={handleInspectAttackFromDrawer}
       />
 
-      {/* Native <dialog> Forklift Loading Plan, Vehicle & Drive, & Real ERP Sandbox Sheet */}
+      {/* Native <dialog> Forklift Loading Plan, Vehicle & Physics, & Real ERP Sandbox Sheet */}
       <ErpPlanDrawer
         open={erpPlanOpen}
         onClose={() => setErpPlanOpen(false)}
@@ -792,6 +1064,18 @@ export const App: React.FC = () => {
         standaloneHazmat={DEFAULT_DATASET.standaloneHazmatSegregation}
         loadingStepLimit={loadingStepLimit}
         onLoadingStepLimitChange={setLoadingStepLimit}
+        cabType={cabType}
+        onCabTypeChange={setCabType}
+        fuelPct={fuelPct}
+        onFuelPctChange={setFuelPct}
+        suspensionType={suspensionType}
+        onSuspensionTypeChange={setSuspensionType}
+        gradeProfile={gradeProfile}
+        onGradeProfileChange={handleGradeProfileChange}
+        vehicleReport={vehicleReport}
+        gradeProfilesMap={gradeProfilesMap}
+        driveSimActive={driveSimActive}
+        onToggleDriveSim={handleToggleDriveSim}
       />
     </div>
   );

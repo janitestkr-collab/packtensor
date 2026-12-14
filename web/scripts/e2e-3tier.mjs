@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = resolve(__dirname, '..');
-const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-stage510-profile';
-const PORT = 4186;
-const CDP_PORT = 9236;
+const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-stage510v-profile';
+const PORT = 4187;
+const CDP_PORT = 9237;
 const CHROME_EXE = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -278,6 +278,7 @@ try {
     minerCount: document.querySelectorAll('.miner-btn').length,
     diagnosticsToggleText: document.querySelector('.diagnostics-toggle__label')?.textContent?.trim(),
     diagnosticsInitiallyCollapsed: !document.querySelector('#verifier-diagnostics-tray'),
+    driveSimInitiallyClosed: !document.querySelector('.drivesim-popover'),
     pipCaption: document.querySelector('.pip-caption__main')?.textContent?.trim(),
     erpBtnText: document.querySelector('.erp-plan-btn')?.textContent?.trim(),
     faviconHref: document.querySelector('link[rel="icon"]')?.getAttribute('href')?.slice(0, 32),
@@ -288,14 +289,15 @@ try {
   assert(cold1440.headline === '2 Trucks → 1 Truck', `Unexpected initial headline: ${cold1440.headline}`);
   assert(cold1440.minerCount === 4, `Expected 4 miner rows, got ${cold1440.minerCount}`);
   assert(cold1440.diagnosticsInitiallyCollapsed, 'Diagnostics tray should start collapsed');
+  assert(cold1440.driveSimInitiallyClosed, 'Drive Sim popover should stay closed on cold load');
   assert(cold1440.diagnosticsToggleText?.includes('10/10 Invariants Pass'), `Unexpected diagnostics toggle: ${cold1440.diagnosticsToggleText}`);
   assert(cold1440.erpBtnText === 'ERP / Plan', `Unexpected ERP button text: ${cold1440.erpBtnText}`);
   assert(cold1440.faviconHref?.startsWith('data:image/svg+xml'), 'Favicon data URI missing');
   assert(!cold1440.overflowX, 'Horizontal overflow on 1440px cold load');
   report.pass1_macro.coldLoad = cold1440;
 
-  // Capture 1440px Stage 5.10 main studio workspace screenshot
-  report.screenshots.push(await cdp.screenshot('preview-stage510-1440.png'));
+  // Capture 1440px Stage 5.10-V calm static CAD studio workspace screenshot
+  report.screenshots.push(await cdp.screenshot('preview-stage510v-1440.png'));
 
   // Scenario switching (all 3 scenarios) + capture Insulated Pharma Reefer screenshot
   const scenarioReceipts = [];
@@ -358,23 +360,39 @@ try {
   assert(replayRes.winnerPressed === 'true', `Winner Beam + LNS not selected after replay: ${JSON.stringify(replayRes)}`);
   assert(replayRes.headline === '2 Trucks → 1 Truck', `Unexpected winner headline: ${replayRes.headline}`);
 
-  // Proof Sheet open, Stage 5.10 audit, Real-World Benchmarks check, screenshot, and close
+  // Proof Sheet open, Stage 5.10-V Visual-First + collapsed <details> audit, screenshot, and close
   const drawerOpen = await cdp.eval(`(async () => {
     document.querySelector('.rpc-proof-btn')?.click();
     await new Promise(r => setTimeout(r, 900));
     const dialog = document.querySelector('dialog.proof-dialog:not(.erp-dialog)');
+    const details = dialog?.querySelector('#proof-details-disclosure');
+    const initiallyCollapsed = details ? !details.open : false;
+    const aboveText = dialog?.textContent ?? '';
+
+    // Test BED-BPP <-> wtpack1 dataset toggle in visual bar chart
+    const dsBtns = [...(dialog?.querySelectorAll('.vd-mini-seg__btn') ?? [])];
+    const wtBtn = dsBtns.find((b) => b.textContent?.trim() === 'wtpack1');
+    const bedBtn = dsBtns.find((b) => b.textContent?.trim() === 'BED-BPP');
+    const bedHas587 = aboveText.includes('58.7%') && aboveText.includes('63.8%') && aboveText.includes('-4 Pallets (38 → 34)');
+    wtBtn?.click();
+    await new Promise(r => setTimeout(r, 120));
+    const wtText = dialog?.textContent ?? '';
+    const wtHas782 = wtText.includes('69.5%') && wtText.includes('78.2%') && wtText.includes('-1 Container (11 → 10)');
+    bedBtn?.click();
+    await new Promise(r => setTimeout(r, 120));
+
+    // Expand native <details> and verify 100% preserved receipts & Codex caveats
+    details?.querySelector('summary')?.click();
+    await new Promise(r => setTimeout(r, 150));
+    const expandedOpen = details?.open ?? false;
     const txt = dialog?.textContent ?? '';
-    return {
-      isOpen: dialog?.open ?? false,
-      title: dialog?.querySelector('#proof-drawer-title')?.textContent?.trim(),
+    const auditChecks = {
       hasRecomputed4: txt.includes('Recomputed 4/4'),
-      hasSybilSvg: !!dialog?.querySelector('.sybil-chart'),
       hasPytest: txt.includes('python -m pytest -q'),
-      has219: txt.includes('219/219 Python Engine'),
+      has219Engine: txt.includes('219/219 Python Engine'),
       has57Plus3: txt.includes('57+3 Python-TS Parity'),
-      has118: txt.includes('1.18 ms Median'),
-      hasRealBenchmarks:
-        txt.includes('Real-world published benchmarks') &&
+      has118Median: txt.includes('1.18 ms Median'),
+      hasRealBenchmarksTable:
         txt.includes('BED-BPP First-Bin Fill') &&
         txt.includes('BED-BPP All-Bins Fill') &&
         txt.includes('38→36→34') &&
@@ -384,24 +402,52 @@ try {
         txt.includes('32-ECT') &&
         txt.includes('26,480 kg') &&
         txt.includes('non-guaranteed worst-case'),
-      hasHonestNetuid: txt.includes('No live NetUID linked yet'),
-      attackJumpCount: dialog?.querySelectorAll('.attack-jump-btn').length ?? 0,
+    };
+    // Collapse back to clean visual-first state for screenshot
+    details?.querySelector('summary')?.click();
+    await new Promise(r => setTimeout(r, 140));
+
+    return {
+      isOpen: dialog?.open ?? false,
+      title: dialog?.querySelector('#proof-drawer-title')?.textContent?.trim(),
+      hasShaVerified4: aboveText.includes('SHA-256 Verified 4/4'),
+      kpiCount: dialog?.querySelectorAll('.proof-kpi-pill').length ?? 0,
+      hasKpis: aboveText.includes('219 Tests') && aboveText.includes('60/60 Parity') && aboveText.includes('1.18 ms'),
+      benchBarsCount: dialog?.querySelectorAll('.bench-bar-item').length ?? 0,
+      bedHas587,
+      wtHas782,
+      hasSybilSvg: !!dialog?.querySelector('.sybil-chart'),
+      hasHonestNetuid: aboveText.includes('No live NetUID yet'),
+      attackChipCount: dialog?.querySelectorAll('.attack-chip-btn').length ?? 0,
+      initiallyCollapsed,
+      expandedOpen,
+      ...auditChecks,
     };
   })()`);
   assert(drawerOpen.isOpen, 'Proof sheet failed to open');
-  assert(drawerOpen.hasRecomputed4, 'SHA-256 recompute 4/4 missing');
+  assert(drawerOpen.hasShaVerified4, 'SHA-256 Verified 4/4 badge missing');
+  assert(drawerOpen.kpiCount === 3 && drawerOpen.hasKpis, `Proof KPI pills missing: ${JSON.stringify(drawerOpen)}`);
+  assert(drawerOpen.benchBarsCount === 3 && drawerOpen.bedHas587 && drawerOpen.wtHas782, `Real warehouse bar chart failed: ${JSON.stringify(drawerOpen)}`);
   assert(drawerOpen.hasSybilSvg, 'Sybil SVG bar chart missing');
-  assert(drawerOpen.hasPytest && drawerOpen.has219 && drawerOpen.has57Plus3 && drawerOpen.has118, `Updated Stage 5.10 metrics missing: ${JSON.stringify(drawerOpen)}`);
-  assert(drawerOpen.hasRealBenchmarks, `Real-World Benchmarks section or caveats missing: ${JSON.stringify(drawerOpen)}`);
-  assert(drawerOpen.attackJumpCount === 6, `Expected 6 attack jump buttons on 40ft Freight, got ${drawerOpen.attackJumpCount}`);
+  assert(drawerOpen.attackChipCount === 6, `Expected 6 attack chips on 40ft Freight, got ${drawerOpen.attackChipCount}`);
+  assert(drawerOpen.initiallyCollapsed && drawerOpen.expandedOpen, 'Proof <details> toggle failed');
+  assert(
+    drawerOpen.hasRecomputed4 &&
+      drawerOpen.hasPytest &&
+      drawerOpen.has219Engine &&
+      drawerOpen.has57Plus3 &&
+      drawerOpen.has118Median &&
+      drawerOpen.hasRealBenchmarksTable,
+    `Preserved audit receipts inside Proof <details> missing: ${JSON.stringify(drawerOpen)}`,
+  );
 
-  // Scroll proof sheet body down slightly so Real-World Benchmarks & updated receipts are visible in screenshot
+  // Capture crisp above-the-fold Visual-First Proof sheet screenshot (scrollTop = 0)
   await cdp.eval(`(() => {
     const body = document.querySelector('dialog.proof-dialog:not(.erp-dialog) .proof-sheet__body');
-    if (body) body.scrollTop = body.scrollHeight;
+    if (body) body.scrollTop = 0;
   })()`);
   await sleep(220);
-  report.screenshots.push(await cdp.screenshot('preview-stage510-proof.png'));
+  report.screenshots.push(await cdp.screenshot('preview-stage510v-proof.png'));
 
   const drawerClosed = await cdp.eval(`(async () => {
     document.querySelector('dialog.proof-dialog:not(.erp-dialog) .proof-close-btn')?.click();
@@ -599,22 +645,19 @@ try {
     await new Promise(r => setTimeout(r, 150));
     const freightNote = dialog?.querySelector('#panel-erp-sandbox')?.textContent?.includes('illustrative only') ?? false;
 
-    // Switch to Tab 3: Vehicle & Drive
+    // Switch to Tab 3: Vehicle & Physics (Stage 5.10-V Visual-First)
     dialog?.querySelector('#tab-vehicle-drive')?.click();
     await new Promise(r => setTimeout(r, 260));
     const vdPanel = dialog?.querySelector('#panel-vehicle-drive');
     const getGvwText = () =>
-      [...(vdPanel?.querySelectorAll('.axle-bar-item') ?? [])]
-        .find((el) => el.textContent?.includes('Gross Vehicle Weight'))
-        ?.querySelector('.axle-bar-val')
-        ?.textContent?.trim() ?? '';
+      vdPanel?.querySelector('.vd-gvw-strip__metric')?.textContent?.trim() ?? '';
 
     const day100Gvw = getGvwText();
-    const segBtns = [...(vdPanel?.querySelectorAll('.vd-seg-btn') ?? [])];
-    const sleeperBtn = segBtns.find((b) => b.textContent?.includes('Sleeper'));
-    const dayBtn = segBtns.find((b) => b.textContent?.includes('Day Cab'));
-    const arrivalBtn = segBtns.find((b) => b.textContent?.includes('10% Arrival'));
-    const fullBtn = segBtns.find((b) => b.textContent?.includes('100% Fuel'));
+    const miniBtns = [...(vdPanel?.querySelectorAll('.vd-mini-seg__btn') ?? [])];
+    const sleeperBtn = miniBtns.find((b) => b.textContent?.trim() === 'Sleeper');
+    const dayBtn = miniBtns.find((b) => b.textContent?.trim() === 'Day');
+    const arrivalBtn = miniBtns.find((b) => b.textContent?.trim() === '10%');
+    const fullBtn = miniBtns.find((b) => b.textContent?.trim() === 'Fuel 100%');
 
     sleeperBtn?.click();
     await new Promise(r => setTimeout(r, 180));
@@ -629,25 +672,30 @@ try {
     fullBtn?.click();
     await new Promise(r => setTimeout(r, 180));
 
-    // Stage 5.10 checks: 10-group Bridge Formula table, Corridor Grade selector, EPA/GLEC CO2 inputs, Law 10 Hazmat
-    const bridgeRows = vdPanel?.querySelectorAll('table.compact-table tbody tr').length ?? 0;
+    // Stage 5.10-V checks: Inline SVG rig, 3 horizontal axle bars, 4-option Road Grade pill + live 3D tilt callouts
+    const hasRigSvg = !!vdPanel?.querySelector('.rig-svg');
+    const hasSlopeTriSvg = !!vdPanel?.querySelector('.slope-tri-svg');
+    const axleTrioCount = vdPanel?.querySelectorAll('.axle-trio-item').length ?? 0;
 
-    const gradeBtns = [...(vdPanel?.querySelectorAll('.vd-grade-btn') ?? [])];
+    const gradeBtns = [...(vdPanel?.querySelectorAll('.vd-grade-seg__btn') ?? [])];
     const gradeReceipts = [];
     for (const gb of gradeBtns) {
       gb.click();
-      await new Promise(r => setTimeout(r, 120));
-      const panelText = vdPanel?.textContent ?? '';
+      await new Promise(r => setTimeout(r, 180));
+      const chipText = vdPanel?.querySelector('.vd-grade-chip')?.textContent?.trim() ?? '';
       gradeReceipts.push({
         label: gb.textContent?.trim(),
         pressed: gb.getAttribute('aria-pressed'),
-        hasTippingAdvisory: panelText.includes('Downhill Grade Tipping Advisory'),
+        hasTippingAdvisory: chipText.includes('Restraint Advisory'),
       });
     }
-    // Leave I-70 Eisenhower 7% selected for Stage 5.10 visual verification
-    const i70Btn = gradeBtns.find((b) => b.textContent?.includes('I-70 Eisenhower'));
+    // Select I-70 7% so live 3D container tilts -4.0 deg with P019 Inertial Shift Vector!
+    const i70Btn = gradeBtns.find((b) => b.textContent?.includes('I-70 7%'));
     i70Btn?.click();
-    await new Promise(r => setTimeout(r, 120));
+    await new Promise(r => setTimeout(r, 550));
+    const live3dCallouts = [...document.querySelectorAll('.scene-callout')].map((el) =>
+      el.textContent?.trim(),
+    );
 
     // Editable EPA/GLEC CO2 & Diesel inputs (default 1000km/7MPG -> custom 500km/10MPG -> invalid 0 -> restore)
     const setNumInput = (el, val) => {
@@ -658,11 +706,12 @@ try {
     };
     const kmInput = vdPanel?.querySelector('#carbon-lane-km');
     const mpgInput = vdPanel?.querySelector('#carbon-mpg');
-    const defaultCo2Has903 = (vdPanel?.textContent ?? '').includes('903.7 kg CO₂');
+    const defaultCo2Has903 = (vdPanel?.textContent ?? '').includes('903.7 kg CO₂ saved');
+    const co2BarCount = vdPanel?.querySelectorAll('.co2-bar-row').length ?? 0;
     setNumInput(kmInput, '500');
     setNumInput(mpgInput, '10');
     await new Promise(r => setTimeout(r, 120));
-    const customCo2Has316 = (vdPanel?.textContent ?? '').includes('316.3 kg CO₂');
+    const customCo2Has316 = (vdPanel?.textContent ?? '').includes('316.3 kg CO₂ saved');
     setNumInput(mpgInput, '0');
     await new Promise(r => setTimeout(r, 120));
     const invalidCo2ShowsAlert = !!vdPanel?.querySelector('.erp-error[role="alert"]');
@@ -670,17 +719,22 @@ try {
     setNumInput(mpgInput, '7');
     await new Promise(r => setTimeout(r, 150));
 
+    // Law 10 quick preview trigger
+    const law10Btn = vdPanel?.querySelector('.law10-preview-btn');
+    law10Btn?.click();
+    await new Promise(r => setTimeout(r, 120));
+    const law10QuickPreviewOk = (vdPanel?.textContent ?? '').includes('hazmat_segregation_prohibited');
+    law10Btn?.click();
+    await new Promise(r => setTimeout(r, 100));
+
+    // Expand collapsed native <details> to verify 100% preserved audit tables & caveats
+    const vdDetails = vdPanel?.querySelector('#vehicle-details-disclosure');
+    const vdDetailsInitiallyCollapsed = vdDetails ? !vdDetails.open : false;
+    vdDetails?.querySelector('summary')?.click();
+    await new Promise(r => setTimeout(r, 180));
+    const bridgeRows = vdPanel?.querySelectorAll('table.compact-table tbody tr').length ?? 0;
     const vdText = vdPanel?.textContent ?? '';
-    const vehicleCheck = {
-      axleBars: vdPanel?.querySelectorAll('.axle-bar-item').length ?? 0,
-      bridgeRows,
-      day100Gvw,
-      sleeper100Gvw,
-      sleeper10Gvw,
-      gradeReceipts,
-      defaultCo2Has903,
-      customCo2Has316,
-      invalidCo2ShowsAlert,
+    const preservedChecks = {
       hasOverloadReceipt: vdText.includes('17,311.82') && vdText.includes('15,422'),
       hasBridgeFormula10: vdText.includes('Federal Bridge Formula B') && vdText.includes('10/10 Groups Pass') && vdText.includes('2-5 (Inner)'),
       hasTire295: vdText.includes('295/75R22.5') && vdText.includes('110 PSI'),
@@ -696,9 +750,31 @@ try {
         vdText.includes('10.180 kg CO₂/US gal') &&
         vdText.includes('not a carrier-audited Scope 3 certificate'),
       hasLaw10Hazmat:
-        vdText.includes('Law 10: Hazmat segregation (49 CFR §177.848)') &&
+        vdText.includes('Law 10: 49 CFR Hazmat') &&
         vdText.includes('hazmat_segregation_prohibited') &&
         vdText.includes('non-guaranteed worst-case'),
+    };
+    // Collapse back to clean visual-first view for screenshot
+    vdDetails?.querySelector('summary')?.click();
+    await new Promise(r => setTimeout(r, 160));
+
+    const vehicleCheck = {
+      hasRigSvg,
+      hasSlopeTriSvg,
+      axleTrioCount,
+      co2BarCount,
+      bridgeRows,
+      day100Gvw,
+      sleeper100Gvw,
+      sleeper10Gvw,
+      gradeReceipts,
+      live3dCallouts,
+      defaultCo2Has903,
+      customCo2Has316,
+      invalidCo2ShowsAlert,
+      law10QuickPreviewOk,
+      vdDetailsInitiallyCollapsed,
+      ...preservedChecks,
     };
     return { isOpen: dialog?.open ?? false, stepBadge, stepRows, exportBtns, sampleResults, freightNote, vehicleCheck };
   })()`);
@@ -712,7 +788,10 @@ try {
   );
   assert(erpPlanTest.freightNote, 'Illustrative-only freight label missing');
   assert(
-    erpPlanTest.vehicleCheck.axleBars === 4 &&
+    erpPlanTest.vehicleCheck.hasRigSvg &&
+      erpPlanTest.vehicleCheck.hasSlopeTriSvg &&
+      erpPlanTest.vehicleCheck.axleTrioCount === 3 &&
+      erpPlanTest.vehicleCheck.co2BarCount === 2 &&
       erpPlanTest.vehicleCheck.bridgeRows === 10 &&
       erpPlanTest.vehicleCheck.day100Gvw !== erpPlanTest.vehicleCheck.sleeper100Gvw &&
       erpPlanTest.vehicleCheck.sleeper100Gvw !== erpPlanTest.vehicleCheck.sleeper10Gvw &&
@@ -721,9 +800,13 @@ try {
       erpPlanTest.vehicleCheck.gradeReceipts[1].hasTippingAdvisory === true &&
       erpPlanTest.vehicleCheck.gradeReceipts[2].hasTippingAdvisory === true &&
       erpPlanTest.vehicleCheck.gradeReceipts[3].hasTippingAdvisory === true &&
+      erpPlanTest.vehicleCheck.live3dCallouts.some((c) => c?.includes('7% Slope Downhill Grade')) &&
+      erpPlanTest.vehicleCheck.live3dCallouts.some((c) => c?.includes('Inertial Shift Vector')) &&
       erpPlanTest.vehicleCheck.defaultCo2Has903 &&
       erpPlanTest.vehicleCheck.customCo2Has316 &&
       erpPlanTest.vehicleCheck.invalidCo2ShowsAlert &&
+      erpPlanTest.vehicleCheck.law10QuickPreviewOk &&
+      erpPlanTest.vehicleCheck.vdDetailsInitiallyCollapsed &&
       erpPlanTest.vehicleCheck.hasOverloadReceipt &&
       erpPlanTest.vehicleCheck.hasBridgeFormula10 &&
       erpPlanTest.vehicleCheck.hasTire295 &&
@@ -733,23 +816,16 @@ try {
       erpPlanTest.vehicleCheck.hasHonestCrosswindAdvisory &&
       erpPlanTest.vehicleCheck.hasCarbonModeledDisclaimer &&
       erpPlanTest.vehicleCheck.hasLaw10Hazmat,
-    `Vehicle & Drive tab check failed: ${JSON.stringify(erpPlanTest.vehicleCheck)}`,
+    `Vehicle & Physics tab check failed: ${JSON.stringify(erpPlanTest.vehicleCheck)}`,
   );
 
-  // Scroll Vehicle & Drive tab to Stage 5.10 Bridge / Grade / CO2 / Hazmat sections and capture screenshot
+  // Capture Stage 5.10-V Visual-First Vehicle & Physics sheet + 7% tilted 3D container screenshot!
   await cdp.eval(`(() => {
     const body = document.querySelector('dialog.erp-dialog .proof-sheet__body');
-    if (body) body.scrollTop = body.scrollHeight * 0.56;
+    if (body) body.scrollTop = 0;
   })()`);
-  await sleep(220);
-  report.screenshots.push(await cdp.screenshot('preview-stage510-vehicle.png'));
-
-  await cdp.eval(`(() => {
-    const body = document.querySelector('dialog.erp-dialog .proof-sheet__body');
-    if (body) body.scrollTop = body.scrollHeight;
-  })()`);
-  await sleep(220);
-  report.screenshots.push(await cdp.screenshot('preview-stage510-vehicle-bottom.png'));
+  await sleep(450);
+  report.screenshots.push(await cdp.screenshot('preview-stage510v-vehicle.png'));
 
   const erpClosed = await cdp.eval(`(async () => {
     document.querySelector('dialog.erp-dialog .proof-close-btn')?.click();
@@ -758,6 +834,74 @@ try {
   })()`);
   assert(erpClosed, 'ERP / Plan dialog failed to close');
   report.pass2_meso.erpPlanDialog = { ...erpPlanTest, closedAfterClick: erpClosed };
+
+  // 5B. Interactive 3D Real-Physics Drive Simulation ("Drive Sim": 5 presets + Air/Leaf + Play/Pause)
+  const driveSimTest = await cdp.eval(`(async () => {
+    const driveBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.trim() === 'Drive Sim');
+    driveBtn?.click();
+    await new Promise(r => setTimeout(r, 350));
+    const pop = document.querySelector('.drivesim-popover');
+    const presetBtns = [...(pop?.querySelectorAll('.drivesim-pill-btn') ?? [])];
+    const maneuvers = [];
+    for (const pb of presetBtns) {
+      pb.click();
+      await new Promise(r => setTimeout(r, 260));
+      maneuvers.push({
+        label: pb.textContent?.trim(),
+        pressed: pb.getAttribute('aria-pressed'),
+        readout: pop?.querySelector('.drivesim-readout')?.textContent?.trim() ?? '',
+      });
+    }
+    // Toggle Air-Ride <-> Leaf-Spring on Rough Road and check K_dyn change (1.38x -> 2.52x)
+    const suspBtn = pop?.querySelector('.drivesim-susp-btn');
+    const beforeSusp = pop?.querySelector('.drivesim-readout')?.textContent?.trim() ?? '';
+    suspBtn?.click();
+    await new Promise(r => setTimeout(r, 220));
+    const afterSusp = pop?.querySelector('.drivesim-readout')?.textContent?.trim() ?? '';
+    // Restore Air-Ride and select Brake -7% for live 3D simulation screenshot
+    suspBtn?.click();
+    await new Promise(r => setTimeout(r, 120));
+    const brakeBtn = presetBtns.find(b => b.textContent?.includes('Brake -7%'));
+    brakeBtn?.click();
+    await new Promise(r => setTimeout(r, 650));
+    const pauseBtn = pop?.querySelector('.drivesim-icon-btn');
+    const playStateBefore = pauseBtn?.getAttribute('aria-pressed');
+    pauseBtn?.click();
+    await new Promise(r => setTimeout(r, 120));
+    const playStateAfter = pauseBtn?.getAttribute('aria-pressed');
+    pauseBtn?.click();
+    await new Promise(r => setTimeout(r, 200));
+    return {
+      popoverOpen: !!pop,
+      presetCount: presetBtns.length,
+      maneuvers,
+      beforeSusp,
+      afterSusp,
+      playStateBefore,
+      playStateAfter,
+    };
+  })()`);
+  assert(
+    driveSimTest.popoverOpen &&
+      driveSimTest.presetCount === 5 &&
+      driveSimTest.beforeSusp.includes('1.38×') &&
+      driveSimTest.afterSusp.includes('2.52×') &&
+      driveSimTest.playStateBefore === 'true' &&
+      driveSimTest.playStateAfter === 'false',
+    `Drive Sim test failed: ${JSON.stringify(driveSimTest)}`,
+  );
+  report.screenshots.push(await cdp.screenshot('preview-stage510v-drivesim.png'));
+
+  // Turn Drive Sim OFF and reset grade to Flat 0% via Cruise so subsequent tests start clean
+  await cdp.eval(`(async () => {
+    const cruiseBtn = [...document.querySelectorAll('.drivesim-pill-btn')].find(b => b.textContent?.trim() === 'Cruise');
+    cruiseBtn?.click();
+    await new Promise(r => setTimeout(r, 120));
+    const driveBtn = [...document.querySelectorAll('.cad-pill-btn')].find(b => b.textContent?.trim() === 'Drive Sim');
+    driveBtn?.click();
+    await new Promise(r => setTimeout(r, 350));
+  })()`);
+  report.pass2_meso.driveSim = driveSimTest;
 
   // 6. Interactive crate click on 3D canvas + road_securement friction/blocking/lashing + close
   let cratePicked = null;
@@ -825,10 +969,15 @@ try {
   assert(raceStress.allDisabledDuringClicks && raceStress.reenabledAfter && raceStress.finalActive === 'Beam + LNS', `Rapid click stress failed: ${JSON.stringify(raceStress)}`);
   report.pass2_meso.rapidClickStress = raceStress;
 
-  // 8. Copy command inside Proof Sheet
+  // 8. Copy command inside Proof Sheet (<details>)
   const copyRes = await cdp.eval(`(async () => {
     document.querySelector('.rpc-proof-btn')?.click();
     await new Promise(r => setTimeout(r, 450));
+    const details = document.querySelector('#proof-details-disclosure');
+    if (details && !details.open) {
+      details.querySelector('summary')?.click();
+      await new Promise(r => setTimeout(r, 150));
+    }
     const btn = document.querySelector('.cli-copy-btn');
     const before = btn?.textContent?.trim();
     btn?.click();
@@ -912,7 +1061,7 @@ try {
     await new Promise(r => setTimeout(r, 700));
     const dialog = document.querySelector('dialog.proof-dialog:not(.erp-dialog)');
     const drawerHasOffline = dialog?.textContent?.includes('Offline snapshot') ?? false;
-    const drawerRecomputed = dialog?.textContent?.includes('Recomputed 4/4') ?? false;
+    const drawerRecomputed = dialog?.textContent?.includes('SHA-256 Verified 4/4') ?? false;
     dialog?.querySelector('.proof-close-btn')?.click();
     await new Promise(r => setTimeout(r, 200));
     return { rpcText, isOfflineDot, drawerHasOffline, drawerRecomputed };
@@ -934,8 +1083,8 @@ try {
   const viewportAudits = {};
   const viewports = [
     { name: '1440x900', width: 1440, height: 900, dpr: 1, mobile: false, shot: null },
-    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-stage510-390.png' },
-    { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: 'preview-stage510-360.png' },
+    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-stage510v-390.png' },
+    { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: 'preview-stage510v-360.png' },
   ];
 
   for (const vp of viewports) {
