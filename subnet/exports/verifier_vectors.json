@@ -3080,6 +3080,4771 @@
         "payload_kg": 26481,
         "max_payload_kg": 26480
       }
+    },
+    {
+      "name": "axle_balanced",
+      "manifest": {
+        "name": "20 tonne axle challenge",
+        "boxes": [
+          {
+            "id": "H0",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H1",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H2",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H3",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H4",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H5",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H6",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H7",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          }
+        ],
+        "container": [
+          12032,
+          2352,
+          2698
+        ],
+        "road_securement": true,
+        "vehicle_profile": "class8_40ft",
+        "max_payload_kg": 26480,
+        "seed": "cd08477a545d38f3f94a20e35c60b30792ad2187c8bd817955d8f57d39096e85"
+      },
+      "layout": [
+        {
+          "id": "H0",
+          "pos": [
+            2030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H1",
+          "pos": [
+            3030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H2",
+          "pos": [
+            4030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H3",
+          "pos": [
+            5030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H4",
+          "pos": [
+            6030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H5",
+          "pos": [
+            7030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H6",
+          "pos": [
+            8030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H7",
+          "pos": [
+            9030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.17602817352040576,
+        "utilization": 0.17602817352040576,
+        "volume_mm3": 13440000000,
+        "payload_kg": 20000,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": true,
+          "units": {
+            "H0": {
+              "blocking": {
+                "-x": false,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 1226
+            },
+            "H1": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491
+            },
+            "H2": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491
+            },
+            "H3": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491
+            },
+            "H4": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491
+            },
+            "H5": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491
+            },
+            "H6": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491
+            },
+            "H7": {
+              "blocking": {
+                "-x": true,
+                "+x": false,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491
+            }
+          },
+          "lashing_daN": 4663
+        },
+        "axle_check": "class8_beam",
+        "axle_weights_verified": true,
+        "cog_mm": [
+          6030.0,
+          1176.0,
+          400.0
+        ],
+        "offset_pct": [
+          0.1163563829787234,
+          0.0
+        ],
+        "load_kg": {
+          "H0": 0.0,
+          "H1": 0.0,
+          "H2": 0.0,
+          "H3": 0.0,
+          "H4": 0.0,
+          "H5": 0.0,
+          "H6": 0.0,
+          "H7": 0.0
+        },
+        "support_pct": {
+          "H0": 100.0,
+          "H1": 100.0,
+          "H2": 100.0,
+          "H3": 100.0,
+          "H4": 100.0,
+          "H5": 100.0,
+          "H6": 100.0,
+          "H7": 100.0
+        },
+        "stranded": [],
+        "vehicle_dynamics": {
+          "axle_weights_verified": true,
+          "axles": {
+            "steer_kg": 5217.611893029453,
+            "drive_tandem_kg": 15420.4438307743,
+            "trailer_tandem_kg": 14311.944276196245,
+            "gvw_kg": 34950,
+            "kingpin_kg": 12628.055723803755,
+            "trailer_kg": 26940,
+            "tractor_kg": 8010,
+            "combined_x_mm": 6024.587973273942,
+            "cab_type": "day_cab",
+            "dry_curb_kg": 7257,
+            "cabin_kg": 110,
+            "seat_kg": 110,
+            "berth_kg": 0,
+            "fuel_pct": 100,
+            "diesel_kg": 643,
+            "reefer_diesel_kg": 0,
+            "container_kg": 3900,
+            "limits_kg": {
+              "steer_kg": 5443,
+              "drive_tandem_kg": 15422,
+              "trailer_tandem_kg": 15422,
+              "gvw_kg": 36287
+            },
+            "violations": [],
+            "passed": true
+          },
+          "tires": {
+            "size": "295/75R22.5",
+            "load_range": "G",
+            "cold_psi": 110,
+            "steer": {
+              "tires": 2,
+              "left_kg": 2640.387611403682,
+              "right_kg": 2577.2242816257713,
+              "static_kg": 2640.387611403682,
+              "rating_kg": 2800,
+              "static_margin_kg": 159.61238859631794,
+              "static_margin_pct": 5.7004424498684925,
+              "recommended_cold_psi": 102,
+              "pressure_margin_psi": 8,
+              "outer_peak_kg": 4920.499141392157,
+              "outer_margin_pct": -75.73211219257703,
+              "outer_crosswind_kg": 5259.797294605498,
+              "crosswind_margin_pct": -87.84990337876779,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "drive_tandem": {
+              "tires": 8,
+              "left_kg": 1928.6764560671716,
+              "right_kg": 1926.4345016264035,
+              "static_kg": 1928.6764560671716,
+              "rating_kg": 2575,
+              "static_margin_kg": 646.3235439328284,
+              "static_margin_pct": 25.09994345370208,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 3613.371125627641,
+              "outer_margin_pct": -40.32509225738412,
+              "outer_crosswind_kg": 3864.0666651186925,
+              "crosswind_margin_pct": -50.06084136383271,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "trailer_tandem": {
+              "tires": 8,
+              "left_kg": 1788.9930345245307,
+              "right_kg": 1788.9930345245307,
+              "static_kg": 1788.9930345245307,
+              "rating_kg": 2575,
+              "static_margin_kg": 786.0069654754693,
+              "static_margin_pct": 30.524542348561912,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 3352.583323996997,
+              "outer_margin_pct": -30.19741064066008,
+              "outer_crosswind_kg": 3585.2575991904578,
+              "crosswind_margin_pct": -39.23330482293039,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "passed": true
+          },
+          "fuel_states": {
+            "departure": {
+              "axles": {
+                "steer_kg": 5217.611893029453,
+                "drive_tandem_kg": 15420.4438307743,
+                "trailer_tandem_kg": 14311.944276196245,
+                "gvw_kg": 34950,
+                "kingpin_kg": 12628.055723803755,
+                "trailer_kg": 26940,
+                "tractor_kg": 8010,
+                "combined_x_mm": 6024.587973273942,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 100,
+                "diesel_kg": 643,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2640.387611403682,
+                  "right_kg": 2577.2242816257713,
+                  "static_kg": 2640.387611403682,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 159.61238859631794,
+                  "static_margin_pct": 5.7004424498684925,
+                  "recommended_cold_psi": 102,
+                  "pressure_margin_psi": 8,
+                  "outer_peak_kg": 4920.499141392157,
+                  "outer_margin_pct": -75.73211219257703,
+                  "outer_crosswind_kg": 5259.797294605498,
+                  "crosswind_margin_pct": -87.84990337876779,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1928.6764560671716,
+                  "right_kg": 1926.4345016264035,
+                  "static_kg": 1928.6764560671716,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 646.3235439328284,
+                  "static_margin_pct": 25.09994345370208,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3613.371125627641,
+                  "outer_margin_pct": -40.32509225738412,
+                  "outer_crosswind_kg": 3864.0666651186925,
+                  "crosswind_margin_pct": -50.06084136383271,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1788.9930345245307,
+                  "right_kg": 1788.9930345245307,
+                  "static_kg": 1788.9930345245307,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 786.0069654754693,
+                  "static_margin_pct": 30.524542348561912,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3352.583323996997,
+                  "outer_margin_pct": -30.19741064066008,
+                  "outer_crosswind_kg": 3585.2575991904578,
+                  "crosswind_margin_pct": -39.23330482293039,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.5994306151645208,
+                "lateral_cg_m": -0.001888412017167382,
+                "cg_shift_m": 0.013333416598927226,
+                "SRT_still_g": 0.5720785830436798,
+                "SRT_rigid_g": 0.5060110848864575,
+                "SRT_g": 0.49649405521866613,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            },
+            "arrival": {
+              "axles": {
+                "steer_kg": 4890.559675872388,
+                "drive_tandem_kg": 15168.496047931367,
+                "trailer_tandem_kg": 14311.944276196245,
+                "gvw_kg": 34371,
+                "kingpin_kg": 12628.055723803755,
+                "trailer_kg": 26940,
+                "tractor_kg": 7431,
+                "combined_x_mm": 6024.587973273942,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 10,
+                "diesel_kg": 64,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2476.8615028251493,
+                  "right_kg": 2413.6981730472385,
+                  "static_kg": 2476.8615028251493,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 323.1384971748507,
+                  "static_margin_pct": 11.540660613387521,
+                  "recommended_cold_psi": 94,
+                  "pressure_margin_psi": 16,
+                  "outer_peak_kg": 4622.591019952001,
+                  "outer_margin_pct": -65.0925364268572,
+                  "outer_crosswind_kg": 4945.978572339859,
+                  "crosswind_margin_pct": -76.64209186928068,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1897.1829832118049,
+                  "right_kg": 1894.9410287710368,
+                  "static_kg": 1897.1829832118049,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 677.8170167881951,
+                  "static_margin_pct": 26.322990943230884,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3560.974648051394,
+                  "outer_margin_pct": -38.2902775942289,
+                  "outer_crosswind_kg": 3811.7283007747096,
+                  "crosswind_margin_pct": -48.02828352523145,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1788.9930345245307,
+                  "right_kg": 1788.9930345245307,
+                  "static_kg": 1788.9930345245307,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 786.0069654754693,
+                  "static_margin_pct": 30.524542348561912,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3358.831831933283,
+                  "outer_margin_pct": -30.440071143040104,
+                  "outer_crosswind_kg": 3595.42564410085,
+                  "crosswind_margin_pct": -39.62818035343108,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.6058223502371185,
+                "lateral_cg_m": -0.0019202234441825959,
+                "cg_shift_m": 0.013558025955965976,
+                "SRT_still_g": 0.5698015100268654,
+                "SRT_rigid_g": 0.5028884671346934,
+                "SRT_g": 0.49324963666389876,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            }
+          },
+          "suspension": "air_ride",
+          "suspensions": {
+            "air_ride": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "roll_angle_deg_05g": 2.013822245494455,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            },
+            "leaf_spring": {
+              "f_n_hz": 3.5,
+              "damping_ratio": 0.15,
+              "roll_stiffness_Nm_rad": 2400000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.5066394986463496,
+              "grms_3_4_hz": 0.41961631209046246,
+              "peak_vertical_g": 1.5199184959390488,
+              "k_dyn_vertical": 2.5199184959390486,
+              "static_deflection_mm": 20.2779874605333,
+              "roll_angle_deg_05g": 1.552321314235309,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "drive_cycle": {
+            "highway_cruise": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "speed_kmh": 100,
+              "F_drag_N": 2988.7731481481483,
+              "P_drag_kW": 83.02147633744856
+            },
+            "emergency_brake_08g": {
+              "pitch_transfer_kg": 3725.249343832021,
+              "steer_transfer_kg": 1855.3586924717708,
+              "steer_kg": 7072.970585501224,
+              "drive_tandem_kg": 17290.33448213455,
+              "trailer_tandem_kg": 10586.694932364224,
+              "lashing_utilization_pct": 15.543333333333333
+            },
+            "highway_curve_05g": {
+              "speed_m_s": 22.4,
+              "F_wind_N": 13564.689599999998,
+              "M_wind_Nm": 36217.721231999996,
+              "h_cg_total_m": 1.5994306151645208,
+              "lateral_cg_m": -0.001888412017167382,
+              "cg_shift_m": 0.013333416598927226,
+              "SRT_still_g": 0.5720785830436798,
+              "SRT_rigid_g": 0.5060110848864575,
+              "SRT_g": 0.49649405521866613,
+              "wheel_lift_risk": true,
+              "roll_angle_deg": 2.013822245494455,
+              "lateral_transfer_kg": 15273.251366120217,
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2640.387611403682,
+                  "right_kg": 2577.2242816257713,
+                  "static_kg": 2640.387611403682,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 159.61238859631794,
+                  "static_margin_pct": 5.7004424498684925,
+                  "recommended_cold_psi": 102,
+                  "pressure_margin_psi": 8,
+                  "outer_peak_kg": 4920.499141392157,
+                  "outer_margin_pct": -75.73211219257703,
+                  "outer_crosswind_kg": 5259.797294605498,
+                  "crosswind_margin_pct": -87.84990337876779,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1928.6764560671716,
+                  "right_kg": 1926.4345016264035,
+                  "static_kg": 1928.6764560671716,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 646.3235439328284,
+                  "static_margin_pct": 25.09994345370208,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3613.371125627641,
+                  "outer_margin_pct": -40.32509225738412,
+                  "outer_crosswind_kg": 3864.0666651186925,
+                  "crosswind_margin_pct": -50.06084136383271,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1788.9930345245307,
+                  "right_kg": 1788.9930345245307,
+                  "static_kg": 1788.9930345245307,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 786.0069654754693,
+                  "static_margin_pct": 30.524542348561912,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3352.583323996997,
+                  "outer_margin_pct": -30.19741064066008,
+                  "outer_crosswind_kg": 3585.2575991904578,
+                  "crosswind_margin_pct": -39.23330482293039,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              }
+            },
+            "bridge_joint_shock": {
+              "k_dyn_vertical": 1.3810325790310927,
+              "dynamic_load_kg": {
+                "H0": 0.0,
+                "H1": 0.0,
+                "H2": 0.0,
+                "H3": 0.0,
+                "H4": 0.0,
+                "H5": 0.0,
+                "H6": 0.0,
+                "H7": 0.0
+              },
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "floor": {
+            "peak_kg_m2": 1190.4761904761904,
+            "limit_kg_m2": 4500,
+            "critical_box": "H0",
+            "passed": true
+          },
+          "lashing": {
+            "rings": 20,
+            "ring_wll_daN": 1500,
+            "total_capacity_daN": 30000,
+            "corner_posts_daN": 4000,
+            "demand_daN": 4663,
+            "bay_demand_daN": [
+              0,
+              0,
+              1717,
+              491,
+              491,
+              491,
+              491,
+              982,
+              0,
+              0
+            ],
+            "bay_utilization_pct": [
+              0.0,
+              0.0,
+              57.233333333333334,
+              16.366666666666667,
+              16.366666666666667,
+              16.366666666666667,
+              16.366666666666667,
+              32.733333333333334,
+              0.0,
+              0.0
+            ],
+            "utilization_pct": 15.543333333333333,
+            "passed": true
+          },
+          "inertia": {
+            "units": "kg*m^2",
+            "I_xx": 8416.666666666666,
+            "I_yy": 107733.33333333333,
+            "I_zz": 114016.66666666669,
+            "I_xy": 0.0,
+            "I_xz": 0.0,
+            "I_yz": 0.0,
+            "boxes": {
+              "H0": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 30966.666666666668,
+                "I_zz": 31752.083333333336,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H1": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 15966.666666666666,
+                "I_zz": 16752.083333333332,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H2": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 5966.666666666667,
+                "I_zz": 6752.083333333334,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H3": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 966.6666666666666,
+                "I_zz": 1752.0833333333333,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H4": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 966.6666666666666,
+                "I_zz": 1752.0833333333333,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H5": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 5966.666666666667,
+                "I_zz": 6752.083333333334,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H6": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 15966.666666666666,
+                "I_zz": 16752.083333333332,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H7": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 30966.666666666668,
+                "I_zz": 31752.083333333336,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              }
+            }
+          },
+          "aerodynamics": {
+            "speed_kmh": 100,
+            "F_drag_N": 2988.7731481481483,
+            "P_drag_kW": 83.02147633744856
+          },
+          "crosswind": {
+            "speed_m_s": 22.4,
+            "F_wind_N": 13564.689599999998,
+            "M_wind_Nm": 36217.721231999996,
+            "h_cg_total_m": 1.5994306151645208,
+            "lateral_cg_m": -0.001888412017167382,
+            "cg_shift_m": 0.013333416598927226,
+            "SRT_still_g": 0.5720785830436798,
+            "SRT_rigid_g": 0.5060110848864575,
+            "SRT_g": 0.49649405521866613,
+            "wheel_lift_risk": true
+          },
+          "violation_type": null,
+          "stress_warning": true
+        }
+      }
+    },
+    {
+      "name": "axle_overload",
+      "manifest": {
+        "name": "20 tonne axle challenge",
+        "boxes": [
+          {
+            "id": "H0",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H1",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H2",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H3",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H4",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H5",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H6",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H7",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          }
+        ],
+        "container": [
+          12032,
+          2352,
+          2698
+        ],
+        "road_securement": true,
+        "vehicle_profile": "class8_40ft",
+        "max_payload_kg": 26480,
+        "seed": "cd08477a545d38f3f94a20e35c60b30792ad2187c8bd817955d8f57d39096e85"
+      },
+      "layout": [
+        {
+          "id": "H0",
+          "pos": [
+            1030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H1",
+          "pos": [
+            2030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H2",
+          "pos": [
+            3030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H3",
+          "pos": [
+            4030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H4",
+          "pos": [
+            5030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H5",
+          "pos": [
+            6030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H6",
+          "pos": [
+            7030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H7",
+          "pos": [
+            8030,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "axle_overload",
+        "offending_box_ids": [
+          "H0",
+          "H1",
+          "H2",
+          "H3",
+          "H4",
+          "H5",
+          "H6",
+          "H7"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "vehicle_dynamics": {
+          "axle_weights_verified": false,
+          "axles": {
+            "steer_kg": 5345.209988981382,
+            "drive_tandem_kg": 17311.82413175353,
+            "trailer_tandem_kg": 12292.965879265092,
+            "gvw_kg": 34950,
+            "kingpin_kg": 14647.034120734908,
+            "trailer_kg": 26940,
+            "tractor_kg": 8010,
+            "combined_x_mm": 5282.197475872309,
+            "cab_type": "day_cab",
+            "dry_curb_kg": 7257,
+            "cabin_kg": 110,
+            "seat_kg": 110,
+            "berth_kg": 0,
+            "fuel_pct": 100,
+            "diesel_kg": 643,
+            "reefer_diesel_kg": 0,
+            "container_kg": 3900,
+            "limits_kg": {
+              "steer_kg": 5443,
+              "drive_tandem_kg": 15422,
+              "trailer_tandem_kg": 15422,
+              "gvw_kg": 36287
+            },
+            "violations": [
+              "drive_tandem_kg"
+            ],
+            "passed": false
+          },
+          "tires": {
+            "size": "295/75R22.5",
+            "load_range": "G",
+            "cold_psi": 110,
+            "steer": {
+              "tires": 2,
+              "left_kg": 2704.1866593796462,
+              "right_kg": 2641.0233296017354,
+              "static_kg": 2704.1866593796462,
+              "rating_kg": 2800,
+              "static_margin_kg": 95.81334062035376,
+              "static_margin_pct": 3.4219050221554914,
+              "recommended_cold_psi": 105,
+              "pressure_margin_psi": 5,
+              "outer_peak_kg": 5040.058927374191,
+              "outer_margin_pct": -80.00210454907824,
+              "outer_crosswind_kg": 5387.654707777448,
+              "crosswind_margin_pct": -92.41623956348026,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "drive_tandem": {
+              "tires": 8,
+              "left_kg": 2165.0989936895753,
+              "right_kg": 2162.857039248807,
+              "static_kg": 2165.0989936895753,
+              "rating_kg": 2575,
+              "static_margin_kg": 409.9010063104247,
+              "static_margin_pct": 15.918485681958238,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 4056.4283325331917,
+              "outer_margin_pct": -57.53119737992978,
+              "outer_crosswind_kg": 4337.872701963266,
+              "crosswind_margin_pct": -68.46107580439869,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "trailer_tandem": {
+              "tires": 8,
+              "left_kg": 1536.6207349081365,
+              "right_kg": 1536.6207349081365,
+              "static_kg": 1536.6207349081365,
+              "rating_kg": 2575,
+              "static_margin_kg": 1038.3792650918635,
+              "static_margin_pct": 40.32540835308208,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 2879.636170595939,
+              "outer_margin_pct": -11.83053089692967,
+              "outer_crosswind_kg": 3079.4872090528975,
+              "crosswind_margin_pct": -19.591736273898942,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "passed": true
+          },
+          "fuel_states": {
+            "departure": {
+              "axles": {
+                "steer_kg": 5345.209988981382,
+                "drive_tandem_kg": 17311.82413175353,
+                "trailer_tandem_kg": 12292.965879265092,
+                "gvw_kg": 34950,
+                "kingpin_kg": 14647.034120734908,
+                "trailer_kg": 26940,
+                "tractor_kg": 8010,
+                "combined_x_mm": 5282.197475872309,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 100,
+                "diesel_kg": 643,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [
+                  "drive_tandem_kg"
+                ],
+                "passed": false
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2704.1866593796462,
+                  "right_kg": 2641.0233296017354,
+                  "static_kg": 2704.1866593796462,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 95.81334062035376,
+                  "static_margin_pct": 3.4219050221554914,
+                  "recommended_cold_psi": 105,
+                  "pressure_margin_psi": 5,
+                  "outer_peak_kg": 5040.058927374191,
+                  "outer_margin_pct": -80.00210454907824,
+                  "outer_crosswind_kg": 5387.654707777448,
+                  "crosswind_margin_pct": -92.41623956348026,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 2165.0989936895753,
+                  "right_kg": 2162.857039248807,
+                  "static_kg": 2165.0989936895753,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 409.9010063104247,
+                  "static_margin_pct": 15.918485681958238,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4056.4283325331917,
+                  "outer_margin_pct": -57.53119737992978,
+                  "outer_crosswind_kg": 4337.872701963266,
+                  "crosswind_margin_pct": -68.46107580439869,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1536.6207349081365,
+                  "right_kg": 1536.6207349081365,
+                  "static_kg": 1536.6207349081365,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1038.3792650918635,
+                  "static_margin_pct": 40.32540835308208,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 2879.636170595939,
+                  "outer_margin_pct": -11.83053089692967,
+                  "outer_crosswind_kg": 3079.4872090528975,
+                  "crosswind_margin_pct": -19.591736273898942,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.5994306151645208,
+                "lateral_cg_m": -0.001888412017167382,
+                "cg_shift_m": 0.013333416598927226,
+                "SRT_still_g": 0.5720785830436798,
+                "SRT_rigid_g": 0.5060110848864575,
+                "SRT_g": 0.49649405521866613,
+                "wheel_lift_risk": true
+              },
+              "passed": false
+            },
+            "arrival": {
+              "axles": {
+                "steer_kg": 5018.157771824315,
+                "drive_tandem_kg": 17059.87634891059,
+                "trailer_tandem_kg": 12292.965879265092,
+                "gvw_kg": 34371,
+                "kingpin_kg": 14647.034120734908,
+                "trailer_kg": 26940,
+                "tractor_kg": 7431,
+                "combined_x_mm": 5282.197475872309,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 10,
+                "diesel_kg": 64,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [
+                  "drive_tandem_kg"
+                ],
+                "passed": false
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2540.660550801113,
+                  "right_kg": 2477.497221023202,
+                  "static_kg": 2540.660550801113,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 259.339449198887,
+                  "static_margin_pct": 9.26212318567453,
+                  "recommended_cold_psi": 97,
+                  "pressure_margin_psi": 13,
+                  "outer_peak_kg": 4742.37364014854,
+                  "outer_margin_pct": -69.37048714816217,
+                  "outer_crosswind_kg": 5074.198598206514,
+                  "crosswind_margin_pct": -81.22137850737552,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 2133.605520834208,
+                  "right_kg": 2131.3635663934397,
+                  "static_kg": 2133.605520834208,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 441.39447916579184,
+                  "static_margin_pct": 17.141533171487065,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4004.857620107585,
+                  "outer_margin_pct": -55.52845126631398,
+                  "outer_crosswind_kg": 4286.878085154337,
+                  "crosswind_margin_pct": -66.48070233609076,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1536.6207349081365,
+                  "right_kg": 1536.6207349081365,
+                  "static_kg": 1536.6207349081365,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1038.3792650918635,
+                  "static_margin_pct": 40.32540835308208,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 2885.0032048279572,
+                  "outer_margin_pct": -12.038959410794448,
+                  "outer_crosswind_kg": 3088.2208532545583,
+                  "crosswind_margin_pct": -19.93090692250712,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.6058223502371185,
+                "lateral_cg_m": -0.0019202234441825959,
+                "cg_shift_m": 0.013558025955965976,
+                "SRT_still_g": 0.5698015100268654,
+                "SRT_rigid_g": 0.5028884671346934,
+                "SRT_g": 0.49324963666389876,
+                "wheel_lift_risk": true
+              },
+              "passed": false
+            }
+          },
+          "suspension": "air_ride",
+          "suspensions": {
+            "air_ride": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "roll_angle_deg_05g": 2.013822245494455,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            },
+            "leaf_spring": {
+              "f_n_hz": 3.5,
+              "damping_ratio": 0.15,
+              "roll_stiffness_Nm_rad": 2400000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.5066394986463496,
+              "grms_3_4_hz": 0.41961631209046246,
+              "peak_vertical_g": 1.5199184959390488,
+              "k_dyn_vertical": 2.5199184959390486,
+              "static_deflection_mm": 20.2779874605333,
+              "roll_angle_deg_05g": 1.552321314235309,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "drive_cycle": {
+            "highway_cruise": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "speed_kmh": 100,
+              "F_drag_N": 2988.7731481481483,
+              "P_drag_kW": 83.02147633744856
+            },
+            "emergency_brake_08g": {
+              "pitch_transfer_kg": 3725.249343832021,
+              "steer_transfer_kg": 1855.3586924717708,
+              "steer_kg": 7200.568681453153,
+              "drive_tandem_kg": 19181.714783113777,
+              "trailer_tandem_kg": 8567.71653543307,
+              "lashing_utilization_pct": 15.543333333333333
+            },
+            "highway_curve_05g": {
+              "speed_m_s": 22.4,
+              "F_wind_N": 13564.689599999998,
+              "M_wind_Nm": 36217.721231999996,
+              "h_cg_total_m": 1.5994306151645208,
+              "lateral_cg_m": -0.001888412017167382,
+              "cg_shift_m": 0.013333416598927226,
+              "SRT_still_g": 0.5720785830436798,
+              "SRT_rigid_g": 0.5060110848864575,
+              "SRT_g": 0.49649405521866613,
+              "wheel_lift_risk": true,
+              "roll_angle_deg": 2.013822245494455,
+              "lateral_transfer_kg": 15273.251366120217,
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2704.1866593796462,
+                  "right_kg": 2641.0233296017354,
+                  "static_kg": 2704.1866593796462,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 95.81334062035376,
+                  "static_margin_pct": 3.4219050221554914,
+                  "recommended_cold_psi": 105,
+                  "pressure_margin_psi": 5,
+                  "outer_peak_kg": 5040.058927374191,
+                  "outer_margin_pct": -80.00210454907824,
+                  "outer_crosswind_kg": 5387.654707777448,
+                  "crosswind_margin_pct": -92.41623956348026,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 2165.0989936895753,
+                  "right_kg": 2162.857039248807,
+                  "static_kg": 2165.0989936895753,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 409.9010063104247,
+                  "static_margin_pct": 15.918485681958238,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4056.4283325331917,
+                  "outer_margin_pct": -57.53119737992978,
+                  "outer_crosswind_kg": 4337.872701963266,
+                  "crosswind_margin_pct": -68.46107580439869,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1536.6207349081365,
+                  "right_kg": 1536.6207349081365,
+                  "static_kg": 1536.6207349081365,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1038.3792650918635,
+                  "static_margin_pct": 40.32540835308208,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 2879.636170595939,
+                  "outer_margin_pct": -11.83053089692967,
+                  "outer_crosswind_kg": 3079.4872090528975,
+                  "crosswind_margin_pct": -19.591736273898942,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              }
+            },
+            "bridge_joint_shock": {
+              "k_dyn_vertical": 1.3810325790310927,
+              "dynamic_load_kg": {
+                "H0": 0.0,
+                "H1": 0.0,
+                "H2": 0.0,
+                "H3": 0.0,
+                "H4": 0.0,
+                "H5": 0.0,
+                "H6": 0.0,
+                "H7": 0.0
+              },
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "floor": {
+            "peak_kg_m2": 1190.4761904761904,
+            "limit_kg_m2": 4500,
+            "critical_box": "H0",
+            "passed": true
+          },
+          "lashing": {
+            "rings": 20,
+            "ring_wll_daN": 1500,
+            "total_capacity_daN": 30000,
+            "corner_posts_daN": 4000,
+            "demand_daN": 4663,
+            "bay_demand_daN": [
+              0,
+              1226,
+              982,
+              491,
+              491,
+              491,
+              491,
+              491,
+              0,
+              0
+            ],
+            "bay_utilization_pct": [
+              0.0,
+              40.86666666666667,
+              32.733333333333334,
+              16.366666666666667,
+              16.366666666666667,
+              16.366666666666667,
+              16.366666666666667,
+              16.366666666666667,
+              0.0,
+              0.0
+            ],
+            "utilization_pct": 15.543333333333333,
+            "passed": true
+          },
+          "inertia": {
+            "units": "kg*m^2",
+            "I_xx": 8416.666666666666,
+            "I_yy": 107733.33333333333,
+            "I_zz": 114016.66666666669,
+            "I_xy": 0.0,
+            "I_xz": 0.0,
+            "I_yz": 0.0,
+            "boxes": {
+              "H0": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 30966.666666666668,
+                "I_zz": 31752.083333333336,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H1": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 15966.666666666666,
+                "I_zz": 16752.083333333332,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H2": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 5966.666666666667,
+                "I_zz": 6752.083333333334,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H3": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 966.6666666666666,
+                "I_zz": 1752.0833333333333,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H4": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 966.6666666666666,
+                "I_zz": 1752.0833333333333,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H5": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 5966.666666666667,
+                "I_zz": 6752.083333333334,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H6": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 15966.666666666666,
+                "I_zz": 16752.083333333332,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H7": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 30966.666666666668,
+                "I_zz": 31752.083333333336,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              }
+            }
+          },
+          "aerodynamics": {
+            "speed_kmh": 100,
+            "F_drag_N": 2988.7731481481483,
+            "P_drag_kW": 83.02147633744856
+          },
+          "crosswind": {
+            "speed_m_s": 22.4,
+            "F_wind_N": 13564.689599999998,
+            "M_wind_Nm": 36217.721231999996,
+            "h_cg_total_m": 1.5994306151645208,
+            "lateral_cg_m": -0.001888412017167382,
+            "cg_shift_m": 0.013333416598927226,
+            "SRT_still_g": 0.5720785830436798,
+            "SRT_rigid_g": 0.5060110848864575,
+            "SRT_g": 0.49649405521866613,
+            "wheel_lift_risk": true
+          },
+          "violation_type": "axle_overload",
+          "stress_warning": true
+        },
+        "axle_weights_verified": false
+      }
+    },
+    {
+      "name": "tire_overload",
+      "manifest": {
+        "name": "tire_overload",
+        "container": [
+          12032,
+          2352,
+          2698
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              4000,
+              1400,
+              800
+            ],
+            "kg": 14000,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "material": "anti_slip_mat"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "road_securement": true,
+        "vehicle_profile": "class8_40ft",
+        "max_payload_kg": 26480
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            4016,
+            136,
+            0
+          ],
+          "size": [
+            4000,
+            1400,
+            800
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "tire_overload",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "vehicle_dynamics": {
+          "axle_weights_verified": true,
+          "axles": {
+            "steer_kg": 5041.322363662271,
+            "drive_tandem_kg": 12807.312806941403,
+            "trailer_tandem_kg": 11101.364829396325,
+            "gvw_kg": 28950,
+            "kingpin_kg": 9838.635170603675,
+            "trailer_kg": 20940,
+            "tractor_kg": 8010,
+            "combined_x_mm": 6013.677172874881,
+            "cab_type": "day_cab",
+            "dry_curb_kg": 7257,
+            "cabin_kg": 110,
+            "seat_kg": 110,
+            "berth_kg": 0,
+            "fuel_pct": 100,
+            "diesel_kg": 643,
+            "reefer_diesel_kg": 0,
+            "container_kg": 3900,
+            "limits_kg": {
+              "steer_kg": 5443,
+              "drive_tandem_kg": 15422,
+              "trailer_tandem_kg": 15422,
+              "gvw_kg": 36287
+            },
+            "violations": [],
+            "passed": true
+          },
+          "tires": {
+            "size": "295/75R22.5",
+            "load_range": "G",
+            "cold_psi": 110,
+            "steer": {
+              "tires": 2,
+              "left_kg": 3005.194411053403,
+              "right_kg": 2036.1279526088674,
+              "static_kg": 3005.194411053403,
+              "rating_kg": 2800,
+              "static_margin_kg": -205.1944110534032,
+              "static_margin_pct": -7.328371823335833,
+              "recommended_cold_psi": null,
+              "pressure_margin_psi": null,
+              "outer_peak_kg": 5202.39488753122,
+              "outer_margin_pct": -85.79981741182927,
+              "outer_crosswind_kg": 5583.577650201393,
+              "crosswind_margin_pct": -99.41348750719261,
+              "inner_unloaded_05g": true,
+              "inner_unloaded_crosswind": true,
+              "passed": false
+            },
+            "drive_tandem": {
+              "tires": 8,
+              "left_kg": 1889.7121969241962,
+              "right_kg": 1312.1160048111547,
+              "static_kg": 1889.7121969241962,
+              "rating_kg": 2575,
+              "static_margin_kg": 685.2878030758038,
+              "static_margin_pct": 26.61311856605063,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 3285.190990575948,
+              "outer_margin_pct": -27.580232643726134,
+              "outer_crosswind_kg": 3527.286542395835,
+              "crosswind_margin_pct": -36.98200164644019,
+              "inner_unloaded_05g": true,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "trailer_tandem": {
+              "tires": 8,
+              "left_kg": 1637.0288177987916,
+              "right_kg": 1138.3123895502897,
+              "static_kg": 1637.0288177987916,
+              "rating_kg": 2575,
+              "static_margin_kg": 937.9711822012084,
+              "static_margin_pct": 36.42606532820227,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 2846.628320328132,
+              "outer_margin_pct": -10.548672634102218,
+              "outer_crosswind_kg": 3056.4764816746674,
+              "crosswind_margin_pct": -18.69811579319096,
+              "inner_unloaded_05g": true,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "passed": false
+          },
+          "fuel_states": {
+            "departure": {
+              "axles": {
+                "steer_kg": 5041.322363662271,
+                "drive_tandem_kg": 12807.312806941403,
+                "trailer_tandem_kg": 11101.364829396325,
+                "gvw_kg": 28950,
+                "kingpin_kg": 9838.635170603675,
+                "trailer_kg": 20940,
+                "tractor_kg": 8010,
+                "combined_x_mm": 6013.677172874881,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 100,
+                "diesel_kg": 643,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 3005.194411053403,
+                  "right_kg": 2036.1279526088674,
+                  "static_kg": 3005.194411053403,
+                  "rating_kg": 2800,
+                  "static_margin_kg": -205.1944110534032,
+                  "static_margin_pct": -7.328371823335833,
+                  "recommended_cold_psi": null,
+                  "pressure_margin_psi": null,
+                  "outer_peak_kg": 5202.39488753122,
+                  "outer_margin_pct": -85.79981741182927,
+                  "outer_crosswind_kg": 5583.577650201393,
+                  "crosswind_margin_pct": -99.41348750719261,
+                  "inner_unloaded_05g": true,
+                  "inner_unloaded_crosswind": true,
+                  "passed": false
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1889.7121969241962,
+                  "right_kg": 1312.1160048111547,
+                  "static_kg": 1889.7121969241962,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 685.2878030758038,
+                  "static_margin_pct": 26.61311856605063,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3285.190990575948,
+                  "outer_margin_pct": -27.580232643726134,
+                  "outer_crosswind_kg": 3527.286542395835,
+                  "crosswind_margin_pct": -36.98200164644019,
+                  "inner_unloaded_05g": true,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1637.0288177987916,
+                  "right_kg": 1138.3123895502897,
+                  "static_kg": 1637.0288177987916,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 937.9711822012084,
+                  "static_margin_pct": 36.42606532820227,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 2846.628320328132,
+                  "outer_margin_pct": -10.548672634102218,
+                  "outer_crosswind_kg": 3056.4764816746674,
+                  "crosswind_margin_pct": -18.69811579319096,
+                  "inner_unloaded_05g": true,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": false
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.595167530224525,
+                "lateral_cg_m": -0.16670120898100171,
+                "cg_shift_m": 0.010798365538034394,
+                "SRT_still_g": 0.5736074629548226,
+                "SRT_rigid_g": 0.4936340598279663,
+                "SRT_g": 0.3823607476799611,
+                "wheel_lift_risk": true
+              },
+              "passed": false
+            },
+            "arrival": {
+              "axles": {
+                "steer_kg": 4714.270146505205,
+                "drive_tandem_kg": 12555.36502409847,
+                "trailer_tandem_kg": 11101.364829396325,
+                "gvw_kg": 28371,
+                "kingpin_kg": 9838.635170603675,
+                "trailer_kg": 20940,
+                "tractor_kg": 7431,
+                "combined_x_mm": 6013.677172874881,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 10,
+                "diesel_kg": 64,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2820.9276079989445,
+                  "right_kg": 1893.3425385062603,
+                  "static_kg": 2820.9276079989445,
+                  "rating_kg": 2800,
+                  "static_margin_kg": -20.927607998944495,
+                  "static_margin_pct": -0.7474145713908698,
+                  "recommended_cold_psi": null,
+                  "pressure_margin_psi": null,
+                  "outer_peak_kg": 4885.448204306849,
+                  "outer_margin_pct": -74.4802930109589,
+                  "outer_crosswind_kg": 5249.176572638705,
+                  "crosswind_margin_pct": -87.47059187995374,
+                  "inner_unloaded_05g": true,
+                  "inner_unloaded_crosswind": true,
+                  "passed": false
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1858.3149545424183,
+                  "right_kg": 1280.5263014821992,
+                  "static_kg": 1858.3149545424183,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 716.6850454575817,
+                  "static_margin_pct": 27.832428949808996,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3232.9078862622337,
+                  "outer_margin_pct": -25.549820825717816,
+                  "outer_crosswind_kg": 3475.084421129016,
+                  "crosswind_margin_pct": -34.95473480112683,
+                  "inner_unloaded_05g": true,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1642.1177609441843,
+                  "right_kg": 1133.223446404897,
+                  "static_kg": 1642.1177609441843,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 932.8822390558157,
+                  "static_margin_pct": 36.22843646818702,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 2857.5230954479393,
+                  "outer_margin_pct": -10.971770697007344,
+                  "outer_crosswind_kg": 3071.653872332159,
+                  "crosswind_margin_pct": -19.28752902260813,
+                  "inner_unloaded_05g": true,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": false
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.6028240104331888,
+                "lateral_cg_m": -0.17010327447040993,
+                "cg_shift_m": 0.011018740344933055,
+                "SRT_still_g": 0.5708674152895343,
+                "SRT_rigid_g": 0.4896517207358771,
+                "SRT_g": 0.37664991040837154,
+                "wheel_lift_risk": true
+              },
+              "passed": false
+            }
+          },
+          "suspension": "air_ride",
+          "suspensions": {
+            "air_ride": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "roll_angle_deg_05g": 1.6493597658218266,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            },
+            "leaf_spring": {
+              "f_n_hz": 3.5,
+              "damping_ratio": 0.15,
+              "roll_stiffness_Nm_rad": 2400000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.5066394986463496,
+              "grms_3_4_hz": 0.41961631209046246,
+              "peak_vertical_g": 1.5199184959390488,
+              "k_dyn_vertical": 2.5199184959390486,
+              "static_deflection_mm": 20.2779874605333,
+              "roll_angle_deg_05g": 1.2713814861543247,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "drive_cycle": {
+            "highway_cruise": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "speed_kmh": 100,
+              "F_drag_N": 2988.7731481481483,
+              "P_drag_kW": 83.02147633744856
+            },
+            "emergency_brake_08g": {
+              "pitch_transfer_kg": 2940.270543105189,
+              "steer_transfer_kg": 1805.7485527656615,
+              "steer_kg": 6847.070916427932,
+              "drive_tandem_kg": 13941.834797280932,
+              "trailer_tandem_kg": 8161.094286291136,
+              "lashing_utilization_pct": 9.153333333333334
+            },
+            "highway_curve_05g": {
+              "speed_m_s": 22.4,
+              "F_wind_N": 13564.689599999998,
+              "M_wind_Nm": 36217.721231999996,
+              "h_cg_total_m": 1.595167530224525,
+              "lateral_cg_m": -0.16670120898100171,
+              "cg_shift_m": 0.010798365538034394,
+              "SRT_still_g": 0.5736074629548226,
+              "SRT_rigid_g": 0.4936340598279663,
+              "SRT_g": 0.3823607476799611,
+              "wheel_lift_risk": true,
+              "roll_angle_deg": 1.6493597658218266,
+              "lateral_transfer_kg": 12617.513661202185,
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 3005.194411053403,
+                  "right_kg": 2036.1279526088674,
+                  "static_kg": 3005.194411053403,
+                  "rating_kg": 2800,
+                  "static_margin_kg": -205.1944110534032,
+                  "static_margin_pct": -7.328371823335833,
+                  "recommended_cold_psi": null,
+                  "pressure_margin_psi": null,
+                  "outer_peak_kg": 5202.39488753122,
+                  "outer_margin_pct": -85.79981741182927,
+                  "outer_crosswind_kg": 5583.577650201393,
+                  "crosswind_margin_pct": -99.41348750719261,
+                  "inner_unloaded_05g": true,
+                  "inner_unloaded_crosswind": true,
+                  "passed": false
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1889.7121969241962,
+                  "right_kg": 1312.1160048111547,
+                  "static_kg": 1889.7121969241962,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 685.2878030758038,
+                  "static_margin_pct": 26.61311856605063,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3285.190990575948,
+                  "outer_margin_pct": -27.580232643726134,
+                  "outer_crosswind_kg": 3527.286542395835,
+                  "crosswind_margin_pct": -36.98200164644019,
+                  "inner_unloaded_05g": true,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1637.0288177987916,
+                  "right_kg": 1138.3123895502897,
+                  "static_kg": 1637.0288177987916,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 937.9711822012084,
+                  "static_margin_pct": 36.42606532820227,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 2846.628320328132,
+                  "outer_margin_pct": -10.548672634102218,
+                  "outer_crosswind_kg": 3056.4764816746674,
+                  "crosswind_margin_pct": -18.69811579319096,
+                  "inner_unloaded_05g": true,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": false
+              }
+            },
+            "bridge_joint_shock": {
+              "k_dyn_vertical": 1.3810325790310927,
+              "dynamic_load_kg": {
+                "a": 0.0
+              },
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "floor": {
+            "peak_kg_m2": 2500.0,
+            "limit_kg_m2": 4500,
+            "critical_box": "a",
+            "passed": true
+          },
+          "lashing": {
+            "rings": 20,
+            "ring_wll_daN": 1500,
+            "total_capacity_daN": 30000,
+            "corner_posts_daN": 4000,
+            "demand_daN": 2746,
+            "bay_demand_daN": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              2746,
+              0,
+              0,
+              0,
+              0
+            ],
+            "bay_utilization_pct": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              91.53333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "utilization_pct": 9.153333333333334,
+            "passed": true
+          },
+          "inertia": {
+            "units": "kg*m^2",
+            "I_xx": 3033.333333333333,
+            "I_yy": 19413.333333333332,
+            "I_zz": 20953.333333333332,
+            "I_xy": 0.0,
+            "I_xz": 0.0,
+            "I_yz": 0.0,
+            "boxes": {
+              "a": {
+                "I_xx": 3033.333333333333,
+                "I_yy": 19413.333333333332,
+                "I_zz": 20953.333333333332,
+                "F_brake_N": 109834.48,
+                "F_lat_N": 68646.55,
+                "M_tip_brake_Nm": 43933.792,
+                "M_tip_lat_Nm": 27458.62
+              }
+            }
+          },
+          "aerodynamics": {
+            "speed_kmh": 100,
+            "F_drag_N": 2988.7731481481483,
+            "P_drag_kW": 83.02147633744856
+          },
+          "crosswind": {
+            "speed_m_s": 22.4,
+            "F_wind_N": 13564.689599999998,
+            "M_wind_Nm": 36217.721231999996,
+            "h_cg_total_m": 1.595167530224525,
+            "lateral_cg_m": -0.16670120898100171,
+            "cg_shift_m": 0.010798365538034394,
+            "SRT_still_g": 0.5736074629548226,
+            "SRT_rigid_g": 0.4936340598279663,
+            "SRT_g": 0.3823607476799611,
+            "wheel_lift_risk": true
+          },
+          "violation_type": "tire_overload",
+          "stress_warning": true
+        },
+        "axle_weights_verified": true
+      }
+    },
+    {
+      "name": "floor_bearing",
+      "manifest": {
+        "name": "floor_bearing",
+        "container": [
+          12032,
+          2352,
+          2698
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              1000,
+              1000,
+              800
+            ],
+            "kg": 4501,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "road_securement": true,
+        "vehicle_profile": "class8_40ft",
+        "max_payload_kg": 26480
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            5516,
+            676,
+            0
+          ],
+          "size": [
+            1000,
+            1000,
+            800
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "floor_bearing",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "vehicle_dynamics": {
+          "axle_weights_verified": true,
+          "axles": {
+            "steer_kg": 4759.398530354415,
+            "drive_tandem_kg": 8628.369690925616,
+            "trailer_tandem_kg": 6063.231778719968,
+            "gvw_kg": 19451,
+            "kingpin_kg": 5377.768221280032,
+            "trailer_kg": 11441,
+            "tractor_kg": 8010,
+            "combined_x_mm": 6011.748623372083,
+            "cab_type": "day_cab",
+            "dry_curb_kg": 7257,
+            "cabin_kg": 110,
+            "seat_kg": 110,
+            "berth_kg": 0,
+            "fuel_pct": 100,
+            "diesel_kg": 643,
+            "reefer_diesel_kg": 0,
+            "container_kg": 3900,
+            "limits_kg": {
+              "steer_kg": 5443,
+              "drive_tandem_kg": 15422,
+              "trailer_tandem_kg": 15422,
+              "gvw_kg": 36287
+            },
+            "violations": [],
+            "passed": true
+          },
+          "tires": {
+            "size": "295/75R22.5",
+            "load_range": "G",
+            "cold_psi": 110,
+            "steer": {
+              "tires": 2,
+              "left_kg": 2411.280930066163,
+              "right_kg": 2348.117600288252,
+              "static_kg": 2411.280930066163,
+              "rating_kg": 2800,
+              "static_margin_kg": 388.7190699338371,
+              "static_margin_pct": 13.882823926208465,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 4469.838427848662,
+              "outer_margin_pct": -59.637086708880794,
+              "outer_crosswind_kg": 4981.318396938053,
+              "crosswind_margin_pct": -77.90422846207335,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "drive_tandem": {
+              "tires": 8,
+              "left_kg": 1079.667188586086,
+              "right_kg": 1077.425234145318,
+              "static_kg": 1079.667188586086,
+              "rating_kg": 2575,
+              "static_margin_kg": 1495.332811413914,
+              "static_margin_pct": 58.07117714228792,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 2012.6629761636561,
+              "outer_margin_pct": 21.83833102277064,
+              "outer_crosswind_kg": 2244.47999225612,
+              "crosswind_margin_pct": 12.835728456073003,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "trailer_tandem": {
+              "tires": 8,
+              "left_kg": 757.903972339996,
+              "right_kg": 757.903972339996,
+              "static_kg": 757.903972339996,
+              "rating_kg": 2575,
+              "static_margin_kg": 1817.096027660004,
+              "static_margin_pct": 70.56683602563123,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 1413.5283731583309,
+              "outer_margin_pct": 45.10569424627842,
+              "outer_crosswind_kg": 1576.4282429098648,
+              "crosswind_margin_pct": 38.77948571223826,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "passed": true
+          },
+          "fuel_states": {
+            "departure": {
+              "axles": {
+                "steer_kg": 4759.398530354415,
+                "drive_tandem_kg": 8628.369690925616,
+                "trailer_tandem_kg": 6063.231778719968,
+                "gvw_kg": 19451,
+                "kingpin_kg": 5377.768221280032,
+                "trailer_kg": 11441,
+                "tractor_kg": 8010,
+                "combined_x_mm": 6011.748623372083,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 100,
+                "diesel_kg": 643,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2411.280930066163,
+                  "right_kg": 2348.117600288252,
+                  "static_kg": 2411.280930066163,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 388.7190699338371,
+                  "static_margin_pct": 13.882823926208465,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4469.838427848662,
+                  "outer_margin_pct": -59.637086708880794,
+                  "outer_crosswind_kg": 4981.318396938053,
+                  "crosswind_margin_pct": -77.90422846207335,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1079.667188586086,
+                  "right_kg": 1077.425234145318,
+                  "static_kg": 1079.667188586086,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1495.332811413914,
+                  "static_margin_pct": 58.07117714228792,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 2012.6629761636561,
+                  "outer_margin_pct": 21.83833102277064,
+                  "outer_crosswind_kg": 2244.47999225612,
+                  "crosswind_margin_pct": 12.835728456073003,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 757.903972339996,
+                  "right_kg": 757.903972339996,
+                  "static_kg": 757.903972339996,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1817.096027660004,
+                  "static_margin_pct": 70.56683602563123,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1413.5283731583309,
+                  "outer_margin_pct": 45.10569424627842,
+                  "outer_crosswind_kg": 1576.4282429098648,
+                  "crosswind_margin_pct": 38.77948571223826,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.5830404606446968,
+                "lateral_cg_m": -0.0033931417407845354,
+                "cg_shift_m": 0.006794313612314005,
+                "SRT_still_g": 0.578001651093216,
+                "SRT_rigid_g": 0.4580609737377927,
+                "SRT_g": 0.451625601044318,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            },
+            "arrival": {
+              "axles": {
+                "steer_kg": 4432.346313197349,
+                "drive_tandem_kg": 8376.421908082682,
+                "trailer_tandem_kg": 6063.231778719968,
+                "gvw_kg": 18872,
+                "kingpin_kg": 5377.768221280032,
+                "trailer_kg": 11441,
+                "tractor_kg": 7431,
+                "combined_x_mm": 6011.748623372083,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 10,
+                "diesel_kg": 64,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2247.75482148763,
+                  "right_kg": 2184.5914917097193,
+                  "static_kg": 2247.75482148763,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 552.2451785123699,
+                  "static_margin_pct": 19.723042089727493,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4178.342795087874,
+                  "outer_margin_pct": -49.22652839599551,
+                  "outer_crosswind_kg": 4669.289387403325,
+                  "crosswind_margin_pct": -66.76033526440447,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1048.1737157307193,
+                  "right_kg": 1045.9317612899513,
+                  "static_kg": 1048.1737157307193,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1526.8262842692807,
+                  "static_margin_pct": 59.294224631816725,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1960.2989342292994,
+                  "outer_margin_pct": 23.87188604934759,
+                  "outer_crosswind_kg": 2192.2514657431984,
+                  "crosswind_margin_pct": 14.864020747836959,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 757.903972339996,
+                  "right_kg": 757.903972339996,
+                  "static_kg": 757.903972339996,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1817.096027660004,
+                  "static_margin_pct": 70.56683602563123,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1418.1413232828845,
+                  "outer_margin_pct": 44.92655055212099,
+                  "outer_crosswind_kg": 1586.0390218064692,
+                  "crosswind_margin_pct": 38.40625158033129,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.5941786774056803,
+                "lateral_cg_m": -0.003497244595167444,
+                "cg_shift_m": 0.007002765688486632,
+                "SRT_still_g": 0.5739632658298028,
+                "SRT_rigid_g": 0.45120647618612475,
+                "SRT_g": 0.4446200060291274,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            }
+          },
+          "suspension": "air_ride",
+          "suspensions": {
+            "air_ride": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "roll_angle_deg_05g": 1.0723549167534439,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            },
+            "leaf_spring": {
+              "f_n_hz": 3.5,
+              "damping_ratio": 0.15,
+              "roll_stiffness_Nm_rad": 2400000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.5066394986463496,
+              "grms_3_4_hz": 0.41961631209046246,
+              "peak_vertical_g": 1.5199184959390488,
+              "k_dyn_vertical": 2.5199184959390486,
+              "static_deflection_mm": 20.2779874605333,
+              "roll_angle_deg_05g": 0.8266069149974463,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "drive_cycle": {
+            "highway_cruise": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "speed_kmh": 100,
+              "F_drag_N": 2988.7731481481483,
+              "P_drag_kW": 83.02147633744856
+            },
+            "emergency_brake_08g": {
+              "pitch_transfer_kg": 1697.5182717544922,
+              "steer_transfer_kg": 1727.2074332542727,
+              "steer_kg": 6486.6059636086875,
+              "drive_tandem_kg": 8598.680529425836,
+              "trailer_tandem_kg": 4365.713506965476,
+              "lashing_utilization_pct": 7.3566666666666665
+            },
+            "highway_curve_05g": {
+              "speed_m_s": 22.4,
+              "F_wind_N": 13564.689599999998,
+              "M_wind_Nm": 36217.721231999996,
+              "h_cg_total_m": 1.5830404606446968,
+              "lateral_cg_m": -0.0033931417407845354,
+              "cg_shift_m": 0.006794313612314005,
+              "SRT_still_g": 0.578001651093216,
+              "SRT_rigid_g": 0.4580609737377927,
+              "SRT_g": 0.451625601044318,
+              "wheel_lift_risk": true,
+              "roll_angle_deg": 1.0723549167534439,
+              "lateral_transfer_kg": 8413.038251366119,
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2411.280930066163,
+                  "right_kg": 2348.117600288252,
+                  "static_kg": 2411.280930066163,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 388.7190699338371,
+                  "static_margin_pct": 13.882823926208465,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4469.838427848662,
+                  "outer_margin_pct": -59.637086708880794,
+                  "outer_crosswind_kg": 4981.318396938053,
+                  "crosswind_margin_pct": -77.90422846207335,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1079.667188586086,
+                  "right_kg": 1077.425234145318,
+                  "static_kg": 1079.667188586086,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1495.332811413914,
+                  "static_margin_pct": 58.07117714228792,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 2012.6629761636561,
+                  "outer_margin_pct": 21.83833102277064,
+                  "outer_crosswind_kg": 2244.47999225612,
+                  "crosswind_margin_pct": 12.835728456073003,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 757.903972339996,
+                  "right_kg": 757.903972339996,
+                  "static_kg": 757.903972339996,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1817.096027660004,
+                  "static_margin_pct": 70.56683602563123,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1413.5283731583309,
+                  "outer_margin_pct": 45.10569424627842,
+                  "outer_crosswind_kg": 1576.4282429098648,
+                  "crosswind_margin_pct": 38.77948571223826,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              }
+            },
+            "bridge_joint_shock": {
+              "k_dyn_vertical": 1.3810325790310927,
+              "dynamic_load_kg": {
+                "a": 0.0
+              },
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "floor": {
+            "peak_kg_m2": 4501.0,
+            "limit_kg_m2": 4500,
+            "critical_box": "a",
+            "passed": false
+          },
+          "lashing": {
+            "rings": 20,
+            "ring_wll_daN": 1500,
+            "total_capacity_daN": 30000,
+            "corner_posts_daN": 4000,
+            "demand_daN": 2207,
+            "bay_demand_daN": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              2207,
+              0,
+              0,
+              0,
+              0
+            ],
+            "bay_utilization_pct": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              73.56666666666666,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "utilization_pct": 7.3566666666666665,
+            "passed": true
+          },
+          "inertia": {
+            "units": "kg*m^2",
+            "I_xx": 615.1366666666667,
+            "I_yy": 615.1366666666667,
+            "I_zz": 750.1666666666666,
+            "I_xy": 0.0,
+            "I_xz": 0.0,
+            "I_yz": 0.0,
+            "boxes": {
+              "a": {
+                "I_xx": 615.1366666666667,
+                "I_yy": 615.1366666666667,
+                "I_zz": 750.1666666666666,
+                "F_brake_N": 35311.78532,
+                "F_lat_N": 22069.865824999997,
+                "M_tip_brake_Nm": 14124.714128,
+                "M_tip_lat_Nm": 8827.946329999999
+              }
+            }
+          },
+          "aerodynamics": {
+            "speed_kmh": 100,
+            "F_drag_N": 2988.7731481481483,
+            "P_drag_kW": 83.02147633744856
+          },
+          "crosswind": {
+            "speed_m_s": 22.4,
+            "F_wind_N": 13564.689599999998,
+            "M_wind_Nm": 36217.721231999996,
+            "h_cg_total_m": 1.5830404606446968,
+            "lateral_cg_m": -0.0033931417407845354,
+            "cg_shift_m": 0.006794313612314005,
+            "SRT_still_g": 0.578001651093216,
+            "SRT_rigid_g": 0.4580609737377927,
+            "SRT_g": 0.451625601044318,
+            "wheel_lift_risk": true
+          },
+          "violation_type": "floor_bearing",
+          "stress_warning": true
+        },
+        "axle_weights_verified": true
+      }
+    },
+    {
+      "name": "lashing_overload",
+      "manifest": {
+        "name": "lashing_overload",
+        "container": [
+          12032,
+          2352,
+          2698
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              1500,
+              1300,
+              800
+            ],
+            "kg": 6500,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "road_securement": true,
+        "vehicle_profile": "class8_40ft",
+        "max_payload_kg": 26480
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            5266,
+            526,
+            0
+          ],
+          "size": [
+            1500,
+            1300,
+            800
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "lashing_overload",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "vehicle_dynamics": {
+          "axle_weights_verified": true,
+          "axles": {
+            "steer_kg": 4818.727485274134,
+            "drive_tandem_kg": 9507.799871883144,
+            "trailer_tandem_kg": 7123.472642842721,
+            "gvw_kg": 21450,
+            "kingpin_kg": 6316.527357157279,
+            "trailer_kg": 13440,
+            "tractor_kg": 8010,
+            "combined_x_mm": 6012.380952380952,
+            "cab_type": "day_cab",
+            "dry_curb_kg": 7257,
+            "cabin_kg": 110,
+            "seat_kg": 110,
+            "berth_kg": 0,
+            "fuel_pct": 100,
+            "diesel_kg": 643,
+            "reefer_diesel_kg": 0,
+            "container_kg": 3900,
+            "limits_kg": {
+              "steer_kg": 5443,
+              "drive_tandem_kg": 15422,
+              "trailer_tandem_kg": 15422,
+              "gvw_kg": 36287
+            },
+            "violations": [],
+            "passed": true
+          },
+          "tires": {
+            "size": "295/75R22.5",
+            "load_range": "G",
+            "cold_psi": 110,
+            "steer": {
+              "tires": 2,
+              "left_kg": 2440.9454075260223,
+              "right_kg": 2377.7820777481115,
+              "static_kg": 2440.9454075260223,
+              "rating_kg": 2800,
+              "static_margin_kg": 359.05459247397766,
+              "static_margin_pct": 12.823378302642062,
+              "recommended_cold_psi": 91,
+              "pressure_margin_psi": 19,
+              "outer_peak_kg": 4529.698998882555,
+              "outer_margin_pct": -61.77496424580555,
+              "outer_crosswind_kg": 5003.175906841748,
+              "crosswind_margin_pct": -78.6848538157767,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "drive_tandem": {
+              "tires": 8,
+              "left_kg": 1189.595961205777,
+              "right_kg": 1187.354006765009,
+              "static_kg": 1189.595961205777,
+              "rating_kg": 2575,
+              "static_margin_kg": 1385.404038794223,
+              "static_margin_pct": 53.80209859395041,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 2219.9224939358855,
+              "outer_margin_pct": 13.789417711227747,
+              "outer_crosswind_kg": 2453.4760461232186,
+              "crosswind_margin_pct": 4.719376849583745,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "trailer_tandem": {
+              "tires": 8,
+              "left_kg": 890.4340803553401,
+              "right_kg": 890.4340803553401,
+              "static_kg": 890.4340803553401,
+              "rating_kg": 2575,
+              "static_margin_kg": 1684.56591964466,
+              "static_margin_pct": 65.42003571435573,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 1662.3795322997594,
+              "outer_margin_pct": 35.44157156117439,
+              "outer_crosswind_kg": 1837.3634783297136,
+              "crosswind_margin_pct": 28.646078511467433,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "passed": true
+          },
+          "fuel_states": {
+            "departure": {
+              "axles": {
+                "steer_kg": 4818.727485274134,
+                "drive_tandem_kg": 9507.799871883144,
+                "trailer_tandem_kg": 7123.472642842721,
+                "gvw_kg": 21450,
+                "kingpin_kg": 6316.527357157279,
+                "trailer_kg": 13440,
+                "tractor_kg": 8010,
+                "combined_x_mm": 6012.380952380952,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 100,
+                "diesel_kg": 643,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2440.9454075260223,
+                  "right_kg": 2377.7820777481115,
+                  "static_kg": 2440.9454075260223,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 359.05459247397766,
+                  "static_margin_pct": 12.823378302642062,
+                  "recommended_cold_psi": 91,
+                  "pressure_margin_psi": 19,
+                  "outer_peak_kg": 4529.698998882555,
+                  "outer_margin_pct": -61.77496424580555,
+                  "outer_crosswind_kg": 5003.175906841748,
+                  "crosswind_margin_pct": -78.6848538157767,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1189.595961205777,
+                  "right_kg": 1187.354006765009,
+                  "static_kg": 1189.595961205777,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1385.404038794223,
+                  "static_margin_pct": 53.80209859395041,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 2219.9224939358855,
+                  "outer_margin_pct": 13.789417711227747,
+                  "outer_crosswind_kg": 2453.4760461232186,
+                  "crosswind_margin_pct": 4.719376849583745,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 890.4340803553401,
+                  "right_kg": 890.4340803553401,
+                  "static_kg": 890.4340803553401,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1684.56591964466,
+                  "static_margin_pct": 65.42003571435573,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1662.3795322997594,
+                  "outer_margin_pct": 35.44157156117439,
+                  "outer_crosswind_kg": 1837.3634783297136,
+                  "crosswind_margin_pct": 28.646078511467433,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.5864848484848486,
+                "lateral_cg_m": -0.003076923076923077,
+                "cg_shift_m": 0.007635313509432677,
+                "SRT_still_g": 0.5767467624250295,
+                "SRT_rigid_g": 0.4682199066785424,
+                "SRT_g": 0.46146772332388486,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            },
+            "arrival": {
+              "axles": {
+                "steer_kg": 4491.675268117068,
+                "drive_tandem_kg": 9255.85208904021,
+                "trailer_tandem_kg": 7123.472642842721,
+                "gvw_kg": 20871,
+                "kingpin_kg": 6316.527357157279,
+                "trailer_kg": 13440,
+                "tractor_kg": 7431,
+                "combined_x_mm": 6012.380952380952,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 10,
+                "diesel_kg": 64,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2277.4192989474896,
+                  "right_kg": 2214.2559691695787,
+                  "static_kg": 2277.4192989474896,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 522.5807010525104,
+                  "static_margin_pct": 18.663596466161092,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4236.884179435804,
+                  "outer_margin_pct": -51.31729212270728,
+                  "outer_crosswind_kg": 4690.469327481844,
+                  "crosswind_margin_pct": -67.51676169578013,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1158.1024883504103,
+                  "right_kg": 1155.8605339096423,
+                  "static_kg": 1158.1024883504103,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1416.8975116495897,
+                  "static_margin_pct": 55.025146083479214,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 2167.554197616094,
+                  "outer_margin_pct": 15.823137956656552,
+                  "outer_crosswind_kg": 2401.2263126674734,
+                  "crosswind_margin_pct": 6.748492711942777,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 890.4340803553401,
+                  "right_kg": 890.4340803553401,
+                  "static_kg": 890.4340803553401,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1684.56591964466,
+                  "static_margin_pct": 65.42003571435573,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1667.3265334812388,
+                  "outer_margin_pct": 35.24945501043732,
+                  "outer_crosswind_kg": 1847.164856625435,
+                  "crosswind_margin_pct": 28.265442461148147,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.5966518135211538,
+                "lateral_cg_m": -0.0031622825930717265,
+                "cg_shift_m": 0.007847131176145413,
+                "SRT_still_g": 0.5730742246063765,
+                "SRT_rigid_g": 0.4622468693849746,
+                "SRT_g": 0.4553515565334283,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            }
+          },
+          "suspension": "air_ride",
+          "suspensions": {
+            "air_ride": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "roll_angle_deg_05g": 1.1937816662310412,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            },
+            "leaf_spring": {
+              "f_n_hz": 3.5,
+              "damping_ratio": 0.15,
+              "roll_stiffness_Nm_rad": 2400000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.5066394986463496,
+              "grms_3_4_hz": 0.41961631209046246,
+              "peak_vertical_g": 1.5199184959390488,
+              "k_dyn_vertical": 2.5199184959390486,
+              "static_deflection_mm": 20.2779874605333,
+              "roll_angle_deg_05g": 0.9202067010530942,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "drive_cycle": {
+            "highway_cruise": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "speed_kmh": 100,
+              "F_drag_N": 2988.7731481481483,
+              "P_drag_kW": 83.02147633744856
+            },
+            "emergency_brake_08g": {
+              "pitch_transfer_kg": 1959.0470421966488,
+              "steer_transfer_kg": 1743.7358781330247,
+              "steer_kg": 6562.463363407159,
+              "drive_tandem_kg": 9723.11103594677,
+              "trailer_tandem_kg": 5164.425600646073,
+              "lashing_utilization_pct": 10.626666666666667
+            },
+            "highway_curve_05g": {
+              "speed_m_s": 22.4,
+              "F_wind_N": 13564.689599999998,
+              "M_wind_Nm": 36217.721231999996,
+              "h_cg_total_m": 1.5864848484848486,
+              "lateral_cg_m": -0.003076923076923077,
+              "cg_shift_m": 0.007635313509432677,
+              "SRT_still_g": 0.5767467624250295,
+              "SRT_rigid_g": 0.4682199066785424,
+              "SRT_g": 0.46146772332388486,
+              "wheel_lift_risk": true,
+              "roll_angle_deg": 1.1937816662310412,
+              "lateral_transfer_kg": 9297.841530054646,
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2440.9454075260223,
+                  "right_kg": 2377.7820777481115,
+                  "static_kg": 2440.9454075260223,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 359.05459247397766,
+                  "static_margin_pct": 12.823378302642062,
+                  "recommended_cold_psi": 91,
+                  "pressure_margin_psi": 19,
+                  "outer_peak_kg": 4529.698998882555,
+                  "outer_margin_pct": -61.77496424580555,
+                  "outer_crosswind_kg": 5003.175906841748,
+                  "crosswind_margin_pct": -78.6848538157767,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1189.595961205777,
+                  "right_kg": 1187.354006765009,
+                  "static_kg": 1189.595961205777,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1385.404038794223,
+                  "static_margin_pct": 53.80209859395041,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 2219.9224939358855,
+                  "outer_margin_pct": 13.789417711227747,
+                  "outer_crosswind_kg": 2453.4760461232186,
+                  "crosswind_margin_pct": 4.719376849583745,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 890.4340803553401,
+                  "right_kg": 890.4340803553401,
+                  "static_kg": 890.4340803553401,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1684.56591964466,
+                  "static_margin_pct": 65.42003571435573,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1662.3795322997594,
+                  "outer_margin_pct": 35.44157156117439,
+                  "outer_crosswind_kg": 1837.3634783297136,
+                  "crosswind_margin_pct": 28.646078511467433,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              }
+            },
+            "bridge_joint_shock": {
+              "k_dyn_vertical": 1.3810325790310927,
+              "dynamic_load_kg": {
+                "a": 0.0
+              },
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "floor": {
+            "peak_kg_m2": 3333.3333333333335,
+            "limit_kg_m2": 4500,
+            "critical_box": "a",
+            "passed": true
+          },
+          "lashing": {
+            "rings": 20,
+            "ring_wll_daN": 1500,
+            "total_capacity_daN": 30000,
+            "corner_posts_daN": 4000,
+            "demand_daN": 3188,
+            "bay_demand_daN": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              3188,
+              0,
+              0,
+              0,
+              0
+            ],
+            "bay_utilization_pct": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              106.26666666666667,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "utilization_pct": 10.626666666666667,
+            "passed": false
+          },
+          "inertia": {
+            "units": "kg*m^2",
+            "I_xx": 1262.0833333333335,
+            "I_yy": 1565.4166666666667,
+            "I_zz": 2134.166666666667,
+            "I_xy": 0.0,
+            "I_xz": 0.0,
+            "I_yz": 0.0,
+            "boxes": {
+              "a": {
+                "I_xx": 1262.0833333333335,
+                "I_yy": 1565.4166666666667,
+                "I_zz": 2134.166666666667,
+                "F_brake_N": 50994.58,
+                "F_lat_N": 31871.6125,
+                "M_tip_brake_Nm": 20397.832,
+                "M_tip_lat_Nm": 12748.645
+              }
+            }
+          },
+          "aerodynamics": {
+            "speed_kmh": 100,
+            "F_drag_N": 2988.7731481481483,
+            "P_drag_kW": 83.02147633744856
+          },
+          "crosswind": {
+            "speed_m_s": 22.4,
+            "F_wind_N": 13564.689599999998,
+            "M_wind_Nm": 36217.721231999996,
+            "h_cg_total_m": 1.5864848484848486,
+            "lateral_cg_m": -0.003076923076923077,
+            "cg_shift_m": 0.007635313509432677,
+            "SRT_still_g": 0.5767467624250295,
+            "SRT_rigid_g": 0.4682199066785424,
+            "SRT_g": 0.46146772332388486,
+            "wheel_lift_risk": true
+          },
+          "violation_type": "lashing_overload",
+          "stress_warning": true
+        },
+        "axle_weights_verified": true
+      }
+    },
+    {
+      "name": "air_ride",
+      "manifest": {
+        "name": "air_ride",
+        "container": [
+          12032,
+          2352,
+          2698
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              1200,
+              1000,
+              800
+            ],
+            "kg": 500,
+            "max_load_kg": 600,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              1200,
+              1000,
+              800
+            ],
+            "kg": 300,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "suspension": "air_ride",
+        "road_securement": true,
+        "vehicle_profile": "class8_40ft",
+        "max_payload_kg": 26480
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            5416,
+            676,
+            0
+          ],
+          "size": [
+            1200,
+            1000,
+            800
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            5416,
+            676,
+            800
+          ],
+          "size": [
+            1200,
+            1000,
+            800
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.025146881931486537,
+        "utilization": 0.025146881931486537,
+        "volume_mm3": 1920000000,
+        "payload_kg": 800,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": true,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": false,
+                "+x": false,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 246
+            },
+            "b": {
+              "blocking": {
+                "-x": false,
+                "+x": false,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 148
+            }
+          },
+          "lashing_daN": 394
+        },
+        "axle_check": "class8_beam",
+        "axle_weights_verified": true,
+        "cog_mm": [
+          6016.0,
+          1176.0,
+          700.0
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 300.0,
+          "b": 0.0
+        },
+        "support_pct": {
+          "a": 100.0,
+          "b": 100.0
+        },
+        "stranded": [],
+        "vehicle_dynamics": {
+          "axle_weights_verified": true,
+          "axles": {
+            "steer_kg": 4649.555377699149,
+            "drive_tandem_kg": 7000.170041238867,
+            "trailer_tandem_kg": 4100.274581061983,
+            "gvw_kg": 15750,
+            "kingpin_kg": 3639.7254189380174,
+            "trailer_kg": 7740,
+            "tractor_kg": 8010,
+            "combined_x_mm": 6009.715762273901,
+            "cab_type": "day_cab",
+            "dry_curb_kg": 7257,
+            "cabin_kg": 110,
+            "seat_kg": 110,
+            "berth_kg": 0,
+            "fuel_pct": 100,
+            "diesel_kg": 643,
+            "reefer_diesel_kg": 0,
+            "container_kg": 3900,
+            "limits_kg": {
+              "steer_kg": 5443,
+              "drive_tandem_kg": 15422,
+              "trailer_tandem_kg": 15422,
+              "gvw_kg": 36287
+            },
+            "violations": [],
+            "passed": true
+          },
+          "tires": {
+            "size": "295/75R22.5",
+            "load_range": "G",
+            "cold_psi": 110,
+            "steer": {
+              "tires": 2,
+              "left_kg": 2356.35935373853,
+              "right_kg": 2293.196023960619,
+              "static_kg": 2356.35935373853,
+              "rating_kg": 2800,
+              "static_margin_kg": 443.64064626147,
+              "static_margin_pct": 15.844308795052498,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 4375.731951389907,
+              "outer_margin_pct": -56.276141121068115,
+              "outer_crosswind_kg": 4985.991574723511,
+              "crosswind_margin_pct": -78.07112766869682,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "drive_tandem": {
+              "tires": 8,
+              "left_kg": 876.1422323752425,
+              "right_kg": 873.9002779344743,
+              "static_kg": 876.1422323752425,
+              "rating_kg": 2575,
+              "static_margin_kg": 1698.8577676247573,
+              "static_margin_pct": 65.97505893688378,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 1636.2123042351627,
+              "outer_margin_pct": 36.45777459280921,
+              "outer_crosswind_kg": 1865.9074463302109,
+              "crosswind_margin_pct": 27.537574899797633,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "trailer_tandem": {
+              "tires": 8,
+              "left_kg": 512.5343226327478,
+              "right_kg": 512.5343226327478,
+              "static_kg": 512.5343226327478,
+              "rating_kg": 2575,
+              "static_margin_kg": 2062.4656773672523,
+              "static_margin_pct": 80.09575446086417,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 957.7372215785623,
+              "outer_margin_pct": 62.80632149209466,
+              "outer_crosswind_kg": 1092.2786894254016,
+              "crosswind_margin_pct": 57.58141011940188,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "passed": true
+          },
+          "fuel_states": {
+            "departure": {
+              "axles": {
+                "steer_kg": 4649.555377699149,
+                "drive_tandem_kg": 7000.170041238867,
+                "trailer_tandem_kg": 4100.274581061983,
+                "gvw_kg": 15750,
+                "kingpin_kg": 3639.7254189380174,
+                "trailer_kg": 7740,
+                "tractor_kg": 8010,
+                "combined_x_mm": 6009.715762273901,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 100,
+                "diesel_kg": 643,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2356.35935373853,
+                  "right_kg": 2293.196023960619,
+                  "static_kg": 2356.35935373853,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 443.64064626147,
+                  "static_margin_pct": 15.844308795052498,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4375.731951389907,
+                  "outer_margin_pct": -56.276141121068115,
+                  "outer_crosswind_kg": 4985.991574723511,
+                  "crosswind_margin_pct": -78.07112766869682,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 876.1422323752425,
+                  "right_kg": 873.9002779344743,
+                  "static_kg": 876.1422323752425,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1698.8577676247573,
+                  "static_margin_pct": 65.97505893688378,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1636.2123042351627,
+                  "outer_margin_pct": 36.45777459280921,
+                  "outer_crosswind_kg": 1865.9074463302109,
+                  "crosswind_margin_pct": 27.537574899797633,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 512.5343226327478,
+                  "right_kg": 512.5343226327478,
+                  "static_kg": 512.5343226327478,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 2062.4656773672523,
+                  "static_margin_pct": 80.09575446086417,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 957.7372215785623,
+                  "outer_margin_pct": 62.80632149209466,
+                  "outer_crosswind_kg": 1092.2786894254016,
+                  "crosswind_margin_pct": 57.58141011940188,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.5895936507936508,
+                "lateral_cg_m": -0.004190476190476191,
+                "cg_shift_m": 0.00570205344359213,
+                "SRT_still_g": 0.5756188064434956,
+                "SRT_rigid_g": 0.4281046267694036,
+                "SRT_g": 0.42188131955555735,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            },
+            "arrival": {
+              "axles": {
+                "steer_kg": 4322.503160542084,
+                "drive_tandem_kg": 6748.222258395934,
+                "trailer_tandem_kg": 4100.274581061983,
+                "gvw_kg": 15171,
+                "kingpin_kg": 3639.7254189380174,
+                "trailer_kg": 7740,
+                "tractor_kg": 7431,
+                "combined_x_mm": 6009.715762273901,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 10,
+                "diesel_kg": 64,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2192.833245159997,
+                  "right_kg": 2129.6699153820864,
+                  "static_kg": 2192.833245159997,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 607.1667548400028,
+                  "static_margin_pct": 21.684526958571524,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4086.820868136101,
+                  "outer_margin_pct": -45.95788814771791,
+                  "outer_crosswind_kg": 4675.80674522044,
+                  "crosswind_margin_pct": -66.99309804358712,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 844.6487595198759,
+                  "right_kg": 842.4068050791076,
+                  "static_kg": 844.6487595198759,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1730.351240480124,
+                  "static_margin_pct": 67.1981064264126,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1583.8644963159413,
+                  "outer_margin_pct": 38.49069917219645,
+                  "outer_crosswind_kg": 1813.7433106279548,
+                  "crosswind_margin_pct": 29.56336657755515,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 512.5343226327478,
+                  "right_kg": 512.5343226327478,
+                  "static_kg": 512.5343226327478,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 2062.4656773672523,
+                  "static_margin_pct": 80.09575446086417,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 961.6878003112356,
+                  "outer_margin_pct": 62.65290095878697,
+                  "outer_crosswind_kg": 1101.3640325034257,
+                  "crosswind_margin_pct": 57.22858126200288,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.6036991628765407,
+                "lateral_cg_m": -0.004350405378683014,
+                "cg_shift_m": 0.005919671856606423,
+                "SRT_still_g": 0.5705558880250163,
+                "SRT_rigid_g": 0.4187588367750006,
+                "SRT_g": 0.41235484438476444,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            }
+          },
+          "suspension": "air_ride",
+          "suspensions": {
+            "air_ride": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "roll_angle_deg_05g": 0.8839885585093072,
+              "critical_box": "a",
+              "dynamic_crush_ratio": 0.6905162895155463,
+              "crush_safety_factor": 1.4481917590989517,
+              "crush_margin_pct": 30.948371048445367,
+              "passed": true
+            },
+            "leaf_spring": {
+              "f_n_hz": 3.5,
+              "damping_ratio": 0.15,
+              "roll_stiffness_Nm_rad": 2400000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.5066394986463496,
+              "grms_3_4_hz": 0.41961631209046246,
+              "peak_vertical_g": 1.5199184959390488,
+              "k_dyn_vertical": 2.5199184959390486,
+              "static_deflection_mm": 20.2779874605333,
+              "roll_angle_deg_05g": 0.6814078471842576,
+              "critical_box": "a",
+              "dynamic_crush_ratio": 1.2599592479695243,
+              "crush_safety_factor": 0.7936764634344649,
+              "crush_margin_pct": -25.99592479695243,
+              "passed": false
+            }
+          },
+          "drive_cycle": {
+            "highway_cruise": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "speed_kmh": 100,
+              "F_drag_N": 2988.7731481481483,
+              "P_drag_kW": 83.02147633744856
+            },
+            "emergency_brake_08g": {
+              "pitch_transfer_kg": 1232.6993741166968,
+              "steer_transfer_kg": 1697.8311871333594,
+              "steer_kg": 6347.386564832508,
+              "drive_tandem_kg": 6535.038228222205,
+              "trailer_tandem_kg": 2867.5752069452856,
+              "lashing_utilization_pct": 1.3133333333333332
+            },
+            "highway_curve_05g": {
+              "speed_m_s": 22.4,
+              "F_wind_N": 13564.689599999998,
+              "M_wind_Nm": 36217.721231999996,
+              "h_cg_total_m": 1.5895936507936508,
+              "lateral_cg_m": -0.004190476190476191,
+              "cg_shift_m": 0.00570205344359213,
+              "SRT_still_g": 0.5756188064434956,
+              "SRT_rigid_g": 0.4281046267694036,
+              "SRT_g": 0.42188131955555735,
+              "wheel_lift_risk": true,
+              "roll_angle_deg": 0.8839885585093072,
+              "lateral_transfer_kg": 6840.464480874316,
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2356.35935373853,
+                  "right_kg": 2293.196023960619,
+                  "static_kg": 2356.35935373853,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 443.64064626147,
+                  "static_margin_pct": 15.844308795052498,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4375.731951389907,
+                  "outer_margin_pct": -56.276141121068115,
+                  "outer_crosswind_kg": 4985.991574723511,
+                  "crosswind_margin_pct": -78.07112766869682,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 876.1422323752425,
+                  "right_kg": 873.9002779344743,
+                  "static_kg": 876.1422323752425,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1698.8577676247573,
+                  "static_margin_pct": 65.97505893688378,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1636.2123042351627,
+                  "outer_margin_pct": 36.45777459280921,
+                  "outer_crosswind_kg": 1865.9074463302109,
+                  "crosswind_margin_pct": 27.537574899797633,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 512.5343226327478,
+                  "right_kg": 512.5343226327478,
+                  "static_kg": 512.5343226327478,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 2062.4656773672523,
+                  "static_margin_pct": 80.09575446086417,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 957.7372215785623,
+                  "outer_margin_pct": 62.80632149209466,
+                  "outer_crosswind_kg": 1092.2786894254016,
+                  "crosswind_margin_pct": 57.58141011940188,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              }
+            },
+            "bridge_joint_shock": {
+              "k_dyn_vertical": 1.3810325790310927,
+              "dynamic_load_kg": {
+                "a": 414.3097737093278,
+                "b": 0.0
+              },
+              "critical_box": "a",
+              "dynamic_crush_ratio": 0.6905162895155463,
+              "crush_safety_factor": 1.4481917590989517,
+              "crush_margin_pct": 30.948371048445367,
+              "passed": true
+            }
+          },
+          "floor": {
+            "peak_kg_m2": 666.6666666666666,
+            "limit_kg_m2": 4500,
+            "critical_box": "a",
+            "passed": true
+          },
+          "lashing": {
+            "rings": 20,
+            "ring_wll_daN": 1500,
+            "total_capacity_daN": 30000,
+            "corner_posts_daN": 4000,
+            "demand_daN": 394,
+            "bay_demand_daN": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              394,
+              0,
+              0,
+              0,
+              0
+            ],
+            "bay_utilization_pct": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              13.133333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "utilization_pct": 1.3133333333333332,
+            "passed": true
+          },
+          "inertia": {
+            "units": "kg*m^2",
+            "I_xx": 229.33333333333334,
+            "I_yy": 258.6666666666667,
+            "I_zz": 162.66666666666666,
+            "I_xy": 0.0,
+            "I_xz": 0.0,
+            "I_yz": 0.0,
+            "boxes": {
+              "a": {
+                "I_xx": 113.33333333333334,
+                "I_yy": 131.66666666666669,
+                "I_zz": 101.66666666666666,
+                "F_brake_N": 3922.66,
+                "F_lat_N": 2451.6625,
+                "M_tip_brake_Nm": 1569.064,
+                "M_tip_lat_Nm": 980.665
+              },
+              "b": {
+                "I_xx": 116.0,
+                "I_yy": 127.0,
+                "I_zz": 61.0,
+                "F_brake_N": 2353.596,
+                "F_lat_N": 1470.9975,
+                "M_tip_brake_Nm": 941.4384,
+                "M_tip_lat_Nm": 588.399
+              }
+            }
+          },
+          "aerodynamics": {
+            "speed_kmh": 100,
+            "F_drag_N": 2988.7731481481483,
+            "P_drag_kW": 83.02147633744856
+          },
+          "crosswind": {
+            "speed_m_s": 22.4,
+            "F_wind_N": 13564.689599999998,
+            "M_wind_Nm": 36217.721231999996,
+            "h_cg_total_m": 1.5895936507936508,
+            "lateral_cg_m": -0.004190476190476191,
+            "cg_shift_m": 0.00570205344359213,
+            "SRT_still_g": 0.5756188064434956,
+            "SRT_rigid_g": 0.4281046267694036,
+            "SRT_g": 0.42188131955555735,
+            "wheel_lift_risk": true
+          },
+          "violation_type": null,
+          "stress_warning": true
+        }
+      }
+    },
+    {
+      "name": "leaf_spring",
+      "manifest": {
+        "name": "leaf_spring",
+        "container": [
+          12032,
+          2352,
+          2698
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              1200,
+              1000,
+              800
+            ],
+            "kg": 500,
+            "max_load_kg": 600,
+            "rotations": 2,
+            "item_class": "test"
+          },
+          {
+            "id": "b",
+            "size": [
+              1200,
+              1000,
+              800
+            ],
+            "kg": 300,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "suspension": "leaf_spring",
+        "road_securement": true,
+        "vehicle_profile": "class8_40ft",
+        "max_payload_kg": 26480
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            5416,
+            676,
+            0
+          ],
+          "size": [
+            1200,
+            1000,
+            800
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            5416,
+            676,
+            800
+          ],
+          "size": [
+            1200,
+            1000,
+            800
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "dynamic_crush",
+        "offending_box_ids": [
+          "a",
+          "b"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "vehicle_dynamics": {
+          "axle_weights_verified": true,
+          "axles": {
+            "steer_kg": 4649.555377699149,
+            "drive_tandem_kg": 7000.170041238867,
+            "trailer_tandem_kg": 4100.274581061983,
+            "gvw_kg": 15750,
+            "kingpin_kg": 3639.7254189380174,
+            "trailer_kg": 7740,
+            "tractor_kg": 8010,
+            "combined_x_mm": 6009.715762273901,
+            "cab_type": "day_cab",
+            "dry_curb_kg": 7257,
+            "cabin_kg": 110,
+            "seat_kg": 110,
+            "berth_kg": 0,
+            "fuel_pct": 100,
+            "diesel_kg": 643,
+            "reefer_diesel_kg": 0,
+            "container_kg": 3900,
+            "limits_kg": {
+              "steer_kg": 5443,
+              "drive_tandem_kg": 15422,
+              "trailer_tandem_kg": 15422,
+              "gvw_kg": 36287
+            },
+            "violations": [],
+            "passed": true
+          },
+          "tires": {
+            "size": "295/75R22.5",
+            "load_range": "G",
+            "cold_psi": 110,
+            "steer": {
+              "tires": 2,
+              "left_kg": 2356.35935373853,
+              "right_kg": 2293.196023960619,
+              "static_kg": 2356.35935373853,
+              "rating_kg": 2800,
+              "static_margin_kg": 443.64064626147,
+              "static_margin_pct": 15.844308795052498,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 4375.731951389907,
+              "outer_margin_pct": -56.276141121068115,
+              "outer_crosswind_kg": 4982.671716432937,
+              "crosswind_margin_pct": -77.95256130117632,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "drive_tandem": {
+              "tires": 8,
+              "left_kg": 876.1422323752425,
+              "right_kg": 873.9002779344743,
+              "static_kg": 876.1422323752425,
+              "rating_kg": 2575,
+              "static_margin_kg": 1698.8577676247573,
+              "static_margin_pct": 65.97505893688378,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 1636.2123042351627,
+              "outer_margin_pct": 36.45777459280921,
+              "outer_crosswind_kg": 1864.657887466029,
+              "crosswind_margin_pct": 27.58610145762994,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "trailer_tandem": {
+              "tires": 8,
+              "left_kg": 512.5343226327478,
+              "right_kg": 512.5343226327478,
+              "static_kg": 512.5343226327478,
+              "rating_kg": 2575,
+              "static_margin_kg": 2062.4656773672523,
+              "static_margin_pct": 80.09575446086417,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 957.7372215785623,
+              "outer_margin_pct": 62.80632149209466,
+              "outer_crosswind_kg": 1091.5467737121885,
+              "crosswind_margin_pct": 57.60983403059462,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "passed": true
+          },
+          "fuel_states": {
+            "departure": {
+              "axles": {
+                "steer_kg": 4649.555377699149,
+                "drive_tandem_kg": 7000.170041238867,
+                "trailer_tandem_kg": 4100.274581061983,
+                "gvw_kg": 15750,
+                "kingpin_kg": 3639.7254189380174,
+                "trailer_kg": 7740,
+                "tractor_kg": 8010,
+                "combined_x_mm": 6009.715762273901,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 100,
+                "diesel_kg": 643,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2356.35935373853,
+                  "right_kg": 2293.196023960619,
+                  "static_kg": 2356.35935373853,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 443.64064626147,
+                  "static_margin_pct": 15.844308795052498,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4375.731951389907,
+                  "outer_margin_pct": -56.276141121068115,
+                  "outer_crosswind_kg": 4982.671716432937,
+                  "crosswind_margin_pct": -77.95256130117632,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 876.1422323752425,
+                  "right_kg": 873.9002779344743,
+                  "static_kg": 876.1422323752425,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1698.8577676247573,
+                  "static_margin_pct": 65.97505893688378,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1636.2123042351627,
+                  "outer_margin_pct": 36.45777459280921,
+                  "outer_crosswind_kg": 1864.657887466029,
+                  "crosswind_margin_pct": 27.58610145762994,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 512.5343226327478,
+                  "right_kg": 512.5343226327478,
+                  "static_kg": 512.5343226327478,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 2062.4656773672523,
+                  "static_margin_pct": 80.09575446086417,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 957.7372215785623,
+                  "outer_margin_pct": 62.80632149209466,
+                  "outer_crosswind_kg": 1091.5467737121885,
+                  "crosswind_margin_pct": 57.60983403059462,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.5895936507936508,
+                "lateral_cg_m": -0.004190476190476191,
+                "cg_shift_m": 0.004395403629098185,
+                "SRT_still_g": 0.5756188064434956,
+                "SRT_rigid_g": 0.4281046267694036,
+                "SRT_g": 0.4227033219672061,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            },
+            "arrival": {
+              "axles": {
+                "steer_kg": 4322.503160542084,
+                "drive_tandem_kg": 6748.222258395934,
+                "trailer_tandem_kg": 4100.274581061983,
+                "gvw_kg": 15171,
+                "kingpin_kg": 3639.7254189380174,
+                "trailer_kg": 7740,
+                "tractor_kg": 7431,
+                "combined_x_mm": 6009.715762273901,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 10,
+                "diesel_kg": 64,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2192.833245159997,
+                  "right_kg": 2129.6699153820864,
+                  "static_kg": 2192.833245159997,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 607.1667548400028,
+                  "static_margin_pct": 21.684526958571524,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4086.820868136101,
+                  "outer_margin_pct": -45.95788814771791,
+                  "outer_crosswind_kg": 4672.602617710924,
+                  "crosswind_margin_pct": -66.8786649182473,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 844.6487595198759,
+                  "right_kg": 842.4068050791076,
+                  "static_kg": 844.6487595198759,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1730.351240480124,
+                  "static_margin_pct": 67.1981064264126,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1583.8644963159413,
+                  "outer_margin_pct": 38.49069917219645,
+                  "outer_crosswind_kg": 1812.4927525730861,
+                  "crosswind_margin_pct": 29.611931938909276,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 512.5343226327478,
+                  "right_kg": 512.5343226327478,
+                  "static_kg": 512.5343226327478,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 2062.4656773672523,
+                  "static_margin_pct": 80.09575446086417,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 961.6878003112356,
+                  "outer_margin_pct": 62.65290095878697,
+                  "outer_crosswind_kg": 1100.604183285635,
+                  "crosswind_margin_pct": 57.25808996948991,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.6036991628765407,
+                "lateral_cg_m": -0.004350405378683014,
+                "cg_shift_m": 0.004563153856587991,
+                "SRT_still_g": 0.5705558880250163,
+                "SRT_rigid_g": 0.4187588367750006,
+                "SRT_g": 0.4132007125073026,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            }
+          },
+          "suspension": "leaf_spring",
+          "suspensions": {
+            "air_ride": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "roll_angle_deg_05g": 0.8839885585093072,
+              "critical_box": "a",
+              "dynamic_crush_ratio": 0.6905162895155463,
+              "crush_safety_factor": 1.4481917590989517,
+              "crush_margin_pct": 30.948371048445367,
+              "passed": true
+            },
+            "leaf_spring": {
+              "f_n_hz": 3.5,
+              "damping_ratio": 0.15,
+              "roll_stiffness_Nm_rad": 2400000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.5066394986463496,
+              "grms_3_4_hz": 0.41961631209046246,
+              "peak_vertical_g": 1.5199184959390488,
+              "k_dyn_vertical": 2.5199184959390486,
+              "static_deflection_mm": 20.2779874605333,
+              "roll_angle_deg_05g": 0.6814078471842576,
+              "critical_box": "a",
+              "dynamic_crush_ratio": 1.2599592479695243,
+              "crush_safety_factor": 0.7936764634344649,
+              "crush_margin_pct": -25.99592479695243,
+              "passed": false
+            }
+          },
+          "drive_cycle": {
+            "highway_cruise": {
+              "f_n_hz": 3.5,
+              "damping_ratio": 0.15,
+              "roll_stiffness_Nm_rad": 2400000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.5066394986463496,
+              "grms_3_4_hz": 0.41961631209046246,
+              "peak_vertical_g": 1.5199184959390488,
+              "k_dyn_vertical": 2.5199184959390486,
+              "static_deflection_mm": 20.2779874605333,
+              "speed_kmh": 100,
+              "F_drag_N": 2988.7731481481483,
+              "P_drag_kW": 83.02147633744856
+            },
+            "emergency_brake_08g": {
+              "pitch_transfer_kg": 1232.6993741166968,
+              "steer_transfer_kg": 1697.8311871333594,
+              "steer_kg": 6347.386564832508,
+              "drive_tandem_kg": 6535.038228222205,
+              "trailer_tandem_kg": 2867.5752069452856,
+              "lashing_utilization_pct": 1.3133333333333332
+            },
+            "highway_curve_05g": {
+              "speed_m_s": 22.4,
+              "F_wind_N": 13564.689599999998,
+              "M_wind_Nm": 36217.721231999996,
+              "h_cg_total_m": 1.5895936507936508,
+              "lateral_cg_m": -0.004190476190476191,
+              "cg_shift_m": 0.004395403629098185,
+              "SRT_still_g": 0.5756188064434956,
+              "SRT_rigid_g": 0.4281046267694036,
+              "SRT_g": 0.4227033219672061,
+              "wheel_lift_risk": true,
+              "roll_angle_deg": 0.6814078471842576,
+              "lateral_transfer_kg": 6840.464480874316,
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2356.35935373853,
+                  "right_kg": 2293.196023960619,
+                  "static_kg": 2356.35935373853,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 443.64064626147,
+                  "static_margin_pct": 15.844308795052498,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 4375.731951389907,
+                  "outer_margin_pct": -56.276141121068115,
+                  "outer_crosswind_kg": 4982.671716432937,
+                  "crosswind_margin_pct": -77.95256130117632,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 876.1422323752425,
+                  "right_kg": 873.9002779344743,
+                  "static_kg": 876.1422323752425,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 1698.8577676247573,
+                  "static_margin_pct": 65.97505893688378,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 1636.2123042351627,
+                  "outer_margin_pct": 36.45777459280921,
+                  "outer_crosswind_kg": 1864.657887466029,
+                  "crosswind_margin_pct": 27.58610145762994,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 512.5343226327478,
+                  "right_kg": 512.5343226327478,
+                  "static_kg": 512.5343226327478,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 2062.4656773672523,
+                  "static_margin_pct": 80.09575446086417,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 957.7372215785623,
+                  "outer_margin_pct": 62.80632149209466,
+                  "outer_crosswind_kg": 1091.5467737121885,
+                  "crosswind_margin_pct": 57.60983403059462,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              }
+            },
+            "bridge_joint_shock": {
+              "k_dyn_vertical": 2.5199184959390486,
+              "dynamic_load_kg": {
+                "a": 755.9755487817146,
+                "b": 0.0
+              },
+              "critical_box": "a",
+              "dynamic_crush_ratio": 1.2599592479695243,
+              "crush_safety_factor": 0.7936764634344649,
+              "crush_margin_pct": -25.99592479695243,
+              "passed": false
+            }
+          },
+          "floor": {
+            "peak_kg_m2": 666.6666666666666,
+            "limit_kg_m2": 4500,
+            "critical_box": "a",
+            "passed": true
+          },
+          "lashing": {
+            "rings": 20,
+            "ring_wll_daN": 1500,
+            "total_capacity_daN": 30000,
+            "corner_posts_daN": 4000,
+            "demand_daN": 394,
+            "bay_demand_daN": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              394,
+              0,
+              0,
+              0,
+              0
+            ],
+            "bay_utilization_pct": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              13.133333333333333,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "utilization_pct": 1.3133333333333332,
+            "passed": true
+          },
+          "inertia": {
+            "units": "kg*m^2",
+            "I_xx": 229.33333333333334,
+            "I_yy": 258.6666666666667,
+            "I_zz": 162.66666666666666,
+            "I_xy": 0.0,
+            "I_xz": 0.0,
+            "I_yz": 0.0,
+            "boxes": {
+              "a": {
+                "I_xx": 113.33333333333334,
+                "I_yy": 131.66666666666669,
+                "I_zz": 101.66666666666666,
+                "F_brake_N": 3922.66,
+                "F_lat_N": 2451.6625,
+                "M_tip_brake_Nm": 1569.064,
+                "M_tip_lat_Nm": 980.665
+              },
+              "b": {
+                "I_xx": 116.0,
+                "I_yy": 127.0,
+                "I_zz": 61.0,
+                "F_brake_N": 2353.596,
+                "F_lat_N": 1470.9975,
+                "M_tip_brake_Nm": 941.4384,
+                "M_tip_lat_Nm": 588.399
+              }
+            }
+          },
+          "aerodynamics": {
+            "speed_kmh": 100,
+            "F_drag_N": 2988.7731481481483,
+            "P_drag_kW": 83.02147633744856
+          },
+          "crosswind": {
+            "speed_m_s": 22.4,
+            "F_wind_N": 13564.689599999998,
+            "M_wind_Nm": 36217.721231999996,
+            "h_cg_total_m": 1.5895936507936508,
+            "lateral_cg_m": -0.004190476190476191,
+            "cg_shift_m": 0.004395403629098185,
+            "SRT_still_g": 0.5756188064434956,
+            "SRT_rigid_g": 0.4281046267694036,
+            "SRT_g": 0.4227033219672061,
+            "wheel_lift_risk": true
+          },
+          "violation_type": "dynamic_crush",
+          "stress_warning": true
+        },
+        "axle_weights_verified": true
+      }
     }
   ]
 }

@@ -51,7 +51,9 @@ export async function recomputeCommitHash(
   return sha256Hex(payload);
 }
 
-type AttrTuple = [number, number, number, number, string, number, number, number];
+type AttrTuple =
+  | [number, number, number, number, string, number, number, number]
+  | [number, number, number, number, string, number, number, number, number, string, number];
 type GeometryRow = [number, number, AttrTuple];
 
 function compareTuples(a: unknown[], b: unknown[]): number {
@@ -95,16 +97,34 @@ export async function recomputeCanonicalGeometryHash(
     const [x, y, z] = p.pos;
     const [a, b, c] = p.size;
     const box = boxes.get(p.id)!;
-    const attrs: AttrTuple = [
-      z,
-      a,
-      b,
-      c,
-      box.item_class,
-      box.kg,
-      box.max_load_kg,
-      box.rotations,
-    ];
+    const hasExtended =
+      box.material !== undefined ||
+      box.stop_seq !== undefined ||
+      box.lashing_capacity_daN !== undefined;
+    const attrs: AttrTuple = hasExtended
+      ? [
+          z,
+          a,
+          b,
+          c,
+          box.item_class,
+          box.kg,
+          box.max_load_kg,
+          box.rotations,
+          box.stop_seq ?? 1,
+          box.material ?? '',
+          box.lashing_capacity_daN ?? -1,
+        ]
+      : [
+          z,
+          a,
+          b,
+          c,
+          box.item_class,
+          box.kg,
+          box.max_load_kg,
+          box.rotations,
+        ];
     const u = x - left;
     const v = y - front;
     const r = right - x - a;

@@ -1,31 +1,70 @@
 import type {
+  BlockingDirection,
+  BlockingFlags,
   ContainerSpec,
   CrushViolation,
   InvariantStatus,
+  LifoViolation,
   OverlapViolation,
   RawBoxSpec,
   RawManifest,
   RawPlacement,
   RawVerificationResult,
+  ReeferViolation,
+  RoadSecurementReport,
+  RoadUnitSecurement,
+  RoadViolation,
   SupportEdge,
   SupportViolation,
   VerificationResult,
 } from '../data/schema';
 
 /**
- * Exact Python-TS Verifier Parity Engine — matches `subnet/packtensor/verifier.py`:
- *  1. Raw manifest validation: non-empty layout, schema keys, exact manifest ID match,
- *     no duplicates/unknown IDs, positive integer dims & allowed rotations, integer mm coords
- *  2. Exact container bounds (0 <= pos, pos + size <= container)
- *  3. Pairwise strict AABB non-overlap (> 0 mm)
- *  4. Gravity support >= 75% flush base contact (4 * support >= 3 * base, BigInt)
- *  5. Top-down exact BigInt rational force splitting & crush limit (max_load_kg === 0 rejects any >0 load)
- *  6. Exact integer moment CoG axle bounds: L 40–60% (±10%), W 35–65% (±15%)
- *  7. Canonical SHA-256 commit-reveal uniqueness
+ * Exact Python-TS Verifier Parity Engine (9 Laws) — matches `subnet/packtensor/verifier.py`:
+ *  1. Bounds / Inventory: non-empty layout, schema keys, exact manifest IDs, allowed rotations, integer mm inside container
+ *  2. No-Overlap: pairwise strict AABB non-overlap (> 0 mm)
+ *  3. Base Support: gravity support >= 75% flush base contact (4 * support >= 3 * base, BigInt)
+ *  4. Crush DAG: top-down exact BigInt rational force splitting & crush limit
+ *  5. Axle Balance & Payload: gross payload <= max_payload_kg + CoG L 40-60% (+/-10%), W 35-65% (+/-15%)
+ *  6. Unique Hash: canonical SHA-256 commit-reveal deduplication
+ *  7. Road Securement (FMCSA 49 CFR 393.102 / EN 12195-1): 0.8g forward & 0.5g lateral tipping + upper-tier sliding + lashing daN
+ *  8. Reefer Airflow (ISO 1496-2): reject z + dz > reefer_max_load_height_mm (2,420 mm Red Load Line)
+ *  9. Multi-Stop LIFO: reject earlier stop_seq blocked toward rear doors (+x) or buried under later stop
  */
 export const MIN_SUPPORT_RATIO = 0.75;
-
+export const BLOCKING_GAP_MM = 50;
 const MAX_COORD_MM = 1_000_000;
+const DEFAULT_MAX_PAYLOAD_KG = 26480;
+
+export const FRICTION_MU: Record<string, number> = {
+  wood_on_wood: 45,
+  metal_on_wood: 45,
+  carton_on_plywood: 30,
+  steel_on_steel: 20,
+  anti_slip_mat: 60,
+};
+
+export function getFrictionMuValue(material?: string): number {
+  const key = material ?? 'carton_on_plywood';
+  const mu = FRICTION_MU[key];
+  if (mu === undefined) {
+    throw new Error(`Unsupported friction material: ${key}`);
+  }
+  return mu;
+}
+
+export function formatMaterialLabel(material?: string): string {
+  const key = material ?? 'carton_on_plywood';
+  const mu = (FRICTION_MU[key] ?? 30) / 100;
+  const shortMap: Record<string, string> = {
+    wood_on_wood: 'Wood/Wood',
+    metal_on_wood: 'Metal/Wood',
+    carton_on_plywood: 'Carton/Ply',
+    steel_on_steel: 'Steel/Steel',
+    anti_slip_mat: 'Anti-Slip Mat',
+  };
+  return `${shortMap[key] ?? key} μ=${mu.toFixed(2)}`;
+}
 
 interface Rational {
   num: bigint;
@@ -146,6 +185,10 @@ interface InternalDiagnostics {
   overlaps: OverlapViolation[];
   floating: SupportViolation[];
   crushes: CrushViolation[];
+  roadViolation: RoadViolation | null;
+  reeferViolation: ReeferViolation | null;
+  lifoViolation: LifoViolation | null;
+  roadSecurement: RoadSecurementReport;
   supportEdges: SupportEdge[];
   loadAboveKg: Record<string, number>;
   supportRatioByBox: Record<string, number>;
@@ -153,8 +196,133 @@ interface InternalDiagnostics {
   offsetPct: [number, number];
   cogInSafeZone: boolean;
   totalMassKg: number;
+  maxPayloadKg: number;
   packedVolMm3: number;
   strandedCount: number;
+}
+
+function computeRoadTelemetry(
+  manifest: RawManifest,
+  ids: string[],
+  items: RawBoxSpec[],
+  positions: Array<[number, number, number]>,
+  sizes: Array<[number, number, number]>,
+  hi: Array<[number, number, number]>,
+  ovX: Int32Array,
+  ovY: Int32Array,
+  ovZ: Int32Array,
+): {
+  report: RoadSecurementReport;
+  firstRawViolation: RawVerificationResult | null;
+  firstUiViolation: RoadViolation | null;
+} {
+  const n = ids.length;
+  const container = manifest.container;
+  const enabled =
+    Boolean(manifest.road_securement) ||
+    manifest.boxes.some((b) => b.material !== undefined);
+
+  const units: Record<string, RoadUnitSecurement> = {};
+  let totalLashing = 0;
+  let firstRawViolation: RawVerificationResult | null = null;
+  let firstUiViolation: RoadViolation | null = null;
+
+  for (let i = 0; i < n; i++) {
+    const dx = sizes[i][0];
+    const dy = sizes[i][1];
+    const dz = sizes[i][2];
+    const px = positions[i][0];
+    const py = positions[i][1];
+    const pz = positions[i][2];
+
+    let negX = px <= BLOCKING_GAP_MM;
+    let posX = container[0] - hi[i][0] <= BLOCKING_GAP_MM;
+    let negY = py <= BLOCKING_GAP_MM;
+    let posY = container[1] - hi[i][1] <= BLOCKING_GAP_MM;
+
+    for (let j = 0; j < n; j++) {
+      const idx = i * n + j;
+      if (4 * ovZ[idx] < dz) continue;
+
+      // Axis 0 (X): span = Y
+      if (4 * ovY[idx] >= dy) {
+        if (!negX) {
+          const gapNegX = px - hi[j][0];
+          if (gapNegX >= 0 && gapNegX <= BLOCKING_GAP_MM) negX = true;
+        }
+        if (!posX) {
+          const gapPosX = positions[j][0] - hi[i][0];
+          if (gapPosX >= 0 && gapPosX <= BLOCKING_GAP_MM) posX = true;
+        }
+      }
+
+      // Axis 1 (Y): span = X
+      if (4 * ovX[idx] >= dx) {
+        if (!negY) {
+          const gapNegY = py - hi[j][1];
+          if (gapNegY >= 0 && gapNegY <= BLOCKING_GAP_MM) negY = true;
+        }
+        if (!posY) {
+          const gapPosY = positions[j][1] - hi[i][1];
+          if (gapPosY >= 0 && gapPosY <= BLOCKING_GAP_MM) posY = true;
+        }
+      }
+    }
+
+    const blocking: BlockingFlags = {
+      '-x': negX,
+      '+x': posX,
+      '-y': negY,
+      '+y': posY,
+    };
+
+    const box = items[i];
+    const key = ids[i];
+    let lash = 0;
+
+    if (enabled) {
+      const mu = getFrictionMuValue(box.material);
+      const accel = !negX ? 80 : !(negX && posX && negY && posY) ? 50 : 0;
+      const diff = Math.max(0, accel - mu);
+      // Exact ceiling integer division matching Python:
+      // (kg * max(0, accel - mu) * 980665 + 99999999) // 100000000
+      lash = Number((BigInt(box.kg) * BigInt(diff) * 980665n + 99999999n) / 100000000n);
+
+      if (!firstRawViolation) {
+        if (!negX && 8 * dz > 10 * dx) {
+          firstRawViolation = rejectRaw('road_tipping', [key], { direction: '-x' });
+          firstUiViolation = { kind: 'road_tipping', boxId: key, direction: '-x', lashingDaN: lash };
+        } else if (!(negY && posY) && 5 * dz > 10 * dy) {
+          const dir: BlockingDirection = negY ? '+y' : '-y';
+          firstRawViolation = rejectRaw('road_tipping', [key], { direction: dir });
+          firstUiViolation = { kind: 'road_tipping', boxId: key, direction: dir, lashingDaN: lash };
+        } else {
+          let capacity =
+            box.lashing_capacity_daN !== undefined
+              ? box.lashing_capacity_daN
+              : manifest.lashing_capacity_daN !== undefined
+                ? manifest.lashing_capacity_daN
+                : null;
+          if (capacity === null && mu < 30) {
+            capacity = 0;
+          }
+          if (pz !== 0 && capacity !== null && lash > capacity) {
+            firstRawViolation = rejectRaw('road_sliding', [key], { lashing_daN: lash });
+            firstUiViolation = { kind: 'road_sliding', boxId: key, lashingDaN: lash };
+          }
+        }
+      }
+    }
+
+    units[key] = { blocking, lashing_daN: lash };
+    totalLashing += lash;
+  }
+
+  return {
+    report: { enabled, units, lashing_daN: totalLashing },
+    firstRawViolation,
+    firstUiViolation,
+  };
 }
 
 function evaluateInternal(
@@ -170,7 +338,15 @@ function evaluateInternal(
   }
 
   const container = manifest.container;
+  const maxPayloadKg = manifest.max_payload_kg ?? DEFAULT_MAX_PAYLOAD_KG;
   const emptyCog: [number, number, number] = [container[0] * 0.5, container[1] * 0.5, 0];
+  const emptyRoad: RoadSecurementReport = {
+    enabled:
+      Boolean(manifest.road_securement) ||
+      manifest.boxes.some((b) => b.material !== undefined),
+    units: {},
+    lashing_daN: 0,
+  };
 
   const makeEarlyFail = (
     raw: RawVerificationResult,
@@ -187,6 +363,10 @@ function evaluateInternal(
     overlaps: [],
     floating: [],
     crushes: [],
+    roadViolation: null,
+    reeferViolation: null,
+    lifoViolation: null,
+    roadSecurement: emptyRoad,
     supportEdges: [],
     loadAboveKg: {},
     supportRatioByBox: {},
@@ -194,6 +374,7 @@ function evaluateInternal(
     offsetPct: [0, 0],
     cogInSafeZone: false,
     totalMassKg: 0,
+    maxPayloadKg,
     packedVolMm3: 0,
     strandedCount: manifest.boxes.length,
   });
@@ -208,6 +389,7 @@ function evaluateInternal(
   }
 
   const ids: string[] = [];
+  const items: RawBoxSpec[] = [];
   const seen = new Set<string>();
   const positions: Array<[number, number, number]> = [];
   const sizes: Array<[number, number, number]> = [];
@@ -264,6 +446,7 @@ function evaluateInternal(
 
     seen.add(key);
     ids.push(key);
+    items.push(box);
     positions.push(pos);
     sizes.push(size);
     masses.push(box.kg);
@@ -290,7 +473,7 @@ function evaluateInternal(
     }
   }
 
-  // Exact CoG via BigInt integer moments (always computed from raw coordinates)
+  // Exact CoG via BigInt integer moments
   let massBig = 0n;
   let m0 = 0n;
   let m1 = 0n;
@@ -327,7 +510,34 @@ function evaluateInternal(
 
   const strandedCount = boxes.size - seen.size;
 
-  // Step 4: Container bounds fail (exact Python order)
+  // Pairwise axis overlap matrices (reused across overlap, support, road blocking, and LIFO)
+  const ovX = new Int32Array(n * n);
+  const ovY = new Int32Array(n * n);
+  const ovZ = new Int32Array(n * n);
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const idx = i * n + j;
+      ovX[idx] = Math.min(hi[i][0], hi[j][0]) - Math.max(positions[i][0], positions[j][0]);
+      ovY[idx] = Math.min(hi[i][1], hi[j][1]) - Math.max(positions[i][1], positions[j][1]);
+      ovZ[idx] = Math.min(hi[i][2], hi[j][2]) - Math.max(positions[i][2], positions[j][2]);
+    }
+  }
+
+  // Always compute road telemetry so UI crate inspector can display mu, blocking, and daN
+  // even when inspecting an early-rejected cheater scenario.
+  const roadDiag = computeRoadTelemetry(
+    manifest,
+    ids,
+    items,
+    positions,
+    sizes,
+    hi,
+    ovX,
+    ovY,
+    ovZ,
+  );
+
+  // Law 1: Container bounds fail (exact Python order)
   if (boundsViolationIds.length > 0) {
     return {
       raw: rejectRaw('bounds', [boundsViolationIds[0]]),
@@ -340,6 +550,10 @@ function evaluateInternal(
       overlaps: [],
       floating: [],
       crushes: [],
+      roadViolation: null,
+      reeferViolation: null,
+      lifoViolation: null,
+      roadSecurement: roadDiag.report,
       supportEdges: [],
       loadAboveKg: {},
       supportRatioByBox: {},
@@ -347,33 +561,31 @@ function evaluateInternal(
       offsetPct,
       cogInSafeZone,
       totalMassKg,
+      maxPayloadKg,
       packedVolMm3,
       strandedCount,
     };
   }
 
-  // Step 5: Pairwise AABB overlap (strictly > 0 mm)
+  // Law 2: Pairwise AABB overlap (strictly > 0 mm)
   const overlaps: OverlapViolation[] = [];
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
-      const xLo = Math.max(positions[i][0], positions[j][0]);
-      const xHi = Math.min(hi[i][0], hi[j][0]);
-      const ox = xHi - xLo;
+      const idx = i * n + j;
+      const ox = ovX[idx];
       if (ox <= 0) continue;
-
-      const yLo = Math.max(positions[i][1], positions[j][1]);
-      const yHi = Math.min(hi[i][1], hi[j][1]);
-      const oy = yHi - yLo;
+      const oy = ovY[idx];
       if (oy <= 0) continue;
-
-      const zLo = Math.max(positions[i][2], positions[j][2]);
-      const zHi = Math.min(hi[i][2], hi[j][2]);
-      const oz = zHi - zLo;
+      const oz = ovZ[idx];
       if (oz <= 0) continue;
+
+      const xLo = Math.max(positions[i][0], positions[j][0]);
+      const yLo = Math.max(positions[i][1], positions[j][1]);
+      const zLo = Math.max(positions[i][2], positions[j][2]);
 
       const volBig = BigInt(ox) * BigInt(oy) * BigInt(oz);
       const volNum = Number(volBig);
-      // Note Three.js Y-up mapping for 3D overlay box: ix=X, iy=Z(height), iz=Y(width)
+      // Three.js Y-up mapping for 3D overlay box: ix=X, iy=Z(height), iz=Y(width)
       overlaps.push({
         boxA: ids[i],
         boxB: ids[j],
@@ -404,6 +616,10 @@ function evaluateInternal(
       overlaps,
       floating: [],
       crushes: [],
+      roadViolation: null,
+      reeferViolation: null,
+      lifoViolation: null,
+      roadSecurement: roadDiag.report,
       supportEdges: [],
       loadAboveKg: {},
       supportRatioByBox: {},
@@ -411,12 +627,13 @@ function evaluateInternal(
       offsetPct,
       cogInSafeZone,
       totalMassKg,
+      maxPayloadKg,
       packedVolMm3,
       strandedCount,
     };
   }
 
-  // Step 6: Gravity support >= 75% flush contact (exact BigInt: 4 * support < 3 * base)
+  // Law 3: Gravity support >= 75% flush contact (exact BigInt: 4 * support < 3 * base)
   const isFloor: boolean[] = new Array(n);
   const baseArea: bigint[] = new Array(n);
   const supportArea: bigint[] = new Array(n);
@@ -443,9 +660,10 @@ function evaluateInternal(
     let nearestGap = positions[i][2];
     for (let j = 0; j < n; j++) {
       if (i === j) continue;
-      const ox = Math.min(hi[i][0], hi[j][0]) - Math.max(positions[i][0], positions[j][0]);
+      const idx = i * n + j;
+      const ox = ovX[idx];
       if (ox <= 0) continue;
-      const oy = Math.min(hi[i][1], hi[j][1]) - Math.max(positions[i][1], positions[j][1]);
+      const oy = ovY[idx];
       if (oy <= 0) continue;
 
       const gap = positions[i][2] - hi[j][2];
@@ -488,6 +706,10 @@ function evaluateInternal(
       overlaps,
       floating,
       crushes: [],
+      roadViolation: null,
+      reeferViolation: null,
+      lifoViolation: null,
+      roadSecurement: roadDiag.report,
       supportEdges: [],
       loadAboveKg: {},
       supportRatioByBox,
@@ -495,12 +717,13 @@ function evaluateInternal(
       offsetPct,
       cogInSafeZone,
       totalMassKg,
+      maxPayloadKg,
       packedVolMm3,
       strandedCount,
     };
   }
 
-  // Step 7: Top-down exact BigInt rational load transfer + floor cumulative DAG + crush check
+  // Law 4: Top-down exact BigInt rational load transfer + floor cumulative DAG + crush check
   const order = Array.from({ length: n }, (_, i) => i).sort(
     (a, b) => positions[b][2] - positions[a][2],
   );
@@ -511,17 +734,14 @@ function evaluateInternal(
   let firstCrushRaw: RawVerificationResult | null = null;
 
   for (const i of order) {
-    const box = boxes.get(ids[i])!;
+    const box = items[i];
     const limit = BigInt(box.max_load_kg);
     const appliedRat = loads[i];
     const appliedNum = ratToNumber(appliedRat);
 
-    // Exact BigInt rational comparison: applied > limit (0 tolerance; limit=0 rejects any >0 load)
     if (appliedRat.num > limit * appliedRat.den) {
       const crushRatio =
-        limit > 0n
-          ? ratToNumber(mulRat(appliedRat, { num: 1n, den: limit }))
-          : null;
+        limit > 0n ? ratToNumber(mulRat(appliedRat, { num: 1n, den: limit })) : null;
 
       crushes.push({
         crushedBoxId: ids[i],
@@ -544,7 +764,6 @@ function evaluateInternal(
     const forceNum = ratToNumber(force);
 
     if (isFloor[i]) {
-      // Cumulative own_kg + received_load_kg transmitted into container floor!
       supportEdges.push({
         upperId: ids[i],
         lowerId: 'FLOOR',
@@ -573,56 +792,129 @@ function evaluateInternal(
     loadAboveKg[ids[i]] = ratToNumber(loads[i]);
   }
 
+  const baseDiag = {
+    ids,
+    positions,
+    sizes,
+    masses,
+    boundsViolationIds,
+    manifestViolationDetail: null,
+    overlaps,
+    floating,
+    crushes,
+    roadSecurement: roadDiag.report,
+    supportEdges,
+    loadAboveKg,
+    supportRatioByBox,
+    cogMmPython,
+    offsetPct,
+    cogInSafeZone,
+    totalMassKg,
+    maxPayloadKg,
+    packedVolMm3,
+    strandedCount,
+  };
+
   if (firstCrushRaw) {
     return {
       raw: firstCrushRaw,
-      ids,
-      positions,
-      sizes,
-      masses,
-      boundsViolationIds,
-      manifestViolationDetail: null,
-      overlaps,
-      floating,
-      crushes,
-      supportEdges,
-      loadAboveKg,
-      supportRatioByBox,
-      cogMmPython,
-      offsetPct,
-      cogInSafeZone,
-      totalMassKg,
-      packedVolMm3,
-      strandedCount,
+      ...baseDiag,
+      roadViolation: null,
+      reeferViolation: null,
+      lifoViolation: null,
     };
   }
 
-  // Step 8: CoG axle balance check (exact Python bounds L 40–60%, W 35–65%)
+  // Law 5a: Gross payload cap (exact Python order)
+  if (totalMassKg > maxPayloadKg) {
+    return {
+      raw: rejectRaw('max_payload', [...ids], {
+        payload_kg: totalMassKg,
+        max_payload_kg: maxPayloadKg,
+      }),
+      ...baseDiag,
+      roadViolation: null,
+      reeferViolation: null,
+      lifoViolation: null,
+    };
+  }
+
+  // Law 5b: CoG axle balance check (exact Python bounds L 40-60%, W 35-65%)
   if (!cogInSafeZone) {
     return {
       raw: rejectRaw('axle_balance', [...ids], { cog_mm: cogMmPython }),
-      ids,
-      positions,
-      sizes,
-      masses,
-      boundsViolationIds,
-      manifestViolationDetail: null,
-      overlaps,
-      floating,
-      crushes,
-      supportEdges,
-      loadAboveKg,
-      supportRatioByBox,
-      cogMmPython,
-      offsetPct,
-      cogInSafeZone,
-      totalMassKg,
-      packedVolMm3,
-      strandedCount,
+      ...baseDiag,
+      roadViolation: null,
+      reeferViolation: null,
+      lifoViolation: null,
     };
   }
 
-  // Step 9: Valid!
+  // Law 7: Road securement (0.8g forward, 0.5g lateral tipping + upper-tier sliding)
+  if (roadDiag.firstRawViolation) {
+    return {
+      raw: roadDiag.firstRawViolation,
+      ...baseDiag,
+      roadViolation: roadDiag.firstUiViolation,
+      reeferViolation: null,
+      lifoViolation: null,
+    };
+  }
+
+  // Law 8: Reefer airflow red load line (ISO 1496-2)
+  const redLine = manifest.reefer_max_load_height_mm;
+  if (redLine !== undefined && redLine !== null) {
+    for (let i = 0; i < n; i++) {
+      if (hi[i][2] > redLine) {
+        return {
+          raw: rejectRaw('reefer_airflow', [ids[i]], {
+            top_mm: hi[i][2],
+            limit_mm: redLine,
+          }),
+          ...baseDiag,
+          roadViolation: null,
+          reeferViolation: {
+            boxId: ids[i],
+            topMm: hi[i][2],
+            limitMm: redLine,
+          },
+          lifoViolation: null,
+        };
+      }
+    }
+  }
+
+  // Law 9: Multi-stop LIFO sequence (earlier stop blocked toward rear +x or buried under later stop)
+  const stops = items.map((b) => b.stop_seq ?? 1);
+  const minStop = Math.min(...stops);
+  const maxStop = Math.max(...stops);
+  if (minStop !== maxStop) {
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (stops[i] >= stops[j]) continue;
+        const idx = i * n + j;
+        if (ovY[idx] <= 0) continue;
+        const rear = hi[i][0] <= positions[j][0] && ovZ[idx] > 0;
+        const above = hi[i][2] <= positions[j][2] && ovX[idx] > 0;
+        if (rear || above) {
+          const obstruction: 'rear' | 'above' = rear ? 'rear' : 'above';
+          return {
+            raw: rejectRaw('lifo_blocked', [ids[i], ids[j]], { obstruction }),
+            ...baseDiag,
+            roadViolation: null,
+            reeferViolation: null,
+            lifoViolation: {
+              earlierBoxId: ids[i],
+              laterBoxId: ids[j],
+              obstruction,
+            },
+          };
+        }
+      }
+    }
+  }
+
+  // All 9 Laws Passed!
   const containerVol = container[0] * container[1] * container[2];
   const fill = packedVolMm3 / containerVol;
   const stranded = manifest.boxes
@@ -640,6 +932,11 @@ function evaluateInternal(
     crush_ratio: null,
     utilization: fill,
     volume_mm3: packedVolMm3,
+    payload_kg: totalMassKg,
+    max_payload_kg: maxPayloadKg,
+    road_securement: roadDiag.report,
+    axle_check: 'payload_and_cog_proxy',
+    axle_weights_verified: false,
     cog_mm: cogMmPython,
     offset_pct: offsetPct,
     load_kg: loadAboveKg,
@@ -648,24 +945,10 @@ function evaluateInternal(
 
   return {
     raw: rawValid,
-    ids,
-    positions,
-    sizes,
-    masses,
-    boundsViolationIds,
-    manifestViolationDetail: null,
-    overlaps,
-    floating,
-    crushes,
-    supportEdges,
-    loadAboveKg,
-    supportRatioByBox,
-    cogMmPython,
-    offsetPct,
-    cogInSafeZone,
-    totalMassKg,
-    packedVolMm3,
-    strandedCount,
+    ...baseDiag,
+    roadViolation: null,
+    reeferViolation: null,
+    lifoViolation: null,
   };
 }
 
@@ -701,8 +984,7 @@ export function formatCrushRatio(ratio: number | null): string {
 
 /**
  * Full UI verification wrapper backed strictly by `evaluateInternal` (zero divergence
- * from Python `verify()`, never overwrites computed CoG with rounded JSON, never
- * reports VERIFIED or 6/6 when any invariant fails).
+ * from Python `verify()`, covers all 9 deterministic physical laws).
  */
 export function verifyPacking(
   container: ContainerSpec,
@@ -727,7 +1009,20 @@ export function verifyPacking(
   const overlapPassed = raw.violation_type !== 'overlap' && diag.overlaps.length === 0;
   const supportPassed = raw.violation_type !== 'floating_gravity' && diag.floating.length === 0;
   const crushPassed = raw.violation_type !== 'crush_fragile' && diag.crushes.length === 0;
-  const cogPassed = raw.violation_type !== 'axle_balance' && diag.cogInSafeZone;
+  const payloadPassed =
+    raw.violation_type !== 'max_payload' && diag.totalMassKg <= diag.maxPayloadKg;
+  const cogPassed =
+    raw.violation_type !== 'axle_balance' && payloadPassed && diag.cogInSafeZone;
+  const roadPassed =
+    raw.violation_type !== 'road_tipping' &&
+    raw.violation_type !== 'road_sliding' &&
+    diag.roadViolation === null;
+  const reeferApplicable = manifest.reefer_max_load_height_mm != null;
+  const reeferPassed =
+    raw.violation_type !== 'reefer_airflow' && diag.reeferViolation === null;
+  const uniqueStops = new Set(manifest.boxes.map((b) => b.stop_seq ?? 1));
+  const lifoApplicable = uniqueStops.size > 1;
+  const lifoPassed = raw.violation_type !== 'lifo_blocked' && diag.lifoViolation === null;
 
   const rx = diag.cogMmPython[0] / container.lengthMm;
   const rz = diag.cogMmPython[1] / container.widthMm;
@@ -735,8 +1030,10 @@ export function verifyPacking(
   const invariants: InvariantStatus[] = [
     {
       key: 'bounds',
-      label: 'Bounds/ID',
+      label: 'Bounds / ID',
+      standardTag: 'ISO 668',
       passed: manifestBoundsPassed,
+      applicable: true,
       detail: manifestBoundsPassed
         ? `Exact manifest IDs, integer mm & rotations inside ${container.lengthMm.toLocaleString()}×${container.widthMm.toLocaleString()}×${container.heightMm.toLocaleString()} mm`
         : diag.manifestViolationDetail ?? `Manifest or bounds violation (${raw.violation_type})`,
@@ -744,7 +1041,9 @@ export function verifyPacking(
     {
       key: 'overlap',
       label: 'No-Overlap',
+      standardTag: '0 mm AABB',
       passed: overlapPassed,
+      applicable: true,
       detail: overlapPassed
         ? '0 pairwise AABB collisions (exact integer mm)'
         : `${diag.overlaps.length} collision (${diag.overlaps[0].overlapCm3.toLocaleString()} cm³ intersect)`,
@@ -752,7 +1051,9 @@ export function verifyPacking(
     {
       key: 'support',
       label: 'Support ≥75%',
+      standardTag: 'Flush Base',
       passed: supportPassed,
+      applicable: true,
       detail: supportPassed
         ? 'All elevated boxes ≥75% flush supported'
         : `${diag.floating.length} floating box (+${diag.floating[0].gapMm} mm air gap, ${Math.round(diag.floating[0].supportRatio * 100)}% support)`,
@@ -760,26 +1061,72 @@ export function verifyPacking(
     {
       key: 'crush',
       label: 'Crush Limit',
+      standardTag: 'Rational DAG',
       passed: crushPassed,
+      applicable: true,
       detail: crushPassed
         ? 'Exact rational load DAG within crate ratings'
         : `${formatLoadKg(diag.crushes[0].appliedLoadKg)} kg on ${diag.crushes[0].maxLoadKg} kg max (${formatCrushRatio(diag.crushes[0].crushRatio)})`,
     },
     {
       key: 'cog',
-      label: 'CoG Axle',
+      label: 'CoG / Payload',
+      standardTag: 'FHWA CoG/Payload',
       passed: cogPassed,
-      detail: cogPassed
-        ? `(${(rx * 100).toFixed(1)}% L [40–60%], ${(rz * 100).toFixed(1)}% W [35–65%]) · Δ${diag.offsetPct[0].toFixed(2)}% L`
-        : `Off-balance (${(rx * 100).toFixed(1)}% L [40–60%], ${(rz * 100).toFixed(1)}% W [35–65%])`,
+      applicable: true,
+      detail: !payloadPassed
+        ? `Gross payload ${diag.totalMassKg.toLocaleString()} kg exceeds ${diag.maxPayloadKg.toLocaleString()} kg cap`
+        : cogPassed
+          ? `${diag.totalMassKg.toLocaleString()}/${diag.maxPayloadKg.toLocaleString()} kg · CoG ${(rx * 100).toFixed(1)}% L / ${(rz * 100).toFixed(1)}% W`
+          : `Off-balance (${(rx * 100).toFixed(1)}% L [40–60%], ${(rz * 100).toFixed(1)}% W [35–65%])`,
     },
     {
       key: 'uniqueness',
       label: 'Unique Hash',
+      standardTag: 'SHA-256',
       passed: uniquenessPassed,
+      applicable: true,
       detail: uniquenessPassed
         ? 'Unique canonical SHA-256 layout in local epoch'
         : `Clone replay rejected — duplicate SHA-256 of Miner ${cloneOfUid}`,
+    },
+    {
+      key: 'road_securement',
+      label: 'Road Securement',
+      standardTag: 'FMCSA 0.8g/0.5g',
+      passed: roadPassed,
+      applicable: diag.roadSecurement.enabled,
+      detail: !roadPassed
+        ? diag.roadViolation?.kind === 'road_tipping'
+          ? `Unblocked ${diag.roadViolation.direction === '-x' ? '0.8g forward' : '0.5g lateral'} tipping on ${diag.roadViolation.boxId} (${diag.roadViolation.direction})`
+          : `Upper-tier sliding on ${diag.roadViolation?.boxId} (${diag.roadViolation?.lashingDaN ?? 0} daN exceeds restraint)`
+        : diag.roadSecurement.enabled
+          ? `0.8g forward / 0.5g lateral stable · ${diag.roadSecurement.lashing_daN.toLocaleString()} daN lashing`
+          : 'Road securement not active on manifest',
+    },
+    {
+      key: 'reefer_airflow',
+      label: 'Reefer Airflow',
+      standardTag: 'ISO 1496-2 2420mm',
+      passed: reeferPassed,
+      applicable: reeferApplicable,
+      detail: !reeferPassed
+        ? `${diag.reeferViolation?.boxId} reaches ${diag.reeferViolation?.topMm.toLocaleString()} mm (> ${diag.reeferViolation?.limitMm.toLocaleString()} mm Red Load Line)`
+        : reeferApplicable
+          ? `All units ≤ ${manifest.reefer_max_load_height_mm?.toLocaleString()} mm Red Load Line (plenum clear)`
+          : 'Dry 40ft container (no reefer air plenum line)',
+    },
+    {
+      key: 'lifo_sequence',
+      label: 'Multi-Stop LIFO',
+      standardTag: 'Multi-Stop LIFO',
+      passed: lifoPassed,
+      applicable: lifoApplicable,
+      detail: !lifoPassed
+        ? `Earlier stop ${diag.lifoViolation?.earlierBoxId} obstructed (${diag.lifoViolation?.obstruction}) by later stop ${diag.lifoViolation?.laterBoxId}`
+        : lifoApplicable
+          ? `${uniqueStops.size}-stop LIFO unloading order unobstructed`
+          : 'Single-stop manifest',
     },
   ];
 
@@ -804,17 +1151,30 @@ export function verifyPacking(
     offendingSet.add(c.crushedBoxId);
     for (const cid of c.crusherBoxIds) offendingSet.add(cid);
   }
+  if (diag.roadViolation) offendingSet.add(diag.roadViolation.boxId);
+  if (diag.reeferViolation) offendingSet.add(diag.reeferViolation.boxId);
+  if (diag.lifoViolation) {
+    offendingSet.add(diag.lifoViolation.earlierBoxId);
+    offendingSet.add(diag.lifoViolation.laterBoxId);
+  }
+  if (cloneOfUid) {
+    for (const id of diag.ids) offendingSet.add(id);
+  }
 
   const clientVerifyMs = Number(Math.max(0.05, performance.now() - t0).toFixed(2));
-  const verifyTimeMs =
-    typeof options.ssotVerifyMs === 'number'
-      ? Number(options.ssotVerifyMs.toFixed(2))
-      : clientVerifyMs;
+  const verifyTimeMs = options.ssotVerifyMs ?? clientVerifyMs;
+
+  // Map Python CoG [X=L, Y=W, Z=H] to Three.js Y-up {x=L, y=H, z=W}
+  const cogMm = {
+    x: diag.cogMmPython[0],
+    y: diag.cogMmPython[2],
+    z: diag.cogMmPython[1],
+  };
 
   return {
     passed,
     verdict: passed ? 'VERIFIED' : 'SLASHED',
-    violationType: passed ? null : raw.violation_type ?? 'clone_replay',
+    violationType: cloneOfUid ? 'clone_replay' : raw.violation_type,
     passedInvariantCount,
     totalInvariantCount: invariants.length,
     score: passed ? (options.ssotScore ?? raw.score) : 0,
@@ -825,20 +1185,19 @@ export function verifyPacking(
     packedCount: diag.ids.length,
     strandedCount: diag.strandedCount,
     trucksRequired,
-    totalMassKg: Math.round(diag.totalMassKg),
-    // Convert Python Z-up [X=length, Y=width, Z=height] -> Three.js Y-up {x=L, y=H, z=W}
-    // Always uses raw computed moment CoG (never rounded SSOT override)
-    cogMm: {
-      x: diag.cogMmPython[0],
-      y: diag.cogMmPython[2],
-      z: diag.cogMmPython[1],
-    },
+    totalMassKg: diag.totalMassKg,
+    maxPayloadKg: diag.maxPayloadKg,
+    cogMm,
     offsetPct: diag.offsetPct,
     cogInSafeZone: diag.cogInSafeZone,
     invariants,
     overlaps: diag.overlaps,
     floating: diag.floating,
     crushes: diag.crushes,
+    roadViolation: diag.roadViolation,
+    reeferViolation: diag.reeferViolation,
+    lifoViolation: diag.lifoViolation,
+    roadSecurement: diag.roadSecurement,
     boundsViolationIds: diag.boundsViolationIds,
     cloneOfUid,
     offendingBoxIds: Array.from(offendingSet),

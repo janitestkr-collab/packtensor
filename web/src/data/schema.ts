@@ -1,8 +1,8 @@
 /**
- * PackTensor Stage 5 SSOT Data Contract
+ * PackTensor Stage 5.8 SSOT Data Contract
  *
  * Backed by `src/data/epochs.json` exported from the PackTensor Python
- * validator & solver suite, with exact Python-TS verifier parity.
+ * validator & solver suite (9 physical laws, 39/39 Python-TS parity).
  */
 
 export type CargoClass = 'heavy' | 'standard' | 'fragile' | 'cold';
@@ -10,12 +10,67 @@ export type CargoClass = 'heavy' | 'standard' | 'fragile' | 'cold';
 export type MinerId = 'baseline_ffd' | 'sa_ep' | 'beam_lns' | 'cheater';
 
 export type AttackId =
+  | 'crush_fragile'
   | 'overlap'
   | 'floating_gravity'
-  | 'crush_fragile'
-  | 'clone_replay';
+  | 'clone_replay'
+  | 'lifo_violation'
+  | 'road_tipping'
+  | 'reefer_airflow_block';
 
 export type ScenarioId = 'freight_40ft' | 'ecommerce_mixed' | 'cold_chain';
+
+export type FrictionMaterial =
+  | 'wood_on_wood'
+  | 'metal_on_wood'
+  | 'carton_on_plywood'
+  | 'steel_on_steel'
+  | 'anti_slip_mat';
+
+export type BlockingDirection = '-x' | '+x' | '-y' | '+y';
+
+export type BlockingFlags = Record<BlockingDirection, boolean>;
+
+export interface RoadUnitSecurement {
+  blocking: BlockingFlags;
+  lashing_daN: number;
+}
+
+export interface RoadSecurementReport {
+  enabled: boolean;
+  units: Record<string, RoadUnitSecurement>;
+  lashing_daN: number;
+}
+
+export interface LoadingStep {
+  step: number;
+  box_id: string;
+  stop_seq: number;
+  pos_mm: [number, number, number];
+  size_mm: [number, number, number];
+  cumulative_kg: number;
+  blocking_flags: BlockingFlags;
+  blocking: BlockingFlags;
+  lashing_daN: number;
+}
+
+export interface StandardsCitations {
+  '49 CFR 393.102': string;
+  '23 CFR 658.17': string;
+  'EN 12195-1:2010': string;
+  'ISO 668:2020': string;
+  'ISO 1496-2:2018': string;
+  scope: string;
+}
+
+export interface ReferenceFreightRates {
+  reference_only: boolean;
+  unit: string;
+  live: boolean;
+  basis: string;
+  sources: Record<string, string>;
+  ranges: Record<string, [number, number]>;
+}
 
 export interface RawBoxSpec {
   id: string;
@@ -24,6 +79,9 @@ export interface RawBoxSpec {
   rotations: number;
   max_load_kg: number;
   item_class: string;
+  stop_seq?: number;
+  material?: FrictionMaterial | string;
+  lashing_capacity_daN?: number;
 }
 
 export interface RawPlacement {
@@ -34,11 +92,16 @@ export interface RawPlacement {
 
 export interface RawManifest {
   name: string;
+  scenario_id?: string;
   container: [number, number, number];
   boxes: RawBoxSpec[];
   seed: string;
-  block_hash: string | null;
-  epoch: number;
+  block_hash?: string | null;
+  epoch?: number;
+  road_securement?: boolean;
+  max_payload_kg?: number;
+  reefer_max_load_height_mm?: number;
+  lashing_capacity_daN?: number;
 }
 
 export interface RawVerificationResult {
@@ -51,11 +114,21 @@ export interface RawVerificationResult {
   crush_ratio: number | null;
   load_kg?: number | Record<string, number>;
   max_load_kg?: number;
+  payload_kg?: number;
+  max_payload_kg?: number;
   utilization?: number;
   volume_mm3?: number;
   cog_mm?: [number, number, number];
   offset_pct?: [number, number];
   stranded?: string[];
+  road_securement?: RoadSecurementReport;
+  axle_check?: string;
+  axle_weights_verified?: boolean;
+  direction?: BlockingDirection;
+  lashing_daN?: number;
+  top_mm?: number;
+  limit_mm?: number;
+  obstruction?: 'rear' | 'above';
 }
 
 export interface ContainerSpec {
@@ -64,6 +137,8 @@ export interface ContainerSpec {
   lengthMm: number; // Three.js X axis (Python X: 0 = front bulkhead, L = rear doors)
   widthMm: number; // Three.js Z axis (Python Y: 0 = far wall, W = near wall)
   heightMm: number; // Three.js Y axis (Python Z: 0 = floor, H = ceiling)
+  maxPayloadKg: number;
+  reeferMaxLoadHeightMm: number | null;
   /** Exact Python verifier CoG axle bounds: L 40–60%, W 35–65% */
   safeCogBox: {
     xMinRatio: number;
@@ -93,6 +168,10 @@ export interface PlacedBox {
   /** Allowed rotations from manifest (2 = upright only, 6 = full 3D) */
   rotations: number;
   uprightOnly: boolean;
+  /** Multi-stop LIFO delivery sequence (1 = unloaded first at rear doors +x) */
+  stopSeq: number;
+  /** Surface friction pair for FMCSA 49 CFR 393.102 / EN 12195-1 */
+  material: string;
   /** True when the box did not fit in Truck 1 and waits on the loading dock */
   stranded?: boolean;
   /** Original Python [x, y, z] mm coordinates on Truck 2 (before visual dock shift) */
@@ -128,6 +207,25 @@ export interface CrushViolation {
   crushRatio: number | null;
 }
 
+export interface RoadViolation {
+  kind: 'road_tipping' | 'road_sliding';
+  boxId: string;
+  direction?: BlockingDirection;
+  lashingDaN?: number;
+}
+
+export interface ReeferViolation {
+  boxId: string;
+  topMm: number;
+  limitMm: number;
+}
+
+export interface LifoViolation {
+  earlierBoxId: string;
+  laterBoxId: string;
+  obstruction: 'rear' | 'above';
+}
+
 export interface SupportEdge {
   upperId: string;
   lowerId: string; // 'FLOOR' if resting on container floor
@@ -135,10 +233,23 @@ export interface SupportEdge {
   transferredKg: number;
 }
 
+export type InvariantKey =
+  | 'bounds'
+  | 'overlap'
+  | 'support'
+  | 'crush'
+  | 'cog'
+  | 'uniqueness'
+  | 'road_securement'
+  | 'reefer_airflow'
+  | 'lifo_sequence';
+
 export interface InvariantStatus {
-  key: 'bounds' | 'overlap' | 'support' | 'crush' | 'cog' | 'uniqueness';
+  key: InvariantKey;
   label: string;
+  standardTag: string;
   passed: boolean;
+  applicable: boolean;
   detail: string;
 }
 
@@ -157,6 +268,7 @@ export interface VerificationResult {
   strandedCount: number;
   trucksRequired: number;
   totalMassKg: number;
+  maxPayloadKg: number;
   cogMm: { x: number; y: number; z: number };
   offsetPct: [number, number];
   cogInSafeZone: boolean;
@@ -164,6 +276,10 @@ export interface VerificationResult {
   overlaps: OverlapViolation[];
   floating: SupportViolation[];
   crushes: CrushViolation[];
+  roadViolation: RoadViolation | null;
+  reeferViolation: ReeferViolation | null;
+  lifoViolation: LifoViolation | null;
+  roadSecurement: RoadSecurementReport;
   boundsViolationIds: string[];
   cloneOfUid: string | null;
   offendingBoxIds: string[];
@@ -192,6 +308,8 @@ export interface MinerSubmission {
   cheatSummary?: string;
   rawLayout: RawPlacement[];
   placements: PlacedBox[];
+  loadingSequence: LoadingStep[];
+  totalLashingDaN: number;
 }
 
 export interface CheaterAttackSubmission {
@@ -210,6 +328,10 @@ export interface CheaterAttackSubmission {
   maxLoadKg: number | null;
   firstUid: string | null;
   layoutHash: string | null;
+  direction?: BlockingDirection | null;
+  topMm?: number | null;
+  limitMm?: number | null;
+  obstruction?: 'rear' | 'above' | null;
   commitHash: string;
   nonce: string;
   ssotVerifyMs: number;
@@ -247,7 +369,8 @@ export interface PackingScenario {
   manifest: RawManifest;
   container: ContainerSpec;
   miners: Record<MinerId, MinerSubmission>;
-  attacks: Record<AttackId, CheaterAttackSubmission>;
+  attacks: Partial<Record<AttackId, CheaterAttackSubmission>>;
+  attackOrder: AttackId[];
   localUids: string[];
   yumaWeights: number[];
   weightsPlan: WeightsPlan;
@@ -274,6 +397,9 @@ export interface PackTensorEpochDataset {
   units: string;
   mode: string;
   syntheticCargo: boolean;
+  laws9: string[];
+  standardsCitations: StandardsCitations;
+  referenceFreightRates: ReferenceFreightRates;
   chain: ChainSnapshot;
   benchmark: BenchmarkStats;
   scenarios: Record<ScenarioId, PackingScenario>;

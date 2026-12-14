@@ -79,7 +79,8 @@ def hotkey(name):
 def validate(m):
     if (type(m) is not dict or not {"container", "boxes", "seed"} <= m.keys()
             or m.keys() - {"name", "container", "boxes", "seed", "block_hash", "epoch", "road_securement",
-                            "reefer_max_load_height_mm", "max_payload_kg", "lashing_capacity_daN", "scenario_id"}
+                            "reefer_max_load_height_mm", "max_payload_kg", "lashing_capacity_daN", "scenario_id",
+                            "vehicle_profile", "suspension", "cab_type"}
             or not vector(m["container"], 1) or type(m["boxes"]) is not list
             or not 1 <= len(m["boxes"]) <= 40 or type(m["seed"]) is not str
             or not 1 <= len(m["seed"]) <= 128 or type(m.get("name","")) is not str
@@ -88,6 +89,10 @@ def validate(m):
         raise ValueError("invalid manifest")
     if type(m.get("road_securement", False)) is not bool or type(m.get("scenario_id", "")) is not str:
         raise ValueError("invalid profile")
+    if (type(m.get("vehicle_profile", False)) is not bool and m["vehicle_profile"] != "class8_40ft"
+            or m.get("suspension", "air_ride") not in ("air_ride", "leaf_spring")
+            or m.get("cab_type", "day_cab") not in ("day_cab", "sleeper_cab")):
+        raise ValueError("unsupported vehicle or suspension")
     for key, low, high in (("max_payload_kg", 1, 1000000),
                            ("reefer_max_load_height_mm", 1, m["container"][2]),
                            ("lashing_capacity_daN", 0, 1000000)):

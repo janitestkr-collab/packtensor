@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 
 from .verifier import verify
+from .manifest import equipment, heavy_freight
+from .solvers import MinerA_FFD, MinerD_Cheater
 
 
 def cases():
@@ -69,6 +71,23 @@ def cases():
         a = unit(kg=kg)
         yield case("max_payload" if kg>26480 else "payload_at_limit",[a],[place(a,40)],
                    max_payload_kg=26480)
+
+    m = heavy_freight()
+    baseline = MinerA_FFD().solve(m)
+    for name, layout in (("axle_balanced",baseline),
+                         ("axle_overload",MinerD_Cheater().solve(m,baseline,"axle_overload"))):
+        yield dict(name=name,manifest=m,layout=layout,expected=verify(m,layout))
+    a = dict(unit(size=(4000,1400,800),kg=14000),material="anti_slip_mat")
+    yield case("tire_overload",[a],[place(a,4016,136)],**equipment())
+    a = unit(size=(1000,1000,800),kg=4501)
+    yield case("floor_bearing",[a],[place(a,5516,676)],**equipment())
+    a = unit(size=(1500,1300,800),kg=6500)
+    yield case("lashing_overload",[a],[place(a,5266,526)],**equipment())
+    a = unit(size=(1200,1000,800),kg=500,limit=600)
+    b = unit("b",(1200,1000,800),kg=300)
+    for name in ("air_ride","leaf_spring"):
+        yield case(name,[a,b],[place(a,5416,676),place(b,5416,676,800)],
+                   suspension=name,**equipment())
 
 
 if __name__ == "__main__":

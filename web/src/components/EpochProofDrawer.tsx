@@ -5,8 +5,8 @@ import {
   BenchmarkStats,
   ChainSnapshot,
   PackingScenario,
+  StandardsCitations,
 } from '../data/schema';
-import { ATTACK_ORDER } from '../data/scenarios';
 import { FinneyLiveState, shortHash } from '../engine/finneyRpc';
 import {
   recomputeCanonicalGeometryHash,
@@ -19,6 +19,7 @@ interface EpochProofDrawerProps {
   scenario: PackingScenario;
   chain: ChainSnapshot;
   benchmark: BenchmarkStats;
+  standards: StandardsCitations;
   finney: FinneyLiveState;
   activeAttack: AttackId;
   onInspectAttack: (attackId: AttackId) => void;
@@ -39,6 +40,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
   scenario,
   chain,
   benchmark,
+  standards,
   finney,
   activeAttack,
   onInspectAttack,
@@ -125,7 +127,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
           }
         }
 
-        const clone = scenario.attacks.clone_replay;
+        const clone = scenario.attacks.clone_replay!;
         const [cloneCommit, cloneGeom] = await Promise.all([
           recomputeCommitHash(scenario.manifest, clone.commitKey, clone.rawLayout, clone.nonce),
           recomputeCanonicalGeometryHash(scenario.manifest, clone.rawLayout),
@@ -215,7 +217,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
     },
   ];
 
-  const cloneAttack = scenario.attacks.clone_replay;
+  const cloneAttack = scenario.attacks.clone_replay!;
   const wp = scenario.weightsPlan;
   const sybil = scenario.sybilInvariance;
 
@@ -510,11 +512,14 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
           <section className="proof-section">
             <div className="proof-section__head">
               <h3 className="proof-section__title">Adversarial rejection vectors</h3>
-              <span className="proof-status proof-status--crimson">4/4 Rejected</span>
+              <span className="proof-status proof-status--crimson">
+                {scenario.attackOrder.length}/{scenario.attackOrder.length} Rejected
+              </span>
             </div>
             <div className="attack-jump-grid">
-              {ATTACK_ORDER.map((aid) => {
+              {scenario.attackOrder.map((aid) => {
                 const atk = scenario.attacks[aid];
+                if (!atk) return null;
                 const isSelected = activeAttack === aid;
                 return (
                   <button
@@ -535,7 +540,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
             </div>
           </section>
 
-          {/* 5. Reproducible Local Audit */}
+          {/* 5. Reproducible Local Audit & Scope */}
           <section className="proof-section">
             <div className="proof-section__head">
               <h3 className="proof-section__title">Reproducible local audit</h3>
@@ -563,12 +568,16 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
               </div>
             )}
             <div className="audit-receipt">
-              <span>82/82 Python Engine</span>
-              <span>24/24 Python-TS Parity</span>
+              <span>142/142 Python Engine</span>
+              <span>39/39 Python-TS Parity</span>
               <span className="mono">
                 {benchmark.medianMs.toFixed(2)} ms Median (n={benchmark.n})
               </span>
             </div>
+            <p className="sybil-footnote">
+              Standards: 49 CFR 393.102, 23 CFR 658.17, EN 12195-1:2010, ISO 668:2020, ISO
+              1496-2:2018. {standards.scope}
+            </p>
           </section>
         </div>
       </div>

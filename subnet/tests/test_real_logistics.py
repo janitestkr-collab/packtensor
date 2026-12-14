@@ -123,7 +123,7 @@ def test_full_replay(scenario):
     assert set(e["laws_9"]) == set(LAWS) and len(LAWS)==9
     assert e["miners"]["A"]["trucks"] == 2 and c["trucks"] == 1 and not c["stranded"]
     assert canonical(m,c["layout"][::-1]) == c["layout_hash"]
-    assert c["road_securement"]["enabled"] and not c["axle_weights_verified"]
+    assert c["road_securement"]["enabled"] and c["axle_weights_verified"]
     assert c["loading_sequence"] == build_loading_sequence(m,c["layout"][::-1])
     assert_sequence(m,c["layout"],c["loading_sequence"])
     assert e["attacks"]["clone_replay"]["first_uid"] == "C"
@@ -188,6 +188,7 @@ def test_http_erp(network,fmt,count):
     assert len(res["layout"]) == count and res["verification"]["valid"]
     assert res["reference_freight_rates"]["reference_only"] and len(res["laws_9"]) == 9
     assert res["verification"] == verify(m,res["layout"])
+    assert res["vehicle_dynamics"] == res["verification"]["vehicle_dynamics"]
     assert_sequence(m,res["layout"],res["loading_sequence"])
 
 
@@ -199,5 +200,6 @@ def test_http_payload_split(network):
         status, res = request(port,"/v1/pack",m)
     assert status == 200 and res["trucks_required"] == 2
     assert all(t["payload_kg"] == 18 for t in res["verification"])
+    assert res["vehicle_dynamics"] == [t["vehicle_dynamics"] for t in res["verification"]]
     for steps,layout in zip(res["loading_sequence"],res["layout"]):
         assert_sequence(m,layout,steps)

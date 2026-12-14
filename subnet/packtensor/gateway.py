@@ -36,6 +36,7 @@ class Gateway:
             except ValueError:
                 return 422, {"error":"no feasible loading order"}
             trucks.append(dict(layout=layout, winning_uid=-neg_uid,
+                               vehicle_dynamics=verified.get("vehicle_dynamics"),
                                laws_9=law_results(remaining, verified), verification=verified,
                                loading_sequence=steps,
                                canonical_sha256=winner["layout_hash"],
@@ -48,6 +49,7 @@ class Gateway:
         if len(trucks) == 1:
             return 200, dict(trucks_required=1, **common, **trucks[0])
         return 200, dict(trucks_required=len(trucks), **common,
+                         vehicle_dynamics=[t["vehicle_dynamics"] for t in trucks],
                          laws_9=[t["laws_9"] for t in trucks],
                          verification=[t["verification"] for t in trucks],
                          loading_sequence=[t["loading_sequence"] for t in trucks],

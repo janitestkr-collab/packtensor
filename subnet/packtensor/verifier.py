@@ -8,6 +8,8 @@ from math import prod
 
 import numpy as np
 
+from . import vehicle_dynamics as vehicle
+
 
 def orientations(box):
     return _orientations(*box["size"], box["rotations"])
@@ -59,7 +61,8 @@ def blocking_flags(lo, hi, dims, container, x, y, z):
 
 def road_check(manifest, items, positions, sizes, flags):
     """Separate acceleration cases. Round the largest force up to whole daN."""
-    enabled = manifest.get("road_securement", False) or any("material" in b for b in manifest["boxes"])
+    enabled = (vehicle.enabled(manifest) or manifest.get("road_securement", False)
+               or any("material" in b for b in manifest["boxes"]))
     summary = {}
     total = 0
     for b, p, (dx, dy, dz), blocked in zip(items, positions, sizes, flags):
@@ -184,10 +187,18 @@ def verify(manifest, layout):
                           obstruction="rear" if rear[i,j] else "above")
     volume = sum(map(prod, sizes))
     fill = volume / prod(container)
-    return dict(valid=True, score=fill, utilization=fill, volume_mm3=volume,
+    result = dict(valid=True, score=fill, utilization=fill, volume_mm3=volume,
                 payload_kg=mass, max_payload_kg=cap, road_securement=road,
                 axle_check="payload_and_cog_proxy", axle_weights_verified=False,
                 cog_mm=cog, offset_pct=[50 * offsets[k] / (mass * container[k]) for k in (0, 1)],
                 load_kg={i: float(f) for i, f in zip(ids, loads)},
                 support_pct=dict(zip(ids, (100 * support / base).tolist())),
                 stranded=sorted(boxes.keys() - seen))
+    if vehicle.enabled(manifest):
+        report = vehicle.evaluate_drive_cycle(manifest, layout, result,
+                                              manifest.get("suspension", "air_ride"))
+        if report["violation_type"]:
+            return reject(report["violation_type"], *ids, vehicle_dynamics=report,
+                          axle_weights_verified=report["axle_weights_verified"])
+        result.update(axle_check="class8_beam", axle_weights_verified=True, vehicle_dynamics=report)
+    return result

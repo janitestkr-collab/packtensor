@@ -13,12 +13,15 @@ from .verifier import LAWS, verify
 STANDARDS = {
     "49 CFR 393.102": "https://www.law.cornell.edu/cfr/text/49/393.102",
     "23 CFR 658.17": "https://www.law.cornell.edu/cfr/text/23/658.17",
+    "295/75R22.5 G cold pressure": "https://www.doublecointires.com/wp-content/uploads/DC-TBR-LOAD-INFLATION-CHARTS-2025-English.pdf#page=3",
+    "ASTM D4169-16 medium truck PSD": "https://www.iopp.org/files/IOPP_TPC_Standards_Update_9-10-14.pdf#page=7",
     "EN 12195-1:2010": "https://accord-checkout.bsigroup.com/products/load-restraining-on-road-vehicles-safety-calculation-of-securing-forces",
     "ISO 668:2020": "https://www.iso.org/standard/76912.html",
     "ISO 1496-2:2018": "https://www.iso.org/standard/67458.html",
     "scope": ("Model inputs from REAL_LOGISTICS_SPEC.md include equipment dimensions, load line, "
-              "friction and blocking thresholds. Payload and CoG are proxies only. "
-              "No axle-scale, bridge formula, tiedown rating or compliance certification."),
+              "friction and blocking thresholds. Class-8 estimates use REAL_VEHICLE_DYNAMICS_SPEC.md. "
+              "Static tire ratings gate acceptance. Check stress_warning for modeled cornering overload "
+              "or wheel lift. No axle-scale, bridge formula, tiedown rating or compliance certification."),
 }
 RATES = {
     "reference_only": True, "unit": "USD/40ft FEU", "live": False,
@@ -173,8 +176,12 @@ def ingest(data):
     if fmt not in PARSERS or ("data" in data) == ("payload" in data):
         raise ValueError("expected format and one payload")
     m = PARSERS[fmt](data.get("data", data.get("payload")))
-    if data.keys() - {"format", "data", "payload", "max_payload_kg", "reefer_max_load_height_mm"}:
+    if data.keys() - {"format", "data", "payload", "max_payload_kg", "reefer_max_load_height_mm",
+                      "cab_type", "suspension"}:
         raise ValueError("unexpected overrides")
+    for key in ("cab_type", "suspension"):
+        if key in data:
+            m[key] = data[key]
     for key in ("max_payload_kg", "reefer_max_load_height_mm"):
         if key in data:
             m[key] = min(integer(data[key]), m.get(key, m["container"][2]))

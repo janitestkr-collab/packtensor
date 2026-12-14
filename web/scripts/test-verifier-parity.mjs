@@ -32,7 +32,7 @@ function assertApprox(caseName, field, actual, expected, eps = 1e-9) {
   return true;
 }
 
-console.log(`Running PackTensor Python-TS Verifier Parity Suite (${vectors.cases.length} vectors)...`);
+console.log(`Running PackTensor Python-TS 9-Law Verifier Parity Suite (${vectors.cases.length} vectors)...`);
 
 for (const tc of vectors.cases) {
   const actual = verifyRawLayout(tc.manifest, tc.layout);
@@ -62,10 +62,40 @@ for (const tc of vectors.cases) {
         ok = assertApprox(tc.name, `cog_mm[${k}]`, actual.cog_mm?.[k], exp.cog_mm[k], 1e-6) && ok;
       }
     }
+    if (exp.direction !== undefined) {
+      ok = assertEq(tc.name, 'direction', actual.direction, exp.direction) && ok;
+    }
+    if (exp.lashing_daN !== undefined) {
+      ok = assertEq(tc.name, 'lashing_daN', actual.lashing_daN, exp.lashing_daN) && ok;
+    }
+    if (exp.top_mm !== undefined) {
+      ok = assertEq(tc.name, 'top_mm', actual.top_mm, exp.top_mm) && ok;
+    }
+    if (exp.limit_mm !== undefined) {
+      ok = assertEq(tc.name, 'limit_mm', actual.limit_mm, exp.limit_mm) && ok;
+    }
+    if (exp.obstruction !== undefined) {
+      ok = assertEq(tc.name, 'obstruction', actual.obstruction, exp.obstruction) && ok;
+    }
+    if (exp.payload_kg !== undefined) {
+      ok = assertEq(tc.name, 'payload_kg', actual.payload_kg, exp.payload_kg) && ok;
+    }
+    if (exp.max_payload_kg !== undefined) {
+      ok = assertEq(tc.name, 'max_payload_kg', actual.max_payload_kg, exp.max_payload_kg) && ok;
+    }
   } else {
     ok = assertApprox(tc.name, 'score', actual.score, exp.score, 1e-9) && ok;
     ok = assertEq(tc.name, 'volume_mm3', actual.volume_mm3, exp.volume_mm3) && ok;
     ok = assertEq(tc.name, 'stranded', actual.stranded, exp.stranded) && ok;
+    if (exp.payload_kg !== undefined) {
+      ok = assertEq(tc.name, 'payload_kg', actual.payload_kg, exp.payload_kg) && ok;
+    }
+    if (exp.max_payload_kg !== undefined) {
+      ok = assertEq(tc.name, 'max_payload_kg', actual.max_payload_kg, exp.max_payload_kg) && ok;
+    }
+    if (exp.road_securement !== undefined) {
+      ok = assertEq(tc.name, 'road_securement', actual.road_securement, exp.road_securement) && ok;
+    }
     for (let k = 0; k < 3; k++) {
       ok = assertApprox(tc.name, `cog_mm[${k}]`, actual.cog_mm?.[k], exp.cog_mm[k], 1e-6) && ok;
     }
@@ -77,7 +107,7 @@ for (const tc of vectors.cases) {
     }
   }
 
-  // Also ensure UI wrapper verifyPacking never contradicts raw verdict or claims 6/6 on failure
+  // Also ensure UI wrapper verifyPacking never contradicts raw verdict or claims 9/9 on failure
   const [L, W, H] = tc.manifest.container;
   const uiSpec = {
     id: tc.name,
@@ -85,10 +115,13 @@ for (const tc of vectors.cases) {
     lengthMm: L,
     widthMm: W,
     heightMm: H,
+    maxPayloadKg: tc.manifest.max_payload_kg ?? 26480,
+    reeferMaxLoadHeightMm: tc.manifest.reefer_max_load_height_mm ?? null,
     safeCogBox: { xMinRatio: 0.4, xMaxRatio: 0.6, zMinRatio: 0.35, zMaxRatio: 0.65 },
   };
   const uiRes = verifyPacking(uiSpec, tc.manifest, tc.layout, { ssotScore: 0.5, yumaWeight: 0.9 });
   ok = assertEq(tc.name, 'ui.passed', uiRes.passed, exp.valid) && ok;
+  ok = assertEq(tc.name, 'ui.totalInvariantCount', uiRes.totalInvariantCount, 9) && ok;
   if (!exp.valid) {
     ok = assertEq(tc.name, 'ui.verdict', uiRes.verdict, 'SLASHED') && ok;
     ok = assertEq(tc.name, 'ui.score', uiRes.score, 0) && ok;
@@ -97,6 +130,8 @@ for (const tc of vectors.cases) {
       console.error(`  [FAIL] ${tc.name} :: ui reported ${uiRes.passedInvariantCount}/${uiRes.totalInvariantCount} on invalid layout`);
       ok = false;
     }
+  } else {
+    ok = assertEq(tc.name, 'ui.passedInvariantCount', uiRes.passedInvariantCount, 9) && ok;
   }
 
   if (ok) {
@@ -108,7 +143,7 @@ for (const tc of vectors.cases) {
 
 console.log(`Parity Vectors: ${passed}/${vectors.cases.length} PASS`);
 
-// Verify P2 floor-load conservation + live commit/geometry hash recomputation across all 3 epochs
+// Verify floor-load conservation + road securement parity + SHA-256 commit/geometry hash across all 3 epochs & attacks
 let epochChecksPassed = 0;
 let epochChecksFailed = 0;
 
@@ -121,6 +156,8 @@ for (let ei = 0; ei < epochs.epochs.length; ei++) {
     lengthMm: L,
     widthMm: W,
     heightMm: H,
+    maxPayloadKg: ep.manifest.max_payload_kg ?? 26480,
+    reeferMaxLoadHeightMm: ep.manifest.reefer_max_load_height_mm ?? null,
     safeCogBox: { xMinRatio: 0.4, xMaxRatio: 0.6, zMinRatio: 0.35, zMaxRatio: 0.65 },
   };
 
@@ -135,22 +172,46 @@ for (let ei = 0; ei < epochs.epochs.length; ei++) {
       .reduce((acc, e) => acc + e.transferredKg, 0);
 
     const massOk = Math.abs(floorSum - res.totalMassKg) < 1e-6;
+    const roadOk = JSON.stringify(res.roadSecurement) === JSON.stringify(m.road_securement);
     const commitHex = await recomputeCommitHash(ep.manifest, uid, m.layout, m.nonce);
     const geomHex = await recomputeCanonicalGeometryHash(ep.manifest, m.layout);
     const hashOk = commitHex === m.commit && geomHex === m.layout_hash;
 
-    if (res.passed && massOk && hashOk) {
+    if (res.passed && res.passedInvariantCount === 9 && massOk && roadOk && hashOk) {
       epochChecksPassed++;
     } else {
       epochChecksFailed++;
       console.error(
-        `  [FAIL] epoch[${ei}] Miner ${uid}: passed=${res.passed}, floorSum=${floorSum.toFixed(2)} vs mass=${res.totalMassKg}, commitMatch=${commitHex === m.commit}, geomMatch=${geomHex === m.layout_hash}`,
+        `  [FAIL] epoch[${ei}] Miner ${uid}: passed=${res.passed}, inv=${res.passedInvariantCount}/9, massOk=${massOk}, roadOk=${roadOk}, hashOk=${hashOk}`,
+      );
+    }
+  }
+
+  for (const [atkKey, atk] of Object.entries(ep.attacks)) {
+    const res = verifyPacking(uiSpec, ep.manifest, atk.layout, {
+      ssotScore: 0,
+      yumaWeight: 0,
+      cloneOfUid: atk.first_uid ?? null,
+      forcedOffendingIds: atk.offending_box_ids,
+    });
+    const commitHex = await recomputeCommitHash(ep.manifest, atkKey, atk.layout, atk.nonce);
+    const ok =
+      !res.passed &&
+      res.violationType === atk.violation_type &&
+      commitHex === atk.commit &&
+      res.passedInvariantCount < 9;
+    if (ok) {
+      epochChecksPassed++;
+    } else {
+      epochChecksFailed++;
+      console.error(
+        `  [FAIL] epoch[${ei}] Attack ${atkKey}: passed=${res.passed}, vtype=${res.violationType} vs ${atk.violation_type}, commitOk=${commitHex === atk.commit}, inv=${res.passedInvariantCount}/9`,
       );
     }
   }
 }
 
-console.log(`Epoch Floor-DAG & SHA-256 Recompute Checks: ${epochChecksPassed}/${epochChecksPassed + epochChecksFailed} PASS`);
+console.log(`Epoch Floor-DAG, Road Securement, Attack & SHA-256 Checks: ${epochChecksPassed}/${epochChecksPassed + epochChecksFailed} PASS`);
 
 if (failed > 0 || epochChecksFailed > 0) {
   process.exit(1);

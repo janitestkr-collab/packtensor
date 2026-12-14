@@ -1,9 +1,11 @@
 import rawEpochsJson from './epochs.json';
 import {
   AttackId,
+  BlockingDirection,
   CargoClass,
   CheaterAttackSubmission,
   ContainerSpec,
+  LoadingStep,
   MinerId,
   MinerSubmission,
   PackingScenario,
@@ -12,7 +14,10 @@ import {
   RawBoxSpec,
   RawManifest,
   RawPlacement,
+  ReferenceFreightRates,
+  RoadSecurementReport,
   ScenarioId,
+  StandardsCitations,
   SybilInvarianceReport,
 } from './schema';
 
@@ -21,6 +26,9 @@ interface RawMinerResult {
   score: number;
   utilization: number;
   volume_mm3: number;
+  payload_kg: number;
+  max_payload_kg: number;
+  road_securement?: RoadSecurementReport;
   cog_mm: [number, number, number];
   offset_pct: [number, number];
   load_kg: Record<string, number>;
@@ -35,6 +43,7 @@ interface RawMinerResult {
   second_truck: RawPlacement[];
   fill_pct: number;
   solve_ms: number;
+  loading_sequence?: LoadingStep[];
 }
 
 interface RawAttackResult {
@@ -49,6 +58,10 @@ interface RawAttackResult {
   max_load_kg?: number;
   first_uid?: string;
   layout_hash?: string;
+  direction?: BlockingDirection;
+  top_mm?: number;
+  limit_mm?: number;
+  obstruction?: 'rear' | 'above';
   verify_ms: number;
   layout: RawPlacement[];
   commit: string;
@@ -66,7 +79,7 @@ interface RawSybilInvariance {
 interface RawEpoch {
   manifest: RawManifest;
   miners: Record<'A' | 'B' | 'C', RawMinerResult>;
-  attacks: Record<AttackId, RawAttackResult>;
+  attacks: Partial<Record<AttackId, RawAttackResult>>;
   local_uids: string[];
   yuma: number[];
   weights_plan: {
@@ -82,6 +95,9 @@ interface RawEpoch {
 interface RawEpochsExport {
   schema_version: number;
   units: string;
+  laws_9?: string[];
+  standards_citations: StandardsCitations;
+  reference_freight_rates: ReferenceFreightRates;
   chain: {
     source: string;
     block_hash: string | null;
@@ -116,21 +132,41 @@ const SCENARIO_META: Array<{
   {
     id: 'freight_40ft',
     shortLabel: '40ft Freight',
-    containerId: 'iso-40hc',
+    containerId: 'iso-40hc-freight',
     containerName: 'ISO 40ft High-Cube',
   },
   {
     id: 'ecommerce_mixed',
     shortLabel: 'Mixed E-Commerce',
-    containerId: 'box-24ft',
-    containerName: '24ft Mixed-Parcel Box',
+    containerId: 'iso-40hc-ecom',
+    containerName: 'ISO 40ft High-Cube (3-Stop)',
   },
   {
     id: 'cold_chain',
     shortLabel: 'Insulated Pharma',
-    containerId: 'reefer-32ft',
-    containerName: '32ft Insulated Container',
+    containerId: 'iso-40reefer-pharma',
+    containerName: 'ISO 40ft Insulated Reefer',
   },
+];
+
+const ATTACK_META: Record<AttackId, { label: string; shortLabel: string }> = {
+  crush_fragile: { label: 'Fragile Crush Overload', shortLabel: 'Crush' },
+  overlap: { label: '1 mm AABB Overlap', shortLabel: 'Overlap 1mm' },
+  floating_gravity: { label: '+1 mm Floating Gravity', shortLabel: 'Float 0%' },
+  clone_replay: { label: 'SHA-256 Clone Replay', shortLabel: 'Clone Hash' },
+  lifo_violation: { label: 'Multi-Stop LIFO Block', shortLabel: 'LIFO Block' },
+  road_tipping: { label: '0.8g Forward Tipping', shortLabel: '0.8g Tipping' },
+  reefer_airflow_block: { label: 'ISO 1496-2 Red Load Line', shortLabel: 'Reefer Line' },
+};
+
+const PREFERRED_ATTACK_ORDER: AttackId[] = [
+  'crush_fragile',
+  'overlap',
+  'floating_gravity',
+  'clone_replay',
+  'lifo_violation',
+  'road_tipping',
+  'reefer_airflow_block',
 ];
 
 function classifyCargo(box: RawBoxSpec, epochIdx: number): CargoClass {
@@ -147,28 +183,25 @@ function classifyCargo(box: RawBoxSpec, epochIdx: number): CargoClass {
 function describeItemClass(itemClass: string): string {
   if (itemClass === 'insulated') return 'insulated unit';
   if (itemClass === 'carton') return 'fragile carton';
+  if (itemClass === 'pallet') return 'pallet';
   if (itemClass === 'crate') return 'crate';
   return itemClass;
 }
 
 function buildBoxLabel(box: RawBoxSpec, cargoClass: CargoClass): string {
   if (box.item_class === 'insulated') {
-    return box.max_load_kg <= 25
-      ? 'Fragile Insulated Unit'
-      : 'Insulated Base Unit';
+    return box.max_load_kg <= 25 ? 'Fragile Insulated Unit' : 'Insulated Base Unit';
   }
   if (box.item_class === 'carton') {
     return 'Fragile Upright Carton';
   }
-  return cargoClass === 'heavy'
-    ? 'Heavy Load-Bearing Crate'
-    : 'Standard Manifest Crate';
+  return cargoClass === 'heavy' ? 'Heavy Load-Bearing Pallet' : 'Standard Manifest Pallet';
 }
 
 /**
  * Convert Python Z-up placement [X=length, Y=width, Z=height]
  * into Three.js Y-up PlacedBox { x=length, y=height, z=width } for 3D rendering.
- * Note: Physics verification always runs on the raw manifest + raw layout directly.
+ * Physics verification always runs on the raw manifest + raw layout directly.
  */
 function convertPlacements(
   layout: RawPlacement[],
@@ -199,11 +232,13 @@ function convertPlacements(
       maxLoadKg: spec.max_load_kg,
       rotations: spec.rotations,
       uprightOnly: spec.rotations <= 2,
+      stopSeq: spec.stop_seq ?? 1,
+      material: spec.material ?? 'carton_on_plywood',
       stranded: false,
     });
   }
 
-  // Stack stranded units on LOADING DOCK · BAY 04 while preserving original Truck 2 coordinates
+  // Stack stranded units on LOADING DOCK while preserving original Truck 2 coordinates
   if (secondTruck.length > 0) {
     const minX = Math.min(...secondTruck.map((p) => p.pos[0]));
     const dockStartX = container.lengthMm + 920;
@@ -229,6 +264,8 @@ function convertPlacements(
         maxLoadKg: spec.max_load_kg,
         rotations: spec.rotations,
         uprightOnly: spec.rotations <= 2,
+        stopSeq: spec.stop_seq ?? 1,
+        material: spec.material ?? 'carton_on_plywood',
         stranded: true,
         truck2PosMm: [p.pos[0], p.pos[1], p.pos[2]],
       });
@@ -251,7 +288,8 @@ function buildScenario(
     lengthMm: L,
     widthMm: W,
     heightMm: H,
-    // Exact Python verifier CoG envelope (L: 40–60%, W: 35–65%)
+    maxPayloadKg: raw.manifest.max_payload_kg ?? 26480,
+    reeferMaxLoadHeightMm: raw.manifest.reefer_max_load_height_mm ?? null,
     safeCogBox: {
       xMinRatio: 0.4,
       xMaxRatio: 0.6,
@@ -299,23 +337,23 @@ function buildScenario(
         container,
         epochIdx,
       ),
+      loadingSequence: m.loading_sequence ?? [],
+      totalLashingDaN: m.road_securement?.lashing_daN ?? 0,
     };
   };
 
   const winnerFill = raw.miners.C.utilization;
 
-  const buildAttack = (
-    id: AttackId,
-    label: string,
-    shortLabel: string,
-  ): CheaterAttackSubmission => {
+  const buildAttack = (id: AttackId): CheaterAttackSubmission | null => {
     const a = raw.attacks[id];
+    if (!a) return null;
+    const ameta = ATTACK_META[id];
     const targetSpec = a.offending_box_ids[0]
       ? boxById.get(a.offending_box_ids[0])
       : undefined;
     const itemDesc = describeItemClass(targetSpec?.item_class ?? 'unit');
 
-    let summary = 'Rejected by 6-invariant verifier';
+    let summary = 'Rejected by 9-law verifier';
     if (id === 'overlap' && a.overlap_cm3 != null) {
       summary = `1 mm AABB collision (${a.overlap_cm3.toLocaleString()} cm³) on ${a.offending_box_ids.join(' & ')}`;
     } else if (id === 'floating_gravity') {
@@ -326,13 +364,21 @@ function buildScenario(
       summary = `${a.load_kg} kg on ${a.max_load_kg} kg ${itemDesc} (${ratioStr})`;
     } else if (id === 'clone_replay') {
       summary = `Duplicate SHA-256 layout hash of Miner ${a.first_uid ?? 'C'} (0 reward)`;
+    } else if (id === 'lifo_violation') {
+      summary = `Earlier Stop ${a.offending_box_ids[0]} blocked (${a.obstruction ?? 'rear'}) by later Stop ${a.offending_box_ids[1] ?? ''}`;
+    } else if (id === 'road_tipping') {
+      const dir = a.direction ?? '-x';
+      const gForce = dir === '-x' ? '0.8g forward' : '0.5g lateral';
+      summary = `FMCSA 49 CFR §393.102: unblocked ${gForce} tipping (${dir}) on ${a.offending_box_ids[0]}`;
+    } else if (id === 'reefer_airflow_block') {
+      summary = `ISO 1496-2: ${a.offending_box_ids[0]} reaches ${(a.top_mm ?? 0).toLocaleString()} mm (> ${(a.limit_mm ?? 2420).toLocaleString()} mm Red Load Line)`;
     }
 
     return {
       id,
       commitKey: id,
-      label,
-      shortLabel,
+      label: ameta.label,
+      shortLabel: ameta.shortLabel,
       violationType: a.violation_type,
       summary,
       offendingBoxIds: a.offending_box_ids,
@@ -343,36 +389,37 @@ function buildScenario(
       maxLoadKg: a.max_load_kg ?? null,
       firstUid: a.first_uid ?? null,
       layoutHash: a.layout_hash ?? null,
+      direction: a.direction ?? null,
+      topMm: a.top_mm ?? null,
+      limitMm: a.limit_mm ?? null,
+      obstruction: a.obstruction ?? null,
       commitHash: a.commit,
       nonce: a.nonce,
       ssotVerifyMs: a.verify_ms,
       claimedFillRatio: winnerFill,
       rawLayout: a.layout,
-      placements: convertPlacements(
-        a.layout,
-        [],
-        boxById,
-        container,
-        epochIdx,
-      ),
+      placements: convertPlacements(a.layout, [], boxById, container, epochIdx),
     };
   };
 
-  const attacks: Record<AttackId, CheaterAttackSubmission> = {
-    crush_fragile: buildAttack('crush_fragile', 'Fragile Crush Overload', 'Crush'),
-    overlap: buildAttack('overlap', '1 mm AABB Overlap', 'Overlap 1mm'),
-    floating_gravity: buildAttack('floating_gravity', '+1 mm Floating Gravity', 'Float 0%'),
-    clone_replay: buildAttack('clone_replay', 'SHA-256 Clone Replay', 'Clone Hash'),
-  };
+  const attacks: Partial<Record<AttackId, CheaterAttackSubmission>> = {};
+  const attackOrder: AttackId[] = [];
+  for (const aid of PREFERRED_ATTACK_ORDER) {
+    const built = buildAttack(aid);
+    if (built) {
+      attacks[aid] = built;
+      attackOrder.push(aid);
+    }
+  }
 
-  const defaultAttack = attacks.crush_fragile;
+  const defaultAttack = attacks.crush_fragile!;
 
   const cheaterMiner: MinerSubmission = {
     id: 'cheater',
     localUid: 'D',
     uid: 3,
     name: 'Adversarial Cheater',
-    algorithm: '4 Local Invalid Cases (Overlap / Float / Crush / Clone)',
+    algorithm: `${attackOrder.length} Local Invalid Vectors`,
     claimedFillRatio: winnerFill,
     ssotFillRatio: 0,
     ssotScore: 0,
@@ -380,13 +427,15 @@ function buildScenario(
     ssotVerifyMs: defaultAttack.ssotVerifyMs,
     solveTimeMs: 0.4,
     ssotTrucks: 0,
-    layoutHash: attacks.clone_replay.layoutHash ?? raw.miners.C.layout_hash,
+    layoutHash: attacks.clone_replay?.layoutHash ?? raw.miners.C.layout_hash,
     commitHash: defaultAttack.commitHash,
     nonce: defaultAttack.nonce,
     badge: 'SLASHED',
-    cheatSummary: '4 local cases rejected · Overlap · Float · Crush · Clone',
+    cheatSummary: `${attackOrder.length} local attack vectors rejected (0.000 reward)`,
     rawLayout: defaultAttack.rawLayout,
     placements: defaultAttack.placements,
+    loadingSequence: [],
+    totalLashingDaN: 0,
   };
 
   const miners: Record<MinerId, MinerSubmission> = {
@@ -431,7 +480,7 @@ function buildScenario(
 
   return {
     id: meta.id,
-    epochIndex: raw.manifest.epoch,
+    epochIndex: raw.manifest.epoch ?? epochIdx,
     label: raw.manifest.name,
     shortLabel: meta.shortLabel,
     manifestTag: `SYNTHETIC MANIFEST · ${raw.manifest.boxes.length} UNITS`,
@@ -442,6 +491,7 @@ function buildScenario(
     container,
     miners,
     attacks,
+    attackOrder,
     localUids: raw.local_uids,
     yumaWeights: raw.yuma,
     weightsPlan: {
@@ -469,13 +519,6 @@ export const MINER_ORDER: MinerId[] = [
   'cheater',
 ];
 
-export const ATTACK_ORDER: AttackId[] = [
-  'crush_fragile',
-  'overlap',
-  'floating_gravity',
-  'clone_replay',
-];
-
 const chainBlockHash = RAW_DATA.chain.block_hash ?? null;
 
 export const DEFAULT_DATASET: PackTensorEpochDataset = {
@@ -483,6 +526,9 @@ export const DEFAULT_DATASET: PackTensorEpochDataset = {
   units: RAW_DATA.units,
   mode: RAW_DATA.mode,
   syntheticCargo: RAW_DATA.synthetic_cargo,
+  laws9: RAW_DATA.laws_9 ?? [],
+  standardsCitations: RAW_DATA.standards_citations,
+  referenceFreightRates: RAW_DATA.reference_freight_rates,
   chain: {
     source: RAW_DATA.chain.source,
     blockHash: chainBlockHash,

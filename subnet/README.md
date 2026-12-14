@@ -15,7 +15,7 @@ The committed replay is self-contained. Tests use loopback only.
 
 To remeasure the same challenges without fetching a new block, run
 `python -m packtensor.arena --replay-snapshot exports/epochs.json`.
-The shared `exports/verifier_vectors.json` contains 39 raw manifest/layout pairs
+The shared `exports/verifier_vectors.json` contains 46 raw manifest/layout pairs
 and Python verdicts under `cases[].expected`. Compare validity and the first
 violation before comparing any optional numeric fields. A valid partial
 shipment records missing IDs under stranded. A zero-height cycle is invalid.
@@ -118,7 +118,10 @@ No live rate lookup or cost saving is implied.
 - attacks contains overlap, gravity, crush, clone, road tipping and stop-order
   attacks, plus airflow obstruction on reefer loads. Only the overlap variant
   occupies slot D in the local vote vector. Every attack is evaluated.
-  Zero is a local reward, with no change to anyone's stake.
+  Zero is a local reward, with no change to anyone's stake. The top-level
+  `attacks.axle_overload` has its own 20,000 kg inventory and baseline.
+  Shifting that same freight forward 1 m overloads the drive tandem at
+  unchanged GVW. The three lighter scenario inventories remain unchanged.
 - benchmark.samples_ms contains 100 wall-clock CPU measurements on separate
   challenges, alternating shelf and wall solutions. The timer covers verify
   alone. Per-reveal verify_ms also includes opening, canonicalization and
@@ -136,9 +139,58 @@ a strict topological order. A zero limit has no finite overload ratio, so
 crush_ratio is null and load_kg reports the actual load. Both horizontal
 mass moments are tested against the container center. The cargo cap defaults
 to 26,480 kg. A 40–60% longitudinal and 35–65% lateral CoG is a proxy.
-[23 CFR 658.17](https://www.law.cornell.edu/cfr/text/23/658.17) also addresses
-gross vehicle, single, tandem and bridge limits. Actual compliance requires
-the vehicle tare, axle loads and axle geometry. These are unavailable here.
+
+### Class-8 screening and drive cycle
+
+All three generated scenarios and partner formats enable the vehicle
+model. For a raw 40 ft manifest set `vehicle_profile` to `"class8_40ft"`
+or true. Select `cab_type` (`day_cab` by default or `sleeper_cab`) and
+`suspension` (`air_ride` by default or `leaf_spring`). Legacy fixtures
+without a profile or freight scenario keep the proxy checks.
+`POST /v1/pack` returns `vehicle_dynamics` per truck in layout order.
+In the replay, each miner has this block for the first truck and
+`second_vehicle_dynamics` for any residual load. The epoch summary uses C.
+
+The verifier applies two beam balances at 100% and 10% tractor fuel.
+It uses the dry cab, driver and equipment, 643 or 64 kg diesel, 3,040 kg
+chassis and 3,900 kg dry or 4,500 kg refrigerated container. The reefer
+carries an additional 161 kg of fuel at both endpoints. The day cab places
+driver and gear at the LHD seat. The sleeper places 95 kg in the berth.
+`axle_weights_verified` covers modeled group reactions and GVW. The project
+uses a 5,443 kg steering cap, 15,422 kg per tandem and 36,287 kg gross.
+[23 CFR 658.17](https://www.law.cornell.edu/cfr/text/23/658.17) also requires
+bridge and individual axle checks. Scale readings, actual vehicle ratings
+and routing remain outside the simulation.
+
+Acceptance includes static single/dual tire demand, a 4,500 kg/m² project
+floor limit under each loaded base, ten center-assigned bays with two
+1,500 daN rings each and dynamic crush under the selected suspension.
+Corner posts get no credit. These are screening assumptions from
+`REAL_VEHICLE_DYNAMICS_SPEC.md`. The ISO floor wheel test and individual
+anchor load paths require equipment-specific verification. The synthetic
+base units assume reinforced top-load ratings of 1,200, 600 and 750 kg
+respectively, with 25 kg fragile tops. Partner ratings come from input.
+Cold PSI estimates interpolate the [295/75R22.5 chart](https://www.doublecointires.com/wp-content/uploads/DC-TBR-LOAD-INFLATION-CHARTS-2025-English.pdf#page=3)
+at 90–110 psi, rounding upward. Null means no modeled pressure suffices.
+
+The [medium truck vibration input](https://www.iopp.org/files/IOPP_TPC_Standards_Update_9-10-14.pdf#page=7)
+uses the supplied 12 ASTM D4169 breakpoints, log-log interpolation and
+4,096 trapezoids per segment in Hz. Both SDOF responses are precomputed.
+The shock case scales the complete support DAG loads by 1 + 3 × sprung RMS.
+The inertia tensor uses the cargo mass centroid and uniform solid cuboids.
+Brake transfer assumes independent body braking with zero longitudinal
+kingpin force. Unknown tare heights use deck elevation. The deck is also
+the assumed roll pivot for the container and cargo. Cargo lateral moment
+is shared by static group weight. Driver eccentricity follows tractor
+support reactions. The comparison gives modeled instantaneous aerodynamic
+power avoided at 100 km/h per truck removed, excluding other road loads.
+
+**Read `stress_warning` separately from static acceptance.** The 0.5 g
+curve with a 22.4 m/s crosswind exceeds the modeled rollover threshold in
+all three sample winners. Tire figures at wheel lift are extrapolated force
+demands. They cannot predict tire contact forces after lift. SRT includes
+the adverse lateral offset and selected suspension's 0.5 g body shift.
+These calculations do not certify safe operation or standards compliance.
 
 A manifest with `road_securement: true` or material data enables integer
 tipping and sliding checks. The model uses separate 0.8 g forward and

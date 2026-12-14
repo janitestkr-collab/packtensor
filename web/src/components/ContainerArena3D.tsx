@@ -41,6 +41,7 @@ interface ContainerArena3DProps {
   cameraResetNonce: number;
   proofOpen: boolean;
   selectedBoxId: string | null;
+  activeStepBoxId?: string | null;
   onSelectBox: (box: PlacedBox | null) => void;
   onHoverBox: (box: PlacedBox | null) => void;
 }
@@ -214,6 +215,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   cameraResetNonce,
   proofOpen,
   selectedBoxId,
+  activeStepBoxId = null,
   onSelectBox,
   onHoverBox,
 }) => {
@@ -233,8 +235,10 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   const cogTargetPosRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 1.0, 0));
   const cogCurrentPosRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 1.0, 0));
   const safeZoneMeshRef = useRef<THREE.LineSegments | null>(null);
+  const reeferPlaneMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
   const hoveredIdRef = useRef<string | null>(null);
   const selectedIdRef = useRef<string | null>(selectedBoxId);
+  const activeStepIdRef = useRef<string | null>(activeStepBoxId);
   const xrayRef = useRef<boolean>(xrayMode);
   const explodeRef = useRef<number>(explodeAmount);
   const verificationRef = useRef<VerificationResult>(verification);
@@ -254,6 +258,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   } | null>(null);
 
   selectedIdRef.current = selectedBoxId;
+  activeStepIdRef.current = activeStepBoxId;
   xrayRef.current = xrayMode;
   explodeRef.current = explodeAmount;
   verificationRef.current = verification;
@@ -577,6 +582,46 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       frameGroup.add(doorPivot);
     }
 
+    // ---- ISO 1496-2 Red Load Line Plane (2,420 mm Refrigerated Air Plenum) ----
+    reeferPlaneMatRef.current = null;
+    if (container.reeferMaxLoadHeightMm !== null) {
+      const redY = container.reeferMaxLoadHeightMm * MM;
+      const reeferPlaneMat = new THREE.MeshBasicMaterial({
+        color: 0xd93025,
+        transparent: true,
+        opacity: 0.05,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const reeferPlane = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.04, W - 0.04), reeferPlaneMat);
+      reeferPlane.rotation.x = -Math.PI / 2;
+      reeferPlane.position.set(0, redY, 0);
+      reeferPlane.renderOrder = 3;
+      frameGroup.add(reeferPlane);
+      reeferPlaneMatRef.current = reeferPlaneMat;
+
+      // Crisp dashed crimson perimeter on all 4 container walls at 2,420 mm
+      const redLoopPts = [
+        new THREE.Vector3(-halfL, redY, -halfW),
+        new THREE.Vector3(halfL, redY, -halfW),
+        new THREE.Vector3(halfL, redY, halfW),
+        new THREE.Vector3(-halfL, redY, halfW),
+        new THREE.Vector3(-halfL, redY, -halfW),
+      ];
+      const redLoopGeom = new THREE.BufferGeometry().setFromPoints(redLoopPts);
+      const redLoopMat = new THREE.LineDashedMaterial({
+        color: 0xc5221f,
+        dashSize: 0.28,
+        gapSize: 0.16,
+        transparent: true,
+        opacity: 0.86,
+      });
+      const redLoopLine = new THREE.Line(redLoopGeom, redLoopMat);
+      redLoopLine.computeLineDistances();
+      redLoopLine.renderOrder = 4;
+      frameGroup.add(redLoopLine);
+    }
+
     // ---- Safe Axle CoG Window on Floor (visible clearly in X-Ray / Top) ----
     const { safeCogBox } = container;
     const szLen = (safeCogBox.xMaxRatio - safeCogBox.xMinRatio) * L;
@@ -790,17 +835,17 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const isStranded = Boolean(st.data.stranded);
         const isOffending = offendingSet.has(id);
         const isHovered = hoveredIdRef.current === id;
-        const isSelected = selectedIdRef.current === id;
+        const isSelected = selectedIdRef.current === id || activeStepIdRef.current === id;
 
         // Crisp translucent architectural glass in X-Ray / Cheater spotlight; solid matte PBR otherwise
         const ghostMode = isXray || (isCheaterSpotlight && !isOffending && !isSelected);
         const targetOpacity = isOffending
-          ? 0.42
+          ? 0.48
           : ghostMode
             ? isStranded || isSelected
               ? 0.64
               : 0.14
-            : isProofMuted
+            : isProofMuted && !activeStepIdRef.current
               ? 0.56
               : 1.0;
 
@@ -840,7 +885,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           st.material.emissiveIntensity = 0.1;
           st.edgeMaterial.color.setHex(0x1d1d1f);
           st.edgeMaterial.opacity = 0.85;
-        } else if (ghostMode || isProofMuted) {
+        } else if (ghostMode || (isProofMuted && !activeStepIdRef.current)) {
           st.material.color.setHex(0xf0f2f5);
           st.material.emissive.setHex(0x000000);
           st.material.emissiveIntensity = 0;
@@ -892,6 +937,10 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
             ver.cogInSafeZone && ver.passed ? 0x137333 : 0xc5221f,
           );
         }
+      }
+
+      if (reeferPlaneMatRef.current) {
+        reeferPlaneMatRef.current.opacity = ver.reeferViolation ? 0.15 : 0.05;
       }
 
       renderer.render(scene, camera);
@@ -1024,6 +1073,89 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
                 });
               }
             }
+            if (ver.roadViolation) {
+              const rv = ver.roadViolation;
+              const rBox = curPlacements.find((b) => b.id === rv.boxId);
+              if (rBox) {
+                const pt = projectPoint(
+                  (rBox.x + rBox.lx * 0.5) * MM - halfLen,
+                  (rBox.y + rBox.ly) * MM + 0.36,
+                  (rBox.z + rBox.lz * 0.5) * MM - halfWid,
+                  true,
+                );
+                const dirLabel = rv.direction === '-x' ? '0.8g Forward (-x)' : `0.5g Lateral (${rv.direction ?? '-y'})`;
+                nextCallouts.push({
+                  id: 'cheat-road',
+                  title:
+                    rv.kind === 'road_tipping'
+                      ? `${rv.boxId} ${dirLabel} Tipping`
+                      : `${rv.boxId} Road Sliding`,
+                  detail:
+                    rv.kind === 'road_tipping'
+                      ? `Unblocked >50 mm gap, FMCSA 49 CFR §393.102, Rejected ${ver.verifyTimeMs.toFixed(2)} ms`
+                      : `${rv.lashingDaN ?? 0} daN exceeds upper-tier restraint, Rejected ${ver.verifyTimeMs.toFixed(2)} ms`,
+                  tone: 'crimson',
+                  ...pt,
+                });
+              }
+            }
+            if (ver.reeferViolation) {
+              const rf = ver.reeferViolation;
+              const rfBox = curPlacements.find((b) => b.id === rf.boxId);
+              if (rfBox) {
+                const pt = projectPoint(
+                  (rfBox.x + rfBox.lx * 0.5) * MM - halfLen,
+                  (rfBox.y + rfBox.ly) * MM + 0.28,
+                  (rfBox.z + rfBox.lz * 0.5) * MM - halfWid,
+                  true,
+                );
+                nextCallouts.push({
+                  id: 'cheat-reefer',
+                  title: `${rf.boxId} Red Load Line Breach`,
+                  detail: `${rf.topMm.toLocaleString()} mm > ${rf.limitMm.toLocaleString()} mm ISO 1496-2 plenum, Rejected ${ver.verifyTimeMs.toFixed(2)} ms`,
+                  tone: 'crimson',
+                  ...pt,
+                });
+              }
+            }
+            if (ver.lifoViolation) {
+              const lv = ver.lifoViolation;
+              const eBox = curPlacements.find((b) => b.id === lv.earlierBoxId);
+              if (eBox) {
+                const pt = projectPoint(
+                  (eBox.x + eBox.lx * 0.5) * MM - halfLen,
+                  (eBox.y + eBox.ly) * MM + 0.34,
+                  (eBox.z + eBox.lz * 0.5) * MM - halfWid,
+                  true,
+                );
+                nextCallouts.push({
+                  id: 'cheat-lifo',
+                  title: `${lv.earlierBoxId} LIFO Blocked by ${lv.laterBoxId}`,
+                  detail: `${lv.obstruction === 'rear' ? 'Rear door (+x)' : 'Overhead'} stop sequence obstruction, Rejected ${ver.verifyTimeMs.toFixed(2)} ms`,
+                  tone: 'crimson',
+                  ...pt,
+                });
+              }
+            }
+          }
+        }
+
+        // Subtle ISO 1496-2 Red Load Line badge when viewing valid Insulated Pharma reefer
+        if (c.reeferMaxLoadHeightMm !== null && miner !== 'cheater' && !ver.reeferViolation) {
+          const pt = projectPoint(
+            -halfL + 1.4,
+            c.reeferMaxLoadHeightMm * MM + 0.18,
+            -halfW,
+            false,
+          );
+          if (pt.visible) {
+            nextCallouts.push({
+              id: 'reefer-redline',
+              title: `${c.reeferMaxLoadHeightMm.toLocaleString()} mm Red Load Line`,
+              detail: 'ISO 1496-2 Airflow Plenum',
+              tone: 'crimson',
+              ...pt,
+            });
           }
         }
 
@@ -1274,6 +1406,128 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         cone.rotation.x = Math.PI;
         cone.position.set(center.x + dx, topY + 0.09, center.z + dz);
         overlayGroup.add(cone);
+      }
+    }
+
+    // Crisp FMCSA 0.8g Forward (-x) / 0.5g Lateral Braking Inertia Arrows on Tipping Crate
+    if (verification.roadViolation) {
+      const rv = verification.roadViolation;
+      const rBox = placements.find((b) => b.id === rv.boxId);
+      if (rBox) {
+        const center = boxWorldCenter(rBox, container, explodeAmount);
+        const halfBoxX = rBox.lx * MM * 0.5;
+        const halfBoxY = rBox.ly * MM * 0.5;
+        const halfBoxZ = rBox.lz * MM * 0.5;
+        const arrowMat = new THREE.MeshBasicMaterial({ color: 0xc5221f });
+        const dir = rv.direction ?? '-x';
+
+        if (dir === '-x') {
+          // 3 parallel crisp forward braking inertia arrows pointing -x toward front bulkhead
+          const arrowOffsets: Array<[number, number]> = [
+            [halfBoxY * 0.45, -halfBoxZ * 0.42],
+            [halfBoxY * 0.45, 0],
+            [halfBoxY * 0.45, halfBoxZ * 0.42],
+          ];
+          const shaftLen = 0.72;
+          const tipLen = 0.22;
+          for (const [dy, dz] of arrowOffsets) {
+            const startX = center.x - halfBoxX - 0.12;
+            const shaft = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.024, 0.024, shaftLen, 10),
+              arrowMat,
+            );
+            shaft.rotation.z = Math.PI / 2;
+            shaft.position.set(startX - shaftLen * 0.5, center.y + dy, center.z + dz);
+            overlayGroup.add(shaft);
+
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.078, tipLen, 12), arrowMat);
+            cone.rotation.z = Math.PI / 2;
+            cone.position.set(startX - shaftLen - tipLen * 0.5, center.y + dy, center.z + dz);
+            overlayGroup.add(cone);
+          }
+        } else {
+          // Lateral 0.5g tipping arrows along -z or +z (Python -y / +y)
+          const signZ = dir === '+y' ? 1 : -1;
+          const shaftLen = 0.62;
+          const tipLen = 0.2;
+          for (const dx of [-halfBoxX * 0.38, 0, halfBoxX * 0.38]) {
+            const startZ = center.z + signZ * (halfBoxZ + 0.12);
+            const shaft = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.024, 0.024, shaftLen, 10),
+              arrowMat,
+            );
+            shaft.rotation.x = Math.PI / 2;
+            shaft.position.set(center.x + dx, center.y + halfBoxY * 0.45, startZ + signZ * shaftLen * 0.5);
+            overlayGroup.add(shaft);
+
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.078, tipLen, 12), arrowMat);
+            cone.rotation.x = signZ > 0 ? Math.PI / 2 : -Math.PI / 2;
+            cone.position.set(
+              center.x + dx,
+              center.y + halfBoxY * 0.45,
+              startZ + signZ * (shaftLen + tipLen * 0.5),
+            );
+            overlayGroup.add(cone);
+          }
+        }
+      }
+    }
+
+    // Crisp ISO 1496-2 Reefer Airflow Breach Volume Cap above Red Load Line
+    if (verification.reeferViolation) {
+      const rf = verification.reeferViolation;
+      const rfBox = placements.find((b) => b.id === rf.boxId);
+      if (rfBox) {
+        const breachH = Math.max(0.04, (rf.topMm - rf.limitMm) * MM);
+        const capGeom = new THREE.BoxGeometry(rfBox.lx * MM + 0.03, breachH, rfBox.lz * MM + 0.03);
+        const cPos = boxWorldCenter(rfBox, container, explodeAmount);
+        const capY = rf.limitMm * MM + breachH * 0.5;
+        const capMesh = new THREE.Mesh(
+          capGeom,
+          new THREE.MeshBasicMaterial({
+            color: 0xd93025,
+            transparent: true,
+            opacity: 0.36,
+            depthWrite: false,
+          }),
+        );
+        capMesh.position.set(cPos.x, capY, cPos.z);
+        overlayGroup.add(capMesh);
+
+        const capWire = new THREE.LineSegments(
+          new THREE.EdgesGeometry(capGeom),
+          new THREE.LineBasicMaterial({ color: 0xc5221f }),
+        );
+        capWire.position.copy(capMesh.position);
+        overlayGroup.add(capWire);
+      }
+    }
+
+    // Crisp Multi-Stop LIFO Obstruction Connector (+x Rear Door or Above)
+    if (verification.lifoViolation) {
+      const lv = verification.lifoViolation;
+      const eBox = placements.find((b) => b.id === lv.earlierBoxId);
+      const lBox = placements.find((b) => b.id === lv.laterBoxId);
+      if (eBox && lBox) {
+        const pFrom = boxWorldCenter(eBox, container, explodeAmount);
+        const pTo = boxWorldCenter(lBox, container, explodeAmount);
+        const dir = new THREE.Vector3().subVectors(pTo, pFrom);
+        const len = dir.length();
+        if (len > 0.1) {
+          const arrowMat = new THREE.MeshBasicMaterial({ color: 0xc5221f });
+          const shaft = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.03, 0.03, Math.max(0.1, len - 0.25), 10),
+            arrowMat,
+          );
+          shaft.position.copy(pFrom).addScaledVector(dir, 0.45);
+          shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+          overlayGroup.add(shaft);
+
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.22, 12), arrowMat);
+          cone.position.copy(pFrom).addScaledVector(dir, 0.85);
+          cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+          overlayGroup.add(cone);
+        }
       }
     }
 

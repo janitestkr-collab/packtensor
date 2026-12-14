@@ -1,10 +1,11 @@
 """Unit-load builders. Pallets are bundled into compatible vertical stacks first."""
 from collections import defaultdict
 from itertools import permutations
-from math import exp, prod
+from math import ceil, exp, prod
 from random import Random
 
 from .verifier import verify
+from .vehicle_dynamics import FIFTH, LIMITS, SPAN, WB, axle_weights, enabled, stack_factor
 
 
 def stop(column):
@@ -14,18 +15,27 @@ def stop(column):
 def stacks(manifest):
     max_height = manifest.get("reefer_max_load_height_mm", manifest["container"][2])
     cap = manifest.get("max_payload_kg", 26480)
+    factor = stack_factor(manifest)
     groups = defaultdict(list)
     for b in manifest["boxes"]:
         groups[b.get("stop_seq", 1), tuple(b["size"][:2])].append(b)
     result = []
     for group in groups.values():
         columns = []
-        for b in sorted(group, key=lambda b: (-b["max_load_kg"], -b["kg"], b["id"])):
+        ordered = sorted(group, key=lambda b: (-b["max_load_kg"], -b["kg"], b["id"]))
+        # Reserve strong bases for non-stackable tops with the same footprint.
+        if factor > 1:
+            lightest = min(b["kg"] for b in ordered)
+            tops = sum(b["max_load_kg"] < lightest*factor for b in ordered)
+            reserve = min(tops, len(ordered)-tops)
+            columns = [[b] for b in ordered[:reserve]]
+            ordered = ordered[reserve:]
+        for b in ordered:
             for column in columns:
                 if (sum(p["size"][2] for p in column) + b["size"][2] > max_height
                         or sum(p["kg"] for p in column) + b["kg"] > cap):
                     continue
-                if all(sum(p["kg"] for p in column[i+1:]) + b["kg"] <= lower["max_load_kg"]
+                if all((sum(p["kg"] for p in column[i+1:]) + b["kg"])*factor <= lower["max_load_kg"]
                        for i, lower in enumerate(column)):
                     column.append(b)
                     break
@@ -58,7 +68,15 @@ def expand(m, plan):
         end = max(p[k] + p[k+2] for p in plan)
         mass = sum(b["kg"] for *_, column in plan for b in column)
         moment = sum((2*p[k] + p[k+2]) * b["kg"] for p in plan for b in p[-1])
-        shift.append(max(0, min(length - end, round((length - moment / mass) / 2))))
+        target = round((length - moment / mass) / 2)
+        if k == 0 and enabled(m):
+            # Translate the whole plan rearward if centering overloads the drive.
+            ax = axle_weights(mass, moment/(2*mass), length,
+                              "reefer_max_load_height_mm" in m or m.get("scenario_id") == "insulated_pharma",
+                              cab_type=m.get("cab_type","day_cab"))
+            excess = ax["drive_tandem_kg"] - LIMITS["drive_tandem_kg"]
+            target = max(target, ceil(excess * SPAN * WB / ((WB-FIFTH)*mass)))
+        shift.append(max(0, min(length - end, target)))
     layout = []
     for x, y, a, b, column in plan:
         z = 0
@@ -268,6 +286,10 @@ class MinerD_Cheater:
     def solve(self, m, winner, mode):
         from copy import deepcopy
         result = deepcopy(winner)
+        if mode == "axle_overload":
+            for p in result:
+                p["pos"][0] -= 1000
+            return result
         if mode == "clone_replay":
             return result[::-1]
         if mode in self.extra_modes:

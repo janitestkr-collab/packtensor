@@ -4,21 +4,33 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Layers,
   X,
   XCircle,
 } from 'lucide-react';
 import {
-  ATTACK_ORDER,
   DEFAULT_DATASET,
   MINER_ORDER,
   SCENARIO_ORDER,
 } from './data/scenarios';
-import { AttackId, MinerId, PlacedBox, ScenarioId } from './data/schema';
-import { formatCrushRatio, formatLoadKg, verifyPacking } from './engine/verifier';
+import {
+  AttackId,
+  BlockingDirection,
+  MinerId,
+  PlacedBox,
+  ScenarioId,
+} from './data/schema';
+import {
+  formatCrushRatio,
+  formatLoadKg,
+  formatMaterialLabel,
+  verifyPacking,
+} from './engine/verifier';
 import { fetchFinneyHead, FinneyLiveState, shortHash } from './engine/finneyRpc';
 import { CameraPreset, ContainerArena3D } from './components/ContainerArena3D';
 import { CompanionCard, CompanionMode } from './components/CompanionCard';
 import { EpochProofDrawer } from './components/EpochProofDrawer';
+import { ErpPlanDrawer } from './components/ErpPlanDrawer';
 
 const DISPLAY_MINER_ORDER: MinerId[] = [
   'beam_lns',
@@ -34,6 +46,8 @@ const CAMERA_LABELS: Array<{ id: CameraPreset; label: string }> = [
   { id: 'dock', label: 'Dock' },
 ];
 
+const BLOCKING_DIRS: BlockingDirection[] = ['-x', '+x', '-y', '+y'];
+
 export const App: React.FC = () => {
   const [scenarioId, setScenarioId] = useState<ScenarioId>('freight_40ft');
   const [activeMiner, setActiveMiner] = useState<MinerId>('beam_lns');
@@ -46,6 +60,8 @@ export const App: React.FC = () => {
   const [selectedBox, setSelectedBox] = useState<PlacedBox | null>(null);
   const [hoveredBox, setHoveredBox] = useState<PlacedBox | null>(null);
   const [proofOpen, setProofOpen] = useState<boolean>(false);
+  const [erpPlanOpen, setErpPlanOpen] = useState<boolean>(false);
+  const [loadingStepLimit, setLoadingStepLimit] = useState<number | null>(null);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState<boolean>(false);
   const [companionOverride, setCompanionOverride] = useState<CompanionMode | null>(null);
 
@@ -70,6 +86,9 @@ export const App: React.FC = () => {
   const raceTimersRef = useRef<number[]>([]);
 
   const scenario = DEFAULT_DATASET.scenarios[scenarioId];
+  const resolvedAttack: AttackId = scenario.attacks[activeAttack]
+    ? activeAttack
+    : 'crush_fragile';
 
   useEffect(() => {
     let active = true;
@@ -91,12 +110,12 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Exact Python-parity live verification of all 4 local solutions against raw manifest
+  // Exact Python-parity 9-law live verification of all 4 local solutions against raw manifest
   const verifications = useMemo(() => {
     const out = {} as Record<MinerId, ReturnType<typeof verifyPacking>>;
     for (const mid of MINER_ORDER) {
       if (mid === 'cheater') {
-        const atk = scenario.attacks[activeAttack];
+        const atk = scenario.attacks[resolvedAttack] ?? scenario.attacks.crush_fragile!;
         out[mid] = verifyPacking(scenario.container, scenario.manifest, atk.rawLayout, {
           ssotScore: 0,
           yumaWeight: 0,
@@ -114,15 +133,31 @@ export const App: React.FC = () => {
       }
     }
     return out;
-  }, [scenario, activeAttack]);
+  }, [scenario, resolvedAttack]);
 
-  const activeAttackData = scenario.attacks[activeAttack];
-  const activePlacements =
-    activeMiner === 'cheater'
-      ? activeAttackData.placements
-      : scenario.miners[activeMiner].placements;
+  const activeAttackData = scenario.attacks[resolvedAttack] ?? scenario.attacks.crush_fragile!;
   const activeVerification = verifications[activeMiner];
   const baselineVerification = verifications.baseline_ffd;
+
+  // Step-by-step Forklift Loading Sequence build-up in 3D when stepper is active
+  const { visiblePlacements, activeStepBoxId } = useMemo(() => {
+    if (activeMiner === 'cheater') {
+      return { visiblePlacements: activeAttackData.placements, activeStepBoxId: null };
+    }
+    const sub = scenario.miners[activeMiner];
+    if (loadingStepLimit === null || sub.loadingSequence.length === 0) {
+      return { visiblePlacements: sub.placements, activeStepBoxId: null };
+    }
+    const clamped = Math.max(1, Math.min(sub.loadingSequence.length, loadingStepLimit));
+    const allowedIds = new Set(
+      sub.loadingSequence.slice(0, clamped).map((step) => step.box_id),
+    );
+    const newestId = sub.loadingSequence[clamped - 1]?.box_id ?? null;
+    return {
+      visiblePlacements: sub.placements.filter((b) => !b.stranded && allowedIds.has(b.id)),
+      activeStepBoxId: newestId,
+    };
+  }, [activeMiner, activeAttackData, scenario, loadingStepLimit]);
 
   // In Cheater mode, surface the offending crate telemetry automatically unless user clicked another crate
   const autoOffendingBox = useMemo(() => {
@@ -130,8 +165,8 @@ export const App: React.FC = () => {
       return null;
     }
     const targetId = activeVerification.offendingBoxIds[0];
-    return activePlacements.find((b) => b.id === targetId) ?? null;
-  }, [activeMiner, activeVerification.offendingBoxIds, activePlacements]);
+    return visiblePlacements.find((b) => b.id === targetId) ?? null;
+  }, [activeMiner, activeVerification.offendingBoxIds, visiblePlacements]);
 
   const inspectedBox = selectedBox ?? hoveredBox ?? autoOffendingBox;
   const isManualBoxPin = Boolean(selectedBox);
@@ -154,10 +189,14 @@ export const App: React.FC = () => {
     setIsRacing(false);
     setScenarioId(nextId);
     setActiveMiner('beam_lns');
+    if (!DEFAULT_DATASET.scenarios[nextId].attacks[activeAttack]) {
+      setActiveAttack('crush_fragile');
+    }
     setSelectedBox(null);
     setHoveredBox(null);
     setExplodeAmount(0);
     setExplodeOpen(false);
+    setLoadingStepLimit(null);
     setCompanionOverride(null);
     setRaceProgress({ baseline_ffd: 100, sa_ep: 100, beam_lns: 100, cheater: 100 });
   };
@@ -167,6 +206,7 @@ export const App: React.FC = () => {
     setActiveMiner(mid);
     setSelectedBox(null);
     setHoveredBox(null);
+    setLoadingStepLimit(null);
     setCompanionOverride(null);
   };
 
@@ -176,6 +216,7 @@ export const App: React.FC = () => {
     setActiveAttack(aid);
     setActiveMiner('cheater');
     setSelectedBox(null);
+    setLoadingStepLimit(null);
     setCompanionOverride(null);
     setProofOpen(false);
   };
@@ -185,6 +226,7 @@ export const App: React.FC = () => {
     setIsRacing(true);
     setSelectedBox(null);
     setHoveredBox(null);
+    setLoadingStepLimit(null);
     setCompanionOverride(null);
     setActiveMiner('baseline_ffd');
     setRaceProgress({ baseline_ffd: 100, sa_ep: 28, beam_lns: 18, cheater: 45 });
@@ -222,6 +264,7 @@ export const App: React.FC = () => {
     setActiveMiner(nextMiner);
     setSelectedBox(null);
     setHoveredBox(null);
+    setLoadingStepLimit(null);
   };
 
   const isSlashed = !activeVerification.passed;
@@ -249,7 +292,7 @@ export const App: React.FC = () => {
         ? `Connecting to ${DEFAULT_DATASET.chain.source} RPC… Click for Verification Proof.`
         : `Offline local replay snapshot (${shortHash(DEFAULT_DATASET.chain.blockHash, 8, 6)}). Click for Verification Proof.`;
 
-  // Telemetry metrics for the inspected crate (including crush load ratio bar)
+  // Telemetry metrics for the inspected crate (load ratio + road_securement mu/blocking/daN)
   const inspectedLoadKg =
     inspectedBox && !inspectedBox.stranded
       ? (activeVerification.loadAboveKg[inspectedBox.id] ?? 0)
@@ -257,6 +300,10 @@ export const App: React.FC = () => {
   const inspectedSupportPct =
     inspectedBox && !inspectedBox.stranded
       ? Math.round((activeVerification.supportRatioByBox[inspectedBox.id] ?? 1) * 100)
+      : null;
+  const inspectedRoadUnit =
+    inspectedBox && !inspectedBox.stranded
+      ? (activeVerification.roadSecurement.units[inspectedBox.id] ?? null)
       : null;
   const inspectedOverloaded =
     Boolean(inspectedBox) &&
@@ -303,6 +350,17 @@ export const App: React.FC = () => {
         <div className="top-bar__right">
           <button
             type="button"
+            className="erp-plan-btn"
+            aria-expanded={erpPlanOpen}
+            title="Open step-by-step Forklift Loading Plan and Real ERP Sandbox"
+            onClick={() => setErpPlanOpen(true)}
+          >
+            <Layers size={13} aria-hidden="true" />
+            <span>ERP / Plan</span>
+          </button>
+
+          <button
+            type="button"
             className="rpc-proof-btn"
             aria-expanded={proofOpen}
             title={finneyTitle}
@@ -327,16 +385,17 @@ export const App: React.FC = () => {
       <main className="arena-stage">
         <ContainerArena3D
           container={scenario.container}
-          placements={activePlacements}
+          placements={visiblePlacements}
           verification={activeVerification}
           activeMiner={activeMiner}
-          activeAttack={activeAttack}
+          activeAttack={resolvedAttack}
           xrayMode={xrayMode}
           explodeAmount={explodeAmount}
           cameraPreset={cameraPreset}
           cameraResetNonce={cameraResetNonce}
-          proofOpen={proofOpen}
+          proofOpen={proofOpen || erpPlanOpen}
           selectedBoxId={selectedBox?.id ?? null}
+          activeStepBoxId={activeStepBoxId}
           onSelectBox={setSelectedBox}
           onHoverBox={setHoveredBox}
         />
@@ -372,7 +431,9 @@ export const App: React.FC = () => {
                   {scenario.container.heightMm.toLocaleString()} mm
                 </span>
                 <span className="mono">
-                  {activeVerification.packedCount}/{scenario.manifestCount}
+                  {loadingStepLimit !== null
+                    ? `Step ${loadingStepLimit}/${activeVerification.packedCount}`
+                    : `${activeVerification.packedCount}/${scenario.manifestCount}`}
                 </span>
               </>
             )}
@@ -423,6 +484,7 @@ export const App: React.FC = () => {
                       <span>
                         {ver.strandedCount > 0 ? `${ver.strandedCount} Stranded` : '1 Truck'}
                       </span>
+                      {ver.yumaWeight > 0 && <span>{(ver.yumaWeight * 100).toFixed(1)}%</span>}
                     </>
                   )}
                 </span>
@@ -441,14 +503,15 @@ export const App: React.FC = () => {
         {activeMiner === 'cheater' && (
           <div className="inspector-section">
             <div className="attack-switcher" role="group" aria-label="Adversarial attack vectors">
-              {ATTACK_ORDER.map((aid) => {
+              {scenario.attackOrder.map((aid) => {
                 const atk = scenario.attacks[aid];
+                if (!atk) return null;
                 return (
                   <button
                     key={aid}
                     type="button"
                     className="attack-pill"
-                    aria-pressed={activeAttack === aid}
+                    aria-pressed={resolvedAttack === aid}
                     onClick={() => {
                       setActiveAttack(aid);
                       setSelectedBox(null);
@@ -463,7 +526,7 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* Crate Telemetry + Load Ratio Bar (on click/hover or auto-selected offending crate) */}
+        {/* Crate Telemetry + Road Securement Friction/Blocking/Lashing */}
         {inspectedBox && (
           <div className="box-inspector" role="status" aria-live="polite">
             <div className="box-inspector__head">
@@ -491,7 +554,7 @@ export const App: React.FC = () => {
                 {inspectedBox.lx}×{inspectedBox.lz}×{inspectedBox.ly} mm
               </span>
               <span>{inspectedBox.weightKg} kg</span>
-              <span>{inspectedBox.uprightOnly ? 'Upright' : '6-Way'}</span>
+              <span>Stop {inspectedBox.stopSeq}</span>
             </div>
 
             <div className="box-inspector__load-row mono">
@@ -517,6 +580,35 @@ export const App: React.FC = () => {
               </div>
             )}
 
+            {/* Per-Box FMCSA Road Securement: Friction mu, Blocking (-x/+x/-y/+y), Lashing daN */}
+            {!inspectedBox.stranded && inspectedRoadUnit && (
+              <div className="box-inspector__road">
+                <div className="box-inspector__road-row mono">
+                  <span>{formatMaterialLabel(inspectedBox.material)}</span>
+                  <span className="box-inspector__lashing">
+                    {inspectedRoadUnit.lashing_daN} daN lash
+                  </span>
+                </div>
+                <div className="box-inspector__road-row">
+                  <span className="box-inspector__road-label">Blocking</span>
+                  <span className="blocking-chip-group mono">
+                    {BLOCKING_DIRS.map((dir) => (
+                      <span
+                        key={dir}
+                        className={`blocking-chip ${
+                          inspectedRoadUnit.blocking[dir]
+                            ? 'blocking-chip--locked'
+                            : 'blocking-chip--open'
+                        }`}
+                      >
+                        {dir}
+                      </span>
+                    ))}
+                  </span>
+                </div>
+              </div>
+            )}
+
             <div className="box-inspector__pos mono">
               {inspectedBox.stranded && inspectedBox.truck2PosMm
                 ? `T2 POS ${inspectedBox.truck2PosMm[0]}, ${inspectedBox.truck2PosMm[1]}, ${inspectedBox.truck2PosMm[2]} mm`
@@ -525,7 +617,7 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* Expandable 6/6 Physics Invariants Disclosure */}
+        {/* Expandable 9/9 Physics Invariants Disclosure */}
         <div className="inspector-footer">
           <button
             type="button"
@@ -555,19 +647,24 @@ export const App: React.FC = () => {
 
           {diagnosticsOpen && (
             <div id="verifier-diagnostics-tray" className="diagnostics-tray">
-              <div className="invariant-grid">
+              <div className="invariant-list">
                 {activeVerification.invariants.map((inv) => (
                   <div
                     key={inv.key}
                     className={`inv-row ${inv.passed ? 'inv-row--pass' : 'inv-row--fail'}`}
                     title={inv.detail}
                   >
-                    {inv.passed ? (
-                      <CheckCircle2 size={13} aria-hidden="true" />
-                    ) : (
-                      <XCircle size={13} aria-hidden="true" />
-                    )}
-                    <span>{inv.label}</span>
+                    <span className="inv-row__left">
+                      {inv.passed ? (
+                        <CheckCircle2 size={13} aria-hidden="true" />
+                      ) : (
+                        <XCircle size={13} aria-hidden="true" />
+                      )}
+                      <span>{inv.label}</span>
+                    </span>
+                    <span className="inv-row__tag mono">
+                      {inv.applicable ? inv.standardTag : 'Dry N/A'}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -676,9 +773,21 @@ export const App: React.FC = () => {
         scenario={scenario}
         chain={DEFAULT_DATASET.chain}
         benchmark={DEFAULT_DATASET.benchmark}
+        standards={DEFAULT_DATASET.standardsCitations}
         finney={finney}
-        activeAttack={activeAttack}
+        activeAttack={resolvedAttack}
         onInspectAttack={handleInspectAttackFromDrawer}
+      />
+
+      {/* Native <dialog> Forklift Loading Plan & Real ERP Sandbox Sheet */}
+      <ErpPlanDrawer
+        open={erpPlanOpen}
+        onClose={() => setErpPlanOpen(false)}
+        scenario={scenario}
+        activeMiner={activeMiner}
+        referenceRates={DEFAULT_DATASET.referenceFreightRates}
+        loadingStepLimit={loadingStepLimit}
+        onLoadingStepLimitChange={setLoadingStepLimit}
       />
     </div>
   );

@@ -1,5 +1,6 @@
 """Build the self-contained arena replay from a single finalized head."""
 import argparse
+import gc
 from itertools import combinations_with_replacement, islice
 from math import fsum
 from hashlib import sha256
@@ -10,7 +11,7 @@ from time import perf_counter_ns
 
 from .erp import RATES, STANDARDS, law_results, loading_steps
 from .incentive import Epoch, commitment, weights_v4, yuma
-from .manifest import SCENARIOS, generate
+from .manifest import SCENARIOS, generate, heavy_freight
 from .solvers import MinerA_FFD, MinerB_ExtremePointsSA, MinerC_WallBeamLNS, MinerD_Cheater
 from .testnet import finalized
 from .verifier import LAWS, verify
@@ -43,6 +44,23 @@ def transport(m, verdict):
     return dict(trucks=2, second_truck=plan)
 
 
+def axle_attack():
+    m = heavy_freight()
+    uid = "axle_overload"
+    baseline = MinerA_FFD().solve(m)
+    layout = MinerD_Cheater().solve(m, baseline, uid)
+    inbox = Epoch(m)
+    nonce = m["seed"]
+    inbox.commit(uid, commitment(m, uid, layout, nonce))
+    inbox.close()
+    inbox.reveal(uid, layout, nonce)
+    r = inbox.settle()[uid]
+    if r.get("violation_type") != uid or r["score"]:
+        raise ValueError("drive overload escaped detection")
+    return dict(**r, manifest=m, layout=layout, baseline=baseline, nonce=nonce,
+                commit=inbox.seals[uid])
+
+
 def run_epoch(m):
     layouts, solve_ms = {}, {}
     for uid,miner in zip("ABC", (MinerA_FFD(),MinerB_ExtremePointsSA(),MinerC_WallBeamLNS())):
@@ -57,6 +75,8 @@ def run_epoch(m):
     for uid,layout in layouts.items():
         epoch.commit(uid,commitment(m,uid,layout,nonces[uid]))
     epoch.close()
+    # Reclaim solver temporaries before timing reveals in the offline replay.
+    gc.collect()
     for uid in reversed(layouts):
         epoch.reveal(uid,layouts[uid],nonces[uid])
     results = epoch.settle()
@@ -71,7 +91,9 @@ def run_epoch(m):
                           laws_9=law_results(m,r))
             if record["second_truck"]:
                 second = record["second_truck"]
-                record["second_loading_sequence"] = loading_steps(m, second, verify(m,second))
+                second_result = verify(m,second)
+                record["second_loading_sequence"] = loading_steps(m, second, second_result)
+                record["second_vehicle_dynamics"] = second_result.get("vehicle_dynamics")
             miners[uid] = record
         else:
             if r.get("violation_type") != MinerD_Cheater.extra_modes.get(uid, uid) or r["score"]:
@@ -79,7 +101,12 @@ def run_epoch(m):
             attacks[uid] = record
     votes = [results[uid]["score"] for uid in ("A","B","C","overlap")]
     ranks = yuma([votes],[1])
+    saved = miners["A"]["trucks"] - miners["C"]["trucks"]
+    aero = miners["C"]["vehicle_dynamics"]["aerodynamics"]
     return dict(manifest=m,miners=miners,attacks=attacks,
+                cruise_comparison=dict(trucks_saved=saved, speed_kmh=aero["speed_kmh"],
+                                       avoided_drag_power_kW=saved*aero["P_drag_kW"]),
+                vehicle_dynamics=miners["C"]["vehicle_dynamics"],
                 laws_9=miners["C"]["laws_9"], loading_sequence=miners["C"]["loading_sequence"],
                 local_uids=["A","B","C","D"],yuma=ranks,
                 weights_plan=weights_v4([0,1,2,3],ranks,version_key=0))
@@ -139,6 +166,7 @@ def main():
     payload = dict(schema_version=1,units="mm, kg, ms",chain=chain,benchmark=bench,
                    laws_9=LAWS, standards_citations=STANDARDS, reference_freight_rates=RATES,
                    synthetic_cargo=True, mode="local-replay", epochs=epochs,
+                   attacks={"axle_overload":axle_attack()},
                    sybil_invariance=[sybil_invariance(e) for e in epochs])
     args.output.parent.mkdir(exist_ok=True,parents=True)
     args.output.write_text(json.dumps(payload,allow_nan=False,indent=2)+"\n",encoding="utf-8")

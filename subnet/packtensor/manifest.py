@@ -14,10 +14,19 @@ SCENARIOS = (
 
 def equipment(cold=False):
     profile = dict(container=list(REEFER if cold else DRY), road_securement=True,
+                   vehicle_profile="class8_40ft",
                    max_payload_kg=27700 if cold else 26480)
     if cold:
         profile["reefer_max_load_height_mm"] = 2420
     return profile
+
+
+def heavy_freight():
+    """Separate challenge so an adversary cannot change a light shipment's mass."""
+    boxes = [dict(id=f"H{i}", kg=2500, size=[1000,2100,800], rotations=2,
+                  item_class="crate", max_load_kg=0) for i in range(8)]
+    return dict(name="20 tonne axle challenge", boxes=boxes, **equipment(),
+                seed=sha256(b"axle-challenge-v1").hexdigest())
 
 
 def held_out(index):
@@ -56,7 +65,8 @@ def generate(block_hash, scenario=0, epoch=0):
                 kind = "insulated" if cold else ("carton" if scenario == 1 and fragile else "pallet")
                 boxes.append(dict(id=f"P{len(boxes)+1:03}", size=base+[height+rng.randint(-6,6)],
                                   kg=mass+rng.randint(-30,30)-80*level, rotations=2,
-                                  max_load_kg=25 if fragile else mass-40,
+                                  # Synthetic reinforced bases, nominal static top-load rating.
+                                  max_load_kg=25 if fragile else (1200, 600, 750)[scenario],
                                   item_class=kind, stop_seq=stop,
                                   material="carton_on_plywood" if kind=="carton" else "wood_on_wood"))
     rng.shuffle(boxes)
