@@ -201,19 +201,19 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
       uid: 'A',
       name: 'Baseline FFD',
       miner: scenario.miners.baseline_ffd,
-      status: 'BASELINE',
+      status: 'Baseline',
     },
     {
       uid: 'B',
       name: 'SA + Extreme Points',
       miner: scenario.miners.sa_ep,
-      status: 'VALID',
+      status: 'Valid',
     },
     {
       uid: 'C',
       name: 'Beam + LNS',
       miner: scenario.miners.beam_lns,
-      status: 'LOCAL RANK #1',
+      status: 'Local rank #1',
     },
   ];
 
@@ -222,15 +222,15 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
   const sybil = scenario.sybilInvariance;
 
   const seedHeaderText = chain.seedBlockHeight
-    ? `LOCAL REPLAY · TESTNET SEED #${chain.seedBlockHeight}`
-    : `LOCAL REPLAY · ${chain.blockHash ? 'SNAPSHOT SEED' : 'OFFLINE SNAPSHOT'}`;
+    ? `Local replay, testnet seed #${chain.seedBlockHeight}`
+    : `Local replay, ${chain.blockHash ? 'snapshot seed' : 'offline snapshot'}`;
 
   const rpcBadgeLabel =
     finney.status === 'live' && finney.blockNumber
-      ? `LIVE HEAD #${finney.blockNumber.toLocaleString()}`
+      ? `Live head #${finney.blockNumber.toLocaleString()}`
       : finney.status === 'connecting'
-        ? 'CONNECTING…'
-        : 'OFFLINE SNAPSHOT';
+        ? 'Connecting…'
+        : 'Offline snapshot';
 
   const rpcBadgeClass =
     finney.status === 'live'
@@ -261,12 +261,10 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
       <div className="proof-drawer">
         <header className="proof-drawer__header">
           <div>
-            <div className="proof-drawer__eyebrow">
-              <span>{seedHeaderText}</span>
-            </div>
-            <h1 id="proof-drawer-title" className="proof-drawer__title">
+            <h2 id="proof-drawer-title" className="proof-drawer__title">
               {scenario.label}
-            </h1>
+            </h2>
+            <p className="proof-drawer__meta">{seedHeaderText}</p>
           </div>
           <button
             ref={closeBtnRef}
@@ -275,7 +273,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
             aria-label="Close local replay proof drawer"
             onClick={onClose}
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </header>
 
@@ -318,7 +316,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                     onClick={() => copyText('seed', scenario.blockHash!)}
                   >
                     <span>
-                      {chain.seedBlockHeight ? `#${chain.seedBlockHeight} · ` : ''}
+                      {chain.seedBlockHeight ? `#${chain.seedBlockHeight}, ` : ''}
                       {shortHash(scenario.blockHash, 10, 6)}
                     </span>
                     {copiedKey === 'seed' ? <Check size={11} /> : <Copy size={11} />}
@@ -330,7 +328,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
               {copyFallback?.key === 'seed' && (
                 <div className="copy-fallback">
                   <span className="copy-fallback__hint">
-                    Clipboard unavailable — select &amp; copy:
+                    Clipboard unavailable, select and copy:
                   </span>
                   <input
                     className="copy-fallback__input mono"
@@ -344,13 +342,13 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
               <div className="proof-kv">
                 <span className="proof-kv__label">Manifest Seed</span>
                 <span className="proof-kv__val mono" title={scenario.seed}>
-                  {shortHash(scenario.seed, 10, 6)} · {scenario.manifestCount} boxes
+                  {shortHash(scenario.seed, 10, 6)}, {scenario.manifestCount} boxes
                 </span>
               </div>
               <div className="proof-kv">
                 <span className="proof-kv__label">Verifier Latency</span>
                 <span className="proof-kv__val mono">
-                  median {benchmark.medianMs.toFixed(2)} ms · p95 {benchmark.p95Ms.toFixed(2)} ms ·
+                  median {benchmark.medianMs.toFixed(2)} ms, p95 {benchmark.p95Ms.toFixed(2)} ms,
                   max {benchmark.maxMs.toFixed(2)} ms (n={benchmark.n})
                 </span>
               </div>
@@ -387,7 +385,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
             {copyFallback?.key === 'cli' && (
               <div className="copy-fallback">
                 <span className="copy-fallback__hint">
-                  Clipboard unavailable — select &amp; copy:
+                  Clipboard unavailable, select and copy:
                 </span>
                 <input
                   className="copy-fallback__input mono"
@@ -415,12 +413,12 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                 }`}
               >
                 {hashAudit.status === 'verified'
-                  ? `RECOMPUTED ${hashAudit.matchedCount}/${hashAudit.totalCount}`
+                  ? `Recomputed ${hashAudit.matchedCount}/${hashAudit.totalCount}`
                   : hashAudit.status === 'pending'
-                    ? 'RECOMPUTING…'
+                    ? 'Recomputing…'
                     : hashAudit.status === 'mismatch'
-                      ? 'HASH MISMATCH'
-                      : 'STATIC ONLY'}
+                      ? 'Hash mismatch'
+                      : 'Static only'}
               </span>
             </div>
 
@@ -429,11 +427,11 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                 <div key={uid} className="proof-hash-row">
                   <div className="proof-hash-row__top">
                     <span className="proof-hash-row__name">
-                      <strong className="mono">UID {uid}</strong> · {name}
+                      <strong className="mono">UID {uid}</strong> {name}
                     </span>
                     <span
                       className={`proof-pill ${
-                        status === 'LOCAL RANK #1'
+                        status === 'Local rank #1'
                           ? 'proof-pill--emerald'
                           : 'proof-pill--muted'
                       }`}
@@ -456,10 +454,10 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
               <div className="proof-hash-row proof-hash-row--slashed">
                 <div className="proof-hash-row__top">
                   <span className="proof-hash-row__name">
-                    <strong className="mono">case: {cloneAttack.commitKey}</strong> · Clone Replay
+                    <strong className="mono">case: {cloneAttack.commitKey}</strong> Clone Replay
                   </span>
                   <span className="proof-pill proof-pill--crimson">
-                    0 REWARD · DUP OF {cloneAttack.firstUid ?? 'C'}
+                    0 reward, dup of {cloneAttack.firstUid ?? 'C'}
                   </span>
                 </div>
                 <div className="proof-hash-row__codes mono">
@@ -481,9 +479,9 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
           {/* 4. Local Rank, Weights Plan & Sybil 1->100 Cluster Invariance */}
           <section className="proof-section">
             <div className="proof-section__head">
-              <Scale size={13} />
+              <Scale size={13} aria-hidden="true" />
               <span>Local Rank &amp; Sybil 1→100 Invariant</span>
-              <span className="proof-pill proof-pill--muted">UNSIGNED · LOCAL</span>
+              <span className="proof-pill proof-pill--muted">Unsigned local</span>
             </div>
 
             <div className="yuma-bars">
@@ -523,7 +521,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                       <strong className="mono">UID {row.uid}</strong> {row.label}
                     </span>
                     <span className="mono">
-                      score {row.score.toFixed(4)} ·{' '}
+                      score {row.score.toFixed(4)},{' '}
                       <strong>
                         {row.weight > 0 ? `${(row.weight * 100).toFixed(1)}%` : '0 reward'}
                       </strong>
@@ -533,7 +531,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                     <div
                       className={`yuma-fill yuma-fill--${row.tone}`}
                       style={{
-                        width: `${Math.max(row.weight * 100, row.weight > 0 ? 3 : 0)}%`,
+                        transform: `scaleX(${Math.max(row.weight, row.weight > 0 ? 0.03 : 0)})`,
                       }}
                     />
                   </div>
@@ -553,7 +551,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                       sybil.passed ? 'proof-pill--emerald' : 'proof-pill--crimson'
                     }`}
                   >
-                    {sybil.passed ? 'INVARIANT PASS' : 'FAILED'}
+                    {sybil.passed ? 'Invariant pass' : 'Failed'}
                   </span>
                 </div>
                 <div className="sybil-box__grid mono">
@@ -575,9 +573,9 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
 
             <div className="weights-plan-box mono">
               <span>
-                Unsigned · Local Replay · encrypted={String(wp.encrypted)} · broadcast=
-                {String(wp.broadcast)} · cr_v{wp.commitRevealVersion} · uids=[
-                {wp.uids.join(', ')}] · u16=[{wp.weights.join(', ')}]
+                Unsigned local replay, encrypted={String(wp.encrypted)}, broadcast=
+                {String(wp.broadcast)}, cr_v{wp.commitRevealVersion}, uids=[
+                {wp.uids.join(', ')}], u16=[{wp.weights.join(', ')}]
               </span>
             </div>
           </section>
@@ -604,7 +602,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                   >
                     <div className="attack-proof-card__top">
                       <span>{atk.label}</span>
-                      <span className="mono">0 reward · {atk.ssotVerifyMs.toFixed(2)} ms</span>
+                      <span className="mono">0 reward, {atk.ssotVerifyMs.toFixed(2)} ms</span>
                     </div>
                     <div className="attack-proof-card__sub">{atk.summary}</div>
                   </button>

@@ -281,6 +281,11 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.22;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.setAttribute('role', 'img');
+    renderer.domElement.setAttribute(
+      'aria-label',
+      'Interactive 3D cargo container packing arena',
+    );
     mount.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
@@ -800,9 +805,9 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const miner = activeMinerRef.current;
 
         const isNarrow = rect.width <= 680;
-        const padX = isNarrow ? 86 : 112;
-        const minY = isNarrow ? 210 : 148;
-        const maxY = isNarrow ? rect.height - 352 : rect.height - 160;
+        const padX = isNarrow ? 96 : 112;
+        const minY = isNarrow ? 220 : 148;
+        const maxY = isNarrow ? rect.height - 290 : rect.height - 140;
 
         const projectPoint = (wx: number, wy: number, wz: number, alwaysClamp = false) => {
           tmpVec.set(wx, wy, wz);

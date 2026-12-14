@@ -38,7 +38,7 @@ export const App: React.FC = () => {
   const [selectedBox, setSelectedBox] = useState<PlacedBox | null>(null);
   const [hoveredBox, setHoveredBox] = useState<PlacedBox | null>(null);
   const [proofOpen, setProofOpen] = useState<boolean>(false);
-  const [mobileVerifierOpen, setMobileVerifierOpen] = useState<boolean>(false);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState<boolean>(false);
 
   // Live Bittensor test.finney JSON-RPC head pulse (separate from local replay proof)
   const [finney, setFinney] = useState<FinneyLiveState>({
@@ -208,7 +208,7 @@ export const App: React.FC = () => {
       ? `${DEFAULT_DATASET.chain.source} #${finney.blockNumber.toLocaleString()}`
       : finney.status === 'connecting'
         ? `${DEFAULT_DATASET.chain.source} connecting…`
-        : 'Offline Snapshot';
+        : 'Offline snapshot';
 
   const finneyDotClass =
     finney.status === 'live'
@@ -219,26 +219,28 @@ export const App: React.FC = () => {
 
   const finneyTitle =
     finney.status === 'live' && finney.blockNumber
-      ? `Live ${DEFAULT_DATASET.chain.source} head #${finney.blockNumber.toLocaleString()} (RPC header pulse only) · Click for Local Replay Proof`
+      ? `Live ${DEFAULT_DATASET.chain.source} head #${finney.blockNumber.toLocaleString()} (RPC header pulse only). Click for Local Replay Proof.`
       : finney.status === 'connecting'
-        ? `Connecting to ${DEFAULT_DATASET.chain.source} RPC… · Click for Local Replay Proof`
-        : `Offline local replay snapshot (${shortHash(DEFAULT_DATASET.chain.blockHash, 8, 6)}) · Click for Local Replay Proof`;
+        ? `Connecting to ${DEFAULT_DATASET.chain.source} RPC… Click for Local Replay Proof.`
+        : `Offline local replay snapshot (${shortHash(DEFAULT_DATASET.chain.blockHash, 8, 6)}). Click for Local Replay Proof.`;
 
   return (
     <div className="app-shell">
       {/* ---------------- Minimal Authoritative Top Header ---------------- */}
       <header className="top-bar">
         <div className="brand-block">
-          <div className="brand-mark">
+          <h1 className="brand-mark">
             <Box size={15} strokeWidth={2.2} aria-hidden="true" />
-            <span>PACKTENSOR</span>
-          </div>
-          <h1 className="hero-title">
-            <span className="hero-title__full">
-              Pack two trucks into one — verified to the millimeter.
-            </span>
-            <span className="hero-title__compact">2 trucks → 1 · mm-verified</span>
+            <span>PackTensor</span>
           </h1>
+          <p className="hero-title">
+            <span className="hero-title__full">
+              Pack two trucks into one, verified to the millimeter.
+            </span>
+            <span className="hero-title__compact">
+              Pack two trucks into one, verified to the millimeter.
+            </span>
+          </p>
         </div>
 
         <div className="top-controls">
@@ -265,7 +267,7 @@ export const App: React.FC = () => {
           >
             <span className={`rpc-dot ${finneyDotClass}`} aria-hidden="true" />
             <span className="rpc-pulse__text">{finneyLabel}</span>
-            <span className="rpc-proof-tag">LOCAL PROOF</span>
+            <span className="rpc-proof-tag">Proof</span>
           </button>
         </div>
       </header>
@@ -303,10 +305,10 @@ export const App: React.FC = () => {
             <Truck size={15} aria-hidden="true" />
             <span>
               {isSlashed
-                ? 'DISQUALIFIED'
+                ? 'Disqualified'
                 : isOneTruck
-                  ? '2 → 1 TRUCK'
-                  : '2 TRUCKS REQUIRED'}
+                  ? '2 → 1 Truck'
+                  : '2 Trucks Required'}
             </span>
           </div>
 
@@ -363,7 +365,7 @@ export const App: React.FC = () => {
                   : 'metric-inline__value--amber'
               }`}
             >
-              {((activeVerification.cogMm.x / scenario.container.lengthMm) * 100).toFixed(1)}% L ·{' '}
+              {((activeVerification.cogMm.x / scenario.container.lengthMm) * 100).toFixed(1)}% L,{' '}
               {((activeVerification.cogMm.z / scenario.container.widthMm) * 100).toFixed(1)}% W
             </span>
           </div>
@@ -371,57 +373,13 @@ export const App: React.FC = () => {
 
         <div className="route-caption">
           <span className="route-caption__meta">{scenario.manifestTag}</span>
-          <span className="route-caption__meta">·</span>
-          <span>
+          <span className="route-caption__item">
             {activeVerification.packedCount} packed / {activeVerification.strandedCount} stranded
           </span>
-          <span className="route-caption__meta">·</span>
-          <span className="route-caption__meta">
+          <span className="route-caption__meta route-caption__sep mono">
             {activeVerification.verifyTimeMs.toFixed(2)} ms verify
           </span>
-
-          {/* Collapsible Verifier Summary visible on mobile/tablet (<= 1120px) */}
-          <button
-            type="button"
-            className={`mobile-verifier-toggle ${
-              isSlashed
-                ? 'mobile-verifier-toggle--fail'
-                : 'mobile-verifier-toggle--pass'
-            }`}
-            aria-expanded={mobileVerifierOpen}
-            aria-controls="mobile-verifier-drawer"
-            onClick={() => setMobileVerifierOpen((v) => !v)}
-          >
-            {isSlashed ? <ShieldAlert size={12} /> : <ShieldCheck size={12} />}
-            <span>
-              {activeVerification.passedInvariantCount}/{activeVerification.totalInvariantCount}{' '}
-              {isSlashed ? 'REJECTED' : 'PASS'} · {activeVerification.verifyTimeMs.toFixed(2)} ms
-            </span>
-            {mobileVerifierOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-          </button>
         </div>
-
-        {mobileVerifierOpen && (
-          <div
-            id="mobile-verifier-drawer"
-            className={`mobile-verifier-sheet ${
-              isSlashed ? 'mobile-verifier-sheet--fail' : 'mobile-verifier-sheet--pass'
-            }`}
-          >
-            <div className="invariant-grid">
-              {activeVerification.invariants.map((inv) => (
-                <div
-                  key={inv.key}
-                  className={`inv-chip ${inv.passed ? 'inv-chip--pass' : 'inv-chip--fail'}`}
-                  title={inv.detail}
-                >
-                  {inv.passed ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
-                  <span>{inv.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
         {activeMiner === 'cheater' && (
           <div
@@ -463,7 +421,7 @@ export const App: React.FC = () => {
               <Eye size={14} aria-hidden="true" />
               <span>X-Ray / Support-DAG</span>
             </span>
-            <span className="cad-toggle__state">{xrayMode ? 'ON' : 'OFF'}</span>
+            <span className="cad-toggle__state">{xrayMode ? 'On' : 'Off'}</span>
           </button>
 
           <div className="slider-block">
@@ -504,20 +462,23 @@ export const App: React.FC = () => {
           <div className="box-inspector" role="status" aria-live="polite">
             <div className="box-inspector__head">
               <span className="box-inspector__sku">
-                {inspectedBox.id} · {inspectedBox.itemClass.toUpperCase()}
+                {inspectedBox.id}, {inspectedBox.itemClass}
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className="box-inspector__actions">
                 <span className="mono box-inspector__wt-tag">
-                  {inspectedBox.stranded ? 'ON DOCK' : `${inspectedBox.weightKg} kg`}
+                  {inspectedBox.stranded ? 'On dock' : `${inspectedBox.weightKg} kg`}
                 </span>
                 {selectedBox && (
                   <button
                     type="button"
                     className="inspector-close"
                     aria-label="Close crate inspector"
-                    onClick={() => setSelectedBox(null)}
+                    onClick={() => {
+                      setSelectedBox(null);
+                      setHoveredBox(null);
+                    }}
                   >
-                    <X size={12} />
+                    <X size={12} aria-hidden="true" />
                   </button>
                 )}
               </span>
@@ -552,8 +513,43 @@ export const App: React.FC = () => {
         )}
       </aside>
 
-      {/* ---------------- Bottom Floating Arena Command Deck ---------------- */}
+      {/* ---------------- Bottom Floating Arena Command Strip ---------------- */}
       <footer className="bottom-dock">
+        {diagnosticsOpen && (
+          <div
+            id="verifier-diagnostics-tray"
+            className={`diagnostics-tray ${
+              isSlashed ? 'diagnostics-tray--slashed' : 'diagnostics-tray--passed'
+            }`}
+          >
+            <div className="diagnostics-tray__head">
+              <span className="diagnostics-tray__title">
+                Millimeter Physics Invariants ({activeVerification.passedInvariantCount}/
+                {activeVerification.totalInvariantCount})
+              </span>
+              <span className="diagnostics-tray__meta mono">
+                {activeVerification.verifyTimeMs.toFixed(2)} ms verify
+              </span>
+            </div>
+            <div className="invariant-grid">
+              {activeVerification.invariants.map((inv) => (
+                <div
+                  key={inv.key}
+                  className={`inv-chip ${inv.passed ? 'inv-chip--pass' : 'inv-chip--fail'}`}
+                  title={inv.detail}
+                >
+                  {inv.passed ? (
+                    <CheckCircle2 size={12} aria-hidden="true" />
+                  ) : (
+                    <XCircle size={12} aria-hidden="true" />
+                  )}
+                  <span>{inv.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="dock-inner">
           {/* Single Primary Accent CTA */}
           <button
@@ -565,12 +561,12 @@ export const App: React.FC = () => {
             <span className="dispatch-cta__row">
               {activeMiner === 'beam_lns' && hasDispatchedOnce && !isRacing ? (
                 <>
-                  <RotateCcw size={16} strokeWidth={2.4} aria-hidden="true" />
+                  <RotateCcw size={15} strokeWidth={2.4} aria-hidden="true" />
                   <span>Reset to Baseline</span>
                 </>
               ) : (
                 <>
-                  <Play size={16} fill="currentColor" aria-hidden="true" />
+                  <Play size={15} fill="currentColor" aria-hidden="true" />
                   <span>
                     {isRacing ? 'Replaying 4 Solutions…' : 'Replay 4 Local Solutions'}
                   </span>
@@ -579,14 +575,14 @@ export const App: React.FC = () => {
             </span>
             <span className="dispatch-cta__sub">
               {isRacing
-                ? '1.6S REPLAY TIMER · RECORDED SOLVES'
+                ? '1.6s replay timer'
                 : activeMiner === 'beam_lns' && hasDispatchedOnce
-                  ? 'REPLAY 2 → 1 TRUCK CONSOLIDATION'
-                  : `LOCAL REPLAY · ${DEFAULT_DATASET.benchmark.medianMs.toFixed(2)} MS MEDIAN VERIFY`}
+                  ? 'Replay 2 to 1 consolidation'
+                  : `${DEFAULT_DATASET.benchmark.medianMs.toFixed(2)} ms median verify`}
             </span>
           </button>
 
-          {/* 4-Solution Direct Comparison Strip */}
+          {/* Lean Hairline-Divided Industrial CAD Solver Selector Strip */}
           <div className="miner-strip" role="group" aria-label="Local replay solutions">
             {MINER_ORDER.map((mid) => {
               const sub = scenario.miners[mid];
@@ -614,9 +610,9 @@ export const App: React.FC = () => {
                   <div className="miner-btn__top">
                     <span className="miner-btn__name">{sub.name}</span>
                     {isWinner ? (
-                      <span className="miner-tag miner-tag--winner">LOCAL #1</span>
+                      <span className="miner-tag miner-tag--winner">Local #1</span>
                     ) : isCheater ? (
-                      <span className="miner-tag miner-tag--slashed">REJECTED</span>
+                      <span className="miner-tag miner-tag--slashed">Rejected</span>
                     ) : (
                       <span className="miner-tag miner-tag--uid">UID {sub.localUid}</span>
                     )}
@@ -644,7 +640,7 @@ export const App: React.FC = () => {
                       }`}
                     >
                       {isCheater
-                        ? '0.000 Reward'
+                        ? '0.000'
                         : ver.yumaWeight > 0
                           ? `Local ${(ver.yumaWeight * 100).toFixed(1)}%`
                           : 'Baseline 0.0%'}
@@ -652,17 +648,13 @@ export const App: React.FC = () => {
                   </div>
 
                   <div className="miner-btn__sub">
-                    {isCheater
-                      ? activeAttackData.summary
-                      : ver.strandedCount === 0
-                        ? `1 truck · ${baselineStranded}→0 stranded · ${sub.solveTimeMs} ms solve`
-                        : `2 trucks · ${ver.strandedCount} stranded · ${sub.solveTimeMs} ms solve`}
+                    {isCheater ? activeAttackData.summary : `${sub.solveTimeMs} ms solve`}
                   </div>
 
                   {isRacing && progress > 0 && progress < 100 && (
                     <span
                       className="miner-btn__progress"
-                      style={{ width: `${progress}%` }}
+                      style={{ transform: `scaleX(${progress / 100})` }}
                     />
                   )}
                 </button>
@@ -670,84 +662,74 @@ export const App: React.FC = () => {
             })}
           </div>
 
-          {/* 6-Invariant Micro-Verifier Seal */}
-          <div
-            className={`verifier-panel ${
-              isSlashed ? 'verifier-panel--slashed' : 'verifier-panel--passed'
+          {/* Single Expandable Verifier Diagnostics Toggle */}
+          <button
+            type="button"
+            className={`diagnostics-toggle ${
+              isSlashed ? 'diagnostics-toggle--fail' : 'diagnostics-toggle--pass'
             }`}
+            aria-expanded={diagnosticsOpen}
+            aria-controls="verifier-diagnostics-tray"
+            onClick={() => setDiagnosticsOpen((v) => !v)}
           >
-            <div className="verifier-head">
-              <span
-                className={`verifier-head__seal ${
-                  isSlashed ? 'verifier-head__seal--fail' : 'verifier-head__seal--pass'
-                }`}
-              >
-                {isSlashed ? (
-                  <ShieldAlert size={14} aria-hidden="true" />
-                ) : (
-                  <ShieldCheck size={14} aria-hidden="true" />
-                )}
-                <span>
-                  {isSlashed
-                    ? `REJECTED (${activeVerification.passedInvariantCount}/${activeVerification.totalInvariantCount}) · 0.000`
-                    : `${activeVerification.passedInvariantCount}/${activeVerification.totalInvariantCount} INVARIANTS PASS`}
-                </span>
+            <span className="diagnostics-toggle__main">
+              {isSlashed ? (
+                <ShieldAlert size={15} aria-hidden="true" />
+              ) : (
+                <ShieldCheck size={15} aria-hidden="true" />
+              )}
+              <span>
+                {isSlashed
+                  ? `${activeVerification.passedInvariantCount}/${activeVerification.totalInvariantCount} Rejected`
+                  : `${activeVerification.passedInvariantCount}/${activeVerification.totalInvariantCount} Invariants Pass`}
               </span>
-              <span className="verifier-head__ms">
-                {activeVerification.verifyTimeMs.toFixed(2)} ms
-              </span>
-            </div>
-
-            <div className="invariant-grid">
-              {activeVerification.invariants.map((inv) => (
-                <div
-                  key={inv.key}
-                  className={`inv-chip ${inv.passed ? 'inv-chip--pass' : 'inv-chip--fail'}`}
-                  title={inv.detail}
-                >
-                  {inv.passed ? (
-                    <CheckCircle2 size={11} aria-hidden="true" />
-                  ) : (
-                    <XCircle size={11} aria-hidden="true" />
-                  )}
-                  <span>{inv.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+            </span>
+            <span className="diagnostics-toggle__meta">
+              <span className="mono">{activeVerification.verifyTimeMs.toFixed(2)} ms</span>
+              {diagnosticsOpen ? (
+                <ChevronDown size={14} aria-hidden="true" />
+              ) : (
+                <ChevronUp size={14} aria-hidden="true" />
+              )}
+            </span>
+          </button>
         </div>
 
         <div className="scope-line">
           <span className="scope-line__left">
-            <span>
+            <span className="mono">
               {scenario.container.name} ({scenario.container.lengthMm.toLocaleString()} ×{' '}
               {scenario.container.widthMm.toLocaleString()} ×{' '}
               {scenario.container.heightMm.toLocaleString()} mm)
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#495468' }} />
+              <span className="legend-swatch legend-swatch--heavy" aria-hidden="true" />
               Heavy
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#9e7d54' }} />
+              <span className="legend-swatch legend-swatch--standard" aria-hidden="true" />
               Standard
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#386e92' }} />
+              <span className="legend-swatch legend-swatch--fragile" aria-hidden="true" />
               Fragile
             </span>
             <span className="legend-item">
-              <span className="legend-swatch" style={{ background: '#2a8283' }} />
+              <span className="legend-swatch legend-swatch--insulated" aria-hidden="true" />
               Insulated
             </span>
           </span>
           <span className="scope-line__right">
-            <span>
-              Local Replay · Seed{' '}
-              {DEFAULT_DATASET.chain.seedBlockHeight
-                ? `#${DEFAULT_DATASET.chain.seedBlockHeight}`
-                : shortHash(scenario.blockHash, 6, 4)}{' '}
-              · Drag to Orbit · Click Crate
+            <span className="scope-meta-group">
+              <span>Local Replay</span>
+              <span className="scope-meta-sep mono">
+                Seed{' '}
+                {DEFAULT_DATASET.chain.seedBlockHeight
+                  ? `#${DEFAULT_DATASET.chain.seedBlockHeight}`
+                  : shortHash(scenario.blockHash, 6, 4)}
+              </span>
+              <span className="scope-meta-sep scope-line__desktop-only">Drag to Orbit</span>
+              <span className="scope-meta-sep scope-line__desktop-only">Click Crate</span>
             </span>
             <button
               type="button"
