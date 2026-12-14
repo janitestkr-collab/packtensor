@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,10 +7,16 @@ import { recomputeCommitHash, recomputeCanonicalGeometryHash } from '../src/engi
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const vectorsPath = resolve(__dirname, '../../subnet/exports/verifier_vectors.json');
+const subnetEpochsPath = resolve(__dirname, '../../subnet/exports/epochs.json');
 const epochsPath = resolve(__dirname, '../src/data/epochs.json');
 
+const subnetEpochsRaw = readFileSync(subnetEpochsPath);
+const webEpochsRaw = readFileSync(epochsPath);
+const subnetSha = createHash('sha256').update(subnetEpochsRaw).digest('hex');
+const webSha = createHash('sha256').update(webEpochsRaw).digest('hex');
+
 const vectors = JSON.parse(readFileSync(vectorsPath, 'utf8'));
-const epochs = JSON.parse(readFileSync(epochsPath, 'utf8'));
+const epochs = JSON.parse(webEpochsRaw.toString('utf8'));
 
 let passed = 0;
 let failed = 0;
@@ -32,7 +39,81 @@ function assertApprox(caseName, field, actual, expected, eps = 1e-9) {
   return true;
 }
 
-console.log(`Running PackTensor Python-TS 9-Law Verifier Parity Suite (${vectors.cases.length} vectors)...`);
+function compareVehicleDynamics(caseName, actual, expected) {
+  if (!actual || !expected) {
+    console.error(`  [FAIL] ${caseName} :: vehicle_dynamics presence mismatch`);
+    return false;
+  }
+  let ok = true;
+  ok = assertEq(caseName, 'vd.violation_type', actual.violation_type, expected.violation_type) && ok;
+  ok = assertEq(caseName, 'vd.axle_weights_verified', actual.axle_weights_verified, expected.axle_weights_verified) && ok;
+  ok = assertEq(caseName, 'vd.stress_warning', actual.stress_warning, expected.stress_warning) && ok;
+  ok = assertEq(caseName, 'vd.suspension', actual.suspension, expected.suspension) && ok;
+
+  for (const phase of ['departure', 'arrival']) {
+    const aPhase = actual.fuel_states?.[phase];
+    const ePhase = expected.fuel_states?.[phase];
+    if (!aPhase || !ePhase) {
+      console.error(`  [FAIL] ${caseName} :: missing fuel_state ${phase}`);
+      return false;
+    }
+    ok = assertEq(caseName, `vd.${phase}.passed`, aPhase.passed, ePhase.passed) && ok;
+    ok = assertEq(caseName, `vd.${phase}.axles.passed`, aPhase.axles.passed, ePhase.axles.passed) && ok;
+    ok = assertEq(caseName, `vd.${phase}.axles.violations`, aPhase.axles.violations, ePhase.axles.violations) && ok;
+    for (const k of ['steer_kg', 'drive_tandem_kg', 'trailer_tandem_kg', 'gvw_kg', 'kingpin_kg', 'combined_x_mm']) {
+      ok = assertApprox(caseName, `vd.${phase}.axles.${k}`, aPhase.axles[k], ePhase.axles[k], 1e-6) && ok;
+    }
+    ok = assertEq(caseName, `vd.${phase}.tires.passed`, aPhase.tires.passed, ePhase.tires.passed) && ok;
+    for (const grp of ['steer', 'drive_tandem', 'trailer_tandem']) {
+      const aG = aPhase.tires[grp];
+      const eG = ePhase.tires[grp];
+      ok = assertEq(caseName, `vd.${phase}.tires.${grp}.passed`, aG.passed, eG.passed) && ok;
+      ok = assertEq(caseName, `vd.${phase}.tires.${grp}.recommended_cold_psi`, aG.recommended_cold_psi, eG.recommended_cold_psi) && ok;
+      ok = assertApprox(caseName, `vd.${phase}.tires.${grp}.static_kg`, aG.static_kg, eG.static_kg, 1e-6) && ok;
+      ok = assertApprox(caseName, `vd.${phase}.tires.${grp}.outer_peak_kg`, aG.outer_peak_kg, eG.outer_peak_kg, 1e-6) && ok;
+      ok = assertApprox(caseName, `vd.${phase}.tires.${grp}.outer_crosswind_kg`, aG.outer_crosswind_kg, eG.outer_crosswind_kg, 1e-6) && ok;
+    }
+    ok = assertEq(caseName, `vd.${phase}.crosswind.wheel_lift_risk`, aPhase.crosswind.wheel_lift_risk, ePhase.crosswind.wheel_lift_risk) && ok;
+    for (const k of ['h_cg_total_m', 'lateral_cg_m', 'cg_shift_m', 'SRT_still_g', 'SRT_rigid_g', 'SRT_g']) {
+      ok = assertApprox(caseName, `vd.${phase}.crosswind.${k}`, aPhase.crosswind[k], ePhase.crosswind[k], 1e-6) && ok;
+    }
+  }
+
+  for (const prof of ['air_ride', 'leaf_spring']) {
+    const aP = actual.suspensions?.[prof];
+    const eP = expected.suspensions?.[prof];
+    ok = assertEq(caseName, `vd.susp.${prof}.passed`, aP?.passed, eP?.passed) && ok;
+    ok = assertEq(caseName, `vd.susp.${prof}.critical_box`, aP?.critical_box, eP?.critical_box) && ok;
+    for (const k of ['grms_sprung', 'k_dyn_vertical', 'static_deflection_mm', 'roll_angle_deg_05g', 'dynamic_crush_ratio']) {
+      ok = assertApprox(caseName, `vd.susp.${prof}.${k}`, aP?.[k], eP?.[k], 1e-6) && ok;
+    }
+  }
+
+  ok = assertEq(caseName, 'vd.floor.passed', actual.floor.passed, expected.floor.passed) && ok;
+  ok = assertEq(caseName, 'vd.floor.critical_box', actual.floor.critical_box, expected.floor.critical_box) && ok;
+  ok = assertApprox(caseName, 'vd.floor.peak_kg_m2', actual.floor.peak_kg_m2, expected.floor.peak_kg_m2, 1e-6) && ok;
+
+  ok = assertEq(caseName, 'vd.lashing.passed', actual.lashing.passed, expected.lashing.passed) && ok;
+  ok = assertEq(caseName, 'vd.lashing.demand_daN', actual.lashing.demand_daN, expected.lashing.demand_daN) && ok;
+  ok = assertEq(caseName, 'vd.lashing.bay_demand_daN', actual.lashing.bay_demand_daN, expected.lashing.bay_demand_daN) && ok;
+  ok = assertApprox(caseName, 'vd.lashing.utilization_pct', actual.lashing.utilization_pct, expected.lashing.utilization_pct, 1e-6) && ok;
+
+  for (const k of ['I_xx', 'I_yy', 'I_zz', 'I_xy', 'I_xz', 'I_yz']) {
+    ok = assertApprox(caseName, `vd.inertia.${k}`, actual.inertia[k], expected.inertia[k], 1e-5) && ok;
+  }
+  ok = assertApprox(caseName, 'vd.aero.P_drag_kW', actual.aerodynamics.P_drag_kW, expected.aerodynamics.P_drag_kW, 1e-6) && ok;
+
+  return ok;
+}
+
+console.log(`Checking SSOT epochs.json SHA-256: ${webSha}`);
+if (subnetSha !== webSha) {
+  console.error(`  [FAIL] epochs.json SHA-256 mismatch: subnet=${subnetSha} vs web=${webSha}`);
+  process.exit(1);
+}
+console.log('SSOT epochs.json SHA-256: EXACT MATCH');
+
+console.log(`Running PackTensor Python-TS Verifier Parity Suite (${vectors.cases.length} vectors)...`);
 
 for (const tc of vectors.cases) {
   const actual = verifyRawLayout(tc.manifest, tc.layout);
@@ -42,6 +123,16 @@ for (const tc of vectors.cases) {
   ok = assertEq(tc.name, 'valid', actual.valid, exp.valid) && ok;
   ok = assertEq(tc.name, 'violation_type', actual.violation_type ?? null, exp.violation_type ?? null) && ok;
   ok = assertEq(tc.name, 'offending_box_ids', actual.offending_box_ids, exp.offending_box_ids ?? []) && ok;
+
+  if (exp.axle_check !== undefined) {
+    ok = assertEq(tc.name, 'axle_check', actual.axle_check, exp.axle_check) && ok;
+  }
+  if (exp.axle_weights_verified !== undefined) {
+    ok = assertEq(tc.name, 'axle_weights_verified', actual.axle_weights_verified, exp.axle_weights_verified) && ok;
+  }
+  if (exp.vehicle_dynamics !== undefined) {
+    ok = compareVehicleDynamics(tc.name, actual.vehicle_dynamics, exp.vehicle_dynamics) && ok;
+  }
 
   if (!exp.valid) {
     ok = assertApprox(tc.name, 'score', actual.score, exp.score) && ok;
@@ -143,7 +234,7 @@ for (const tc of vectors.cases) {
 
 console.log(`Parity Vectors: ${passed}/${vectors.cases.length} PASS`);
 
-// Verify floor-load conservation + road securement parity + SHA-256 commit/geometry hash across all 3 epochs & attacks
+// Verify floor-load conservation + road securement + vehicle dynamics + SHA-256 commit/geometry hash across all 3 epochs & attacks
 let epochChecksPassed = 0;
 let epochChecksFailed = 0;
 
@@ -173,16 +264,17 @@ for (let ei = 0; ei < epochs.epochs.length; ei++) {
 
     const massOk = Math.abs(floorSum - res.totalMassKg) < 1e-6;
     const roadOk = JSON.stringify(res.roadSecurement) === JSON.stringify(m.road_securement);
+    const vdOk = compareVehicleDynamics(`epoch[${ei}].Miner_${uid}`, res.vehicleDynamics, m.vehicle_dynamics);
     const commitHex = await recomputeCommitHash(ep.manifest, uid, m.layout, m.nonce);
     const geomHex = await recomputeCanonicalGeometryHash(ep.manifest, m.layout);
     const hashOk = commitHex === m.commit && geomHex === m.layout_hash;
 
-    if (res.passed && res.passedInvariantCount === 9 && massOk && roadOk && hashOk) {
+    if (res.passed && res.passedInvariantCount === 9 && massOk && roadOk && vdOk && hashOk) {
       epochChecksPassed++;
     } else {
       epochChecksFailed++;
       console.error(
-        `  [FAIL] epoch[${ei}] Miner ${uid}: passed=${res.passed}, inv=${res.passedInvariantCount}/9, massOk=${massOk}, roadOk=${roadOk}, hashOk=${hashOk}`,
+        `  [FAIL] epoch[${ei}] Miner ${uid}: passed=${res.passed}, inv=${res.passedInvariantCount}/9, massOk=${massOk}, roadOk=${roadOk}, vdOk=${vdOk}, hashOk=${hashOk}`,
       );
     }
   }
@@ -211,7 +303,22 @@ for (let ei = 0; ei < epochs.epochs.length; ei++) {
   }
 }
 
-console.log(`Epoch Floor-DAG, Road Securement, Attack & SHA-256 Checks: ${epochChecksPassed}/${epochChecksPassed + epochChecksFailed} PASS`);
+// Standalone 20t Front-Heavy Axle Overload rejection check
+if (epochs.attacks?.axle_overload) {
+  const atk = epochs.attacks.axle_overload;
+  const raw = verifyRawLayout(atk.manifest, atk.layout);
+  const vdOk = compareVehicleDynamics('standalone.axle_overload', raw.vehicle_dynamics, atk.vehicle_dynamics);
+  const commitHex = await recomputeCommitHash(atk.manifest, 'axle_overload', atk.layout, atk.nonce);
+  const ok = !raw.valid && raw.violation_type === 'axle_overload' && vdOk && commitHex === atk.commit;
+  if (ok) {
+    epochChecksPassed++;
+  } else {
+    epochChecksFailed++;
+    console.error(`  [FAIL] standalone axle_overload: valid=${raw.valid}, vtype=${raw.violation_type}, vdOk=${vdOk}, commitOk=${commitHex === atk.commit}`);
+  }
+}
+
+console.log(`Epoch Floor-DAG, Road Securement, Vehicle Dynamics, Attack & SHA-256 Checks: ${epochChecksPassed}/${epochChecksPassed + epochChecksFailed} PASS`);
 
 if (failed > 0 || epochChecksFailed > 0) {
   process.exit(1);

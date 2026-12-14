@@ -1305,7 +1305,7 @@
   }
 
   .erp-dialog {
-    width: min(468px, calc(100% - 32px));
+    width: min(528px, calc(100% - 32px));
   }
 
   .erp-tabs-bar {
@@ -1315,7 +1315,7 @@
 
   .erp-tabs {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
     padding: 4px;
     border-radius: var(--radius-sm);
@@ -1323,12 +1323,13 @@
   }
 
   .erp-tab-btn {
-    padding: 4px 12px;
+    padding: 4px 8px;
     border-radius: var(--radius-xs);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 500;
     color: var(--ink-muted);
     text-align: center;
+    line-height: 1.3;
     transition:
       background-color var(--dur-fast) var(--ease-studio),
       color var(--dur-fast) var(--ease-studio),
@@ -1703,6 +1704,199 @@
     background-color: var(--surface-island);
     font-size: 12px;
     color: var(--ink-primary);
+  }
+
+  /* ---------------- Vehicle & Drive Telemetry Tab ---------------- */
+  .vd-selector-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .vd-seg-track {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-track);
+  }
+
+  .vd-seg-btn {
+    padding: 4px;
+    border-radius: var(--radius-xs);
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-align: center;
+    line-height: 1.25;
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) var(--ease-studio),
+      color var(--dur-fast) var(--ease-studio),
+      box-shadow var(--dur-fast) var(--ease-studio);
+  }
+
+  .vd-seg-btn:hover:not([aria-pressed='true']) {
+    color: var(--ink-primary);
+  }
+
+  .vd-seg-btn[aria-pressed='true'] {
+    background-color: var(--surface-island);
+    color: var(--ink-primary);
+    font-weight: 600;
+    box-shadow: var(--shadow-seg);
+  }
+
+  .axle-bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .axle-bar-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .axle-bar-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+  }
+
+  .axle-bar-label {
+    color: var(--ink-secondary);
+    font-weight: 500;
+  }
+
+  .axle-bar-val {
+    color: var(--ink-primary);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .axle-bar-val--danger {
+    color: var(--crimson);
+    font-weight: 600;
+  }
+
+  .vd-overload-receipt {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 12px;
+    border-radius: var(--radius-xs);
+    background-color: var(--crimson-soft);
+    border: 1px solid var(--crimson-border);
+  }
+
+  .vd-overload-receipt__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .vd-overload-receipt__title {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--crimson);
+  }
+
+  .vd-overload-receipt__body {
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--ink-secondary);
+  }
+
+  .vd-compare-table {
+    display: flex;
+    flex-direction: column;
+    border-block: 1px solid var(--hairline-soft);
+  }
+
+  .vd-compare-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    border-block-end: 1px solid var(--hairline-soft);
+    font-size: 11px;
+    color: var(--ink-primary);
+  }
+
+  .vd-compare-row:last-child {
+    border-block-end: 0;
+  }
+
+  .vd-compare-row--head {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    background-color: var(--surface-subtle);
+    padding: 4px;
+  }
+
+  .vd-inertia-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .vd-metric-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    border-radius: var(--radius-xs);
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--hairline-soft);
+  }
+
+  .vd-metric-cell__label {
+    font-size: 11px;
+    color: var(--ink-subtle);
+  }
+
+  .vd-metric-cell__val {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .vd-advisory {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 12px;
+    border-radius: var(--radius-xs);
+    background-color: var(--amber-soft);
+    border: 1px solid var(--amber-border);
+  }
+
+  .vd-advisory__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .vd-advisory__title {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--amber);
+  }
+
+  .vd-advisory__body {
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--ink-secondary);
   }
 
   .proof-sheet {
@@ -2377,6 +2571,14 @@
     .step-row {
       grid-template-columns: 28px 42px 24px minmax(0, 1fr) 48px 58px;
       font-size: 10.5px;
+    }
+
+    .vd-selector-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .vd-inertia-grid {
+      grid-template-columns: 1fr;
     }
   }
 

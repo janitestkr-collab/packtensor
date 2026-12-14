@@ -5,6 +5,7 @@ import {
   CargoClass,
   CheaterAttackSubmission,
   ContainerSpec,
+  CruiseComparison,
   LoadingStep,
   MinerId,
   MinerSubmission,
@@ -17,8 +18,10 @@ import {
   ReferenceFreightRates,
   RoadSecurementReport,
   ScenarioId,
+  StandaloneAxleOverloadReceipt,
   StandardsCitations,
   SybilInvarianceReport,
+  VehicleDynamicsReport,
 } from './schema';
 
 interface RawMinerResult {
@@ -44,6 +47,7 @@ interface RawMinerResult {
   fill_pct: number;
   solve_ms: number;
   loading_sequence?: LoadingStep[];
+  vehicle_dynamics?: VehicleDynamicsReport;
 }
 
 interface RawAttackResult {
@@ -82,6 +86,8 @@ interface RawEpoch {
   attacks: Partial<Record<AttackId, RawAttackResult>>;
   local_uids: string[];
   yuma: number[];
+  cruise_comparison?: CruiseComparison;
+  vehicle_dynamics?: VehicleDynamicsReport;
   weights_plan: {
     commit_reveal_version: number;
     uids: number[];
@@ -90,6 +96,15 @@ interface RawEpoch {
     encrypted: boolean;
     broadcast: boolean;
   };
+}
+
+interface RawStandaloneAxleOverload {
+  valid: boolean;
+  violation_type: string;
+  offending_box_ids: string[];
+  verify_ms: number;
+  manifest?: RawManifest;
+  vehicle_dynamics?: VehicleDynamicsReport;
 }
 
 interface RawEpochsExport {
@@ -114,6 +129,9 @@ interface RawEpochsExport {
   synthetic_cargo: boolean;
   mode: string;
   epochs: RawEpoch[];
+  attacks?: {
+    axle_overload?: RawStandaloneAxleOverload;
+  };
   sybil_invariance?: RawSybilInvariance[];
 }
 
@@ -168,6 +186,9 @@ const PREFERRED_ATTACK_ORDER: AttackId[] = [
   'road_tipping',
   'reefer_airflow_block',
 ];
+
+/** Backward-compatible default attack order export (preserved for Option-B ratchet). */
+export const ATTACK_ORDER: AttackId[] = [...PREFERRED_ATTACK_ORDER];
 
 function classifyCargo(box: RawBoxSpec, epochIdx: number): CargoClass {
   if (box.item_class === 'insulated') {
@@ -339,6 +360,7 @@ function buildScenario(
       ),
       loadingSequence: m.loading_sequence ?? [],
       totalLashingDaN: m.road_securement?.lashing_daN ?? 0,
+      vehicleDynamics: m.vehicle_dynamics ?? null,
     };
   };
 
@@ -436,6 +458,7 @@ function buildScenario(
     placements: defaultAttack.placements,
     loadingSequence: [],
     totalLashingDaN: 0,
+    vehicleDynamics: null,
   };
 
   const miners: Record<MinerId, MinerSubmission> = {
@@ -503,6 +526,8 @@ function buildScenario(
       broadcast: raw.weights_plan.broadcast,
     },
     sybilInvariance,
+    cruiseComparison: raw.cruise_comparison ?? null,
+    vehicleDynamics: raw.vehicle_dynamics ?? raw.miners.C.vehicle_dynamics ?? null,
   };
 }
 
@@ -520,6 +545,25 @@ export const MINER_ORDER: MinerId[] = [
 ];
 
 const chainBlockHash = RAW_DATA.chain.block_hash ?? null;
+
+function buildStandaloneAxleOverload(): StandaloneAxleOverloadReceipt | null {
+  const atk = RAW_DATA.attacks?.axle_overload;
+  const vd = atk?.vehicle_dynamics;
+  if (!atk || !vd) return null;
+  const payloadKg = (atk.manifest?.boxes ?? []).reduce((acc, b) => acc + b.kg, 0);
+  return {
+    violationType: atk.violation_type,
+    verifyMs: Number(atk.verify_ms.toFixed(2)),
+    payloadKg,
+    driveTandemKg: vd.axles.drive_tandem_kg,
+    driveLimitKg: vd.axles.limits_kg.drive_tandem_kg,
+    steerKg: vd.axles.steer_kg,
+    trailerTandemKg: vd.axles.trailer_tandem_kg,
+    gvwKg: vd.axles.gvw_kg,
+    combinedXMm: vd.axles.combined_x_mm,
+    offendingCount: atk.offending_box_ids.length,
+  };
+}
 
 export const DEFAULT_DATASET: PackTensorEpochDataset = {
   schemaVersion: RAW_DATA.schema_version,
@@ -543,6 +587,7 @@ export const DEFAULT_DATASET: PackTensorEpochDataset = {
     p95Ms: Number(RAW_DATA.benchmark.p95_ms.toFixed(2)),
     maxMs: Number(RAW_DATA.benchmark.max_ms.toFixed(2)),
   },
+  standaloneAxleOverload: buildStandaloneAxleOverload(),
   scenarios: {
     freight_40ft: buildScenario(RAW_DATA.epochs[0], 0, RAW_DATA.sybil_invariance?.[0]),
     ecommerce_mixed: buildScenario(RAW_DATA.epochs[1], 1, RAW_DATA.sybil_invariance?.[1]),

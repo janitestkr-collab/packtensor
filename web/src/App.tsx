@@ -779,13 +779,14 @@ export const App: React.FC = () => {
         onInspectAttack={handleInspectAttackFromDrawer}
       />
 
-      {/* Native <dialog> Forklift Loading Plan & Real ERP Sandbox Sheet */}
+      {/* Native <dialog> Forklift Loading Plan, Vehicle & Drive, & Real ERP Sandbox Sheet */}
       <ErpPlanDrawer
         open={erpPlanOpen}
         onClose={() => setErpPlanOpen(false)}
         scenario={scenario}
         activeMiner={activeMiner}
         referenceRates={DEFAULT_DATASET.referenceFreightRates}
+        standaloneAxleOverload={DEFAULT_DATASET.standaloneAxleOverload}
         loadingStepLimit={loadingStepLimit}
         onLoadingStepLimitChange={setLoadingStepLimit}
       />

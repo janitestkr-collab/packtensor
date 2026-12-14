@@ -16,8 +16,10 @@ import type {
   RoadViolation,
   SupportEdge,
   SupportViolation,
+  VehicleDynamicsReport,
   VerificationResult,
 } from '../data/schema';
+import { evaluateDriveCycle, vehicleEnabled } from './vehicleDynamics.ts';
 
 /**
  * Exact Python-TS Verifier Parity Engine (9 Laws) — matches `subnet/packtensor/verifier.py`:
@@ -219,6 +221,7 @@ function computeRoadTelemetry(
   const n = ids.length;
   const container = manifest.container;
   const enabled =
+    vehicleEnabled(manifest) ||
     Boolean(manifest.road_securement) ||
     manifest.boxes.some((b) => b.material !== undefined);
 
@@ -342,6 +345,7 @@ function evaluateInternal(
   const emptyCog: [number, number, number] = [container[0] * 0.5, container[1] * 0.5, 0];
   const emptyRoad: RoadSecurementReport = {
     enabled:
+      vehicleEnabled(manifest) ||
       Boolean(manifest.road_securement) ||
       manifest.boxes.some((b) => b.material !== undefined),
     units: {},
@@ -943,6 +947,35 @@ function evaluateInternal(
     stranded,
   };
 
+  if (vehicleEnabled(manifest)) {
+    const rawPlacements: RawPlacement[] = ids.map((id, i) => ({
+      id,
+      pos: positions[i],
+      size: sizes[i],
+    }));
+    const report = evaluateDriveCycle(
+      manifest,
+      rawPlacements,
+      rawValid,
+      manifest.suspension ?? 'air_ride',
+    );
+    if (report.violation_type) {
+      return {
+        raw: rejectRaw(report.violation_type, [...ids], {
+          vehicle_dynamics: report,
+          axle_weights_verified: report.axle_weights_verified,
+        }),
+        ...baseDiag,
+        roadViolation: null,
+        reeferViolation: null,
+        lifoViolation: null,
+      };
+    }
+    rawValid.axle_check = 'class8_beam';
+    rawValid.axle_weights_verified = true;
+    rawValid.vehicle_dynamics = report;
+  }
+
   return {
     raw: rawValid,
     ...baseDiag,
@@ -1008,14 +1041,23 @@ export function verifyPacking(
 
   const overlapPassed = raw.violation_type !== 'overlap' && diag.overlaps.length === 0;
   const supportPassed = raw.violation_type !== 'floating_gravity' && diag.floating.length === 0;
-  const crushPassed = raw.violation_type !== 'crush_fragile' && diag.crushes.length === 0;
+  const crushPassed =
+    raw.violation_type !== 'crush_fragile' &&
+    raw.violation_type !== 'floor_bearing' &&
+    raw.violation_type !== 'dynamic_crush' &&
+    diag.crushes.length === 0;
   const payloadPassed =
     raw.violation_type !== 'max_payload' && diag.totalMassKg <= diag.maxPayloadKg;
   const cogPassed =
-    raw.violation_type !== 'axle_balance' && payloadPassed && diag.cogInSafeZone;
+    raw.violation_type !== 'axle_balance' &&
+    raw.violation_type !== 'axle_overload' &&
+    raw.violation_type !== 'tire_overload' &&
+    payloadPassed &&
+    diag.cogInSafeZone;
   const roadPassed =
     raw.violation_type !== 'road_tipping' &&
     raw.violation_type !== 'road_sliding' &&
+    raw.violation_type !== 'lashing_overload' &&
     diag.roadViolation === null;
   const reeferApplicable = manifest.reefer_max_load_height_mm != null;
   const reeferPassed =
@@ -1023,6 +1065,7 @@ export function verifyPacking(
   const uniqueStops = new Set(manifest.boxes.map((b) => b.stop_seq ?? 1));
   const lifoApplicable = uniqueStops.size > 1;
   const lifoPassed = raw.violation_type !== 'lifo_blocked' && diag.lifoViolation === null;
+  const vd: VehicleDynamicsReport | null = raw.vehicle_dynamics ?? null;
 
   const rx = diag.cogMmPython[0] / container.lengthMm;
   const rz = diag.cogMmPython[1] / container.widthMm;
@@ -1066,19 +1109,27 @@ export function verifyPacking(
       applicable: true,
       detail: crushPassed
         ? 'Exact rational load DAG within crate ratings'
-        : `${formatLoadKg(diag.crushes[0].appliedLoadKg)} kg on ${diag.crushes[0].maxLoadKg} kg max (${formatCrushRatio(diag.crushes[0].crushRatio)})`,
+        : raw.violation_type === 'floor_bearing' && vd
+          ? `ISO 1496-1 floor bearing ${Math.round(vd.floor.peak_kg_m2).toLocaleString()} kg/m² exceeds ${vd.floor.limit_kg_m2.toLocaleString()} kg/m² (${vd.floor.critical_box ?? 'unit'})`
+          : raw.violation_type === 'dynamic_crush' && vd
+            ? `Dynamic shock crush (${vd.suspension} K_dyn ${vd.suspensions[vd.suspension].k_dyn_vertical.toFixed(2)}×) exceeds limit on ${vd.suspensions[vd.suspension].critical_box ?? 'unit'}`
+            : `${formatLoadKg(diag.crushes[0].appliedLoadKg)} kg on ${diag.crushes[0].maxLoadKg} kg max (${formatCrushRatio(diag.crushes[0].crushRatio)})`,
     },
     {
       key: 'cog',
       label: 'CoG / Payload',
-      standardTag: 'FHWA CoG/Payload',
+      standardTag: raw.axle_check === 'class8_beam' ? 'FHWA Class-8' : 'FHWA CoG/Payload',
       passed: cogPassed,
       applicable: true,
       detail: !payloadPassed
         ? `Gross payload ${diag.totalMassKg.toLocaleString()} kg exceeds ${diag.maxPayloadKg.toLocaleString()} kg cap`
-        : cogPassed
-          ? `${diag.totalMassKg.toLocaleString()}/${diag.maxPayloadKg.toLocaleString()} kg · CoG ${(rx * 100).toFixed(1)}% L / ${(rz * 100).toFixed(1)}% W`
-          : `Off-balance (${(rx * 100).toFixed(1)}% L [40–60%], ${(rz * 100).toFixed(1)}% W [35–65%])`,
+        : raw.violation_type === 'axle_overload' && vd
+          ? `FHWA Class-8 axle overload (${vd.axles.violations.join(', ')})`
+          : raw.violation_type === 'tire_overload'
+            ? '295/75R22.5 Load Range G static tire rating exceeded'
+            : cogPassed
+              ? `${diag.totalMassKg.toLocaleString()}/${diag.maxPayloadKg.toLocaleString()} kg · CoG ${(rx * 100).toFixed(1)}% L / ${(rz * 100).toFixed(1)}% W`
+              : `Off-balance (${(rx * 100).toFixed(1)}% L [40–60%], ${(rz * 100).toFixed(1)}% W [35–65%])`,
     },
     {
       key: 'uniqueness',
@@ -1097,9 +1148,11 @@ export function verifyPacking(
       passed: roadPassed,
       applicable: diag.roadSecurement.enabled,
       detail: !roadPassed
-        ? diag.roadViolation?.kind === 'road_tipping'
-          ? `Unblocked ${diag.roadViolation.direction === '-x' ? '0.8g forward' : '0.5g lateral'} tipping on ${diag.roadViolation.boxId} (${diag.roadViolation.direction})`
-          : `Upper-tier sliding on ${diag.roadViolation?.boxId} (${diag.roadViolation?.lashingDaN ?? 0} daN exceeds restraint)`
+        ? raw.violation_type === 'lashing_overload' && vd
+          ? `ISO 1496-1 lashing ring overload (${vd.lashing.demand_daN.toLocaleString()} daN demand)`
+          : diag.roadViolation?.kind === 'road_tipping'
+            ? `Unblocked ${diag.roadViolation.direction === '-x' ? '0.8g forward' : '0.5g lateral'} tipping on ${diag.roadViolation.boxId} (${diag.roadViolation.direction})`
+            : `Upper-tier sliding on ${diag.roadViolation?.boxId} (${diag.roadViolation?.lashingDaN ?? 0} daN exceeds restraint)`
         : diag.roadSecurement.enabled
           ? `0.8g forward / 0.5g lateral stable · ${diag.roadSecurement.lashing_daN.toLocaleString()} daN lashing`
           : 'Road securement not active on manifest',
@@ -1204,5 +1257,6 @@ export function verifyPacking(
     supportEdges: diag.supportEdges,
     loadAboveKg: diag.loadAboveKg,
     supportRatioByBox: diag.supportRatioByBox,
+    vehicleDynamics: vd,
   };
 }

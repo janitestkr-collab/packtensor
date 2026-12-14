@@ -568,15 +568,15 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
               </div>
             )}
             <div className="audit-receipt">
-              <span>142/142 Python Engine</span>
-              <span>39/39 Python-TS Parity</span>
+              <span>197/197 Python Engine</span>
+              <span>46/46 Python-TS Parity</span>
               <span className="mono">
                 {benchmark.medianMs.toFixed(2)} ms Median (n={benchmark.n})
               </span>
             </div>
             <p className="sybil-footnote">
-              Standards: 49 CFR 393.102, 23 CFR 658.17, EN 12195-1:2010, ISO 668:2020, ISO
-              1496-2:2018. {standards.scope}
+              Standards: 49 CFR 393.102, 23 CFR 658.17, 295/75R22.5 Load Range G, ASTM D4169-16,
+              EN 12195-1:2010, ISO 668:2020, ISO 1496-2:2018. {standards.scope}
             </p>
           </section>
         </div>

@@ -1,8 +1,8 @@
 /**
- * PackTensor Stage 5.8 SSOT Data Contract
+ * PackTensor Stage 5.9 SSOT Data Contract
  *
  * Backed by `src/data/epochs.json` exported from the PackTensor Python
- * validator & solver suite (9 physical laws, 39/39 Python-TS parity).
+ * validator & solver suite (9 physical laws + Class-8 vehicle dynamics, 46/46 Python-TS parity).
  */
 
 export type CargoClass = 'heavy' | 'standard' | 'fragile' | 'cold';
@@ -54,9 +54,226 @@ export interface LoadingStep {
   lashing_daN: number;
 }
 
+export type CabType = 'day_cab' | 'sleeper_cab';
+export type SuspensionType = 'air_ride' | 'leaf_spring';
+export type FuelPct = 100 | 10;
+
+export interface AxleLimitsKg {
+  steer_kg: number;
+  drive_tandem_kg: number;
+  trailer_tandem_kg: number;
+  gvw_kg: number;
+}
+
+export interface AxleWeightsReport {
+  steer_kg: number;
+  drive_tandem_kg: number;
+  trailer_tandem_kg: number;
+  gvw_kg: number;
+  kingpin_kg: number;
+  trailer_kg: number;
+  tractor_kg: number;
+  combined_x_mm: number;
+  cab_type: CabType;
+  dry_curb_kg: number;
+  cabin_kg: number;
+  seat_kg: number;
+  berth_kg: number;
+  fuel_pct: FuelPct;
+  diesel_kg: number;
+  reefer_diesel_kg: number;
+  container_kg: number;
+  limits_kg: AxleLimitsKg;
+  violations: string[];
+  passed: boolean;
+}
+
+export interface TireGroupReport {
+  tires: number;
+  left_kg: number;
+  right_kg: number;
+  static_kg: number;
+  rating_kg: number;
+  static_margin_kg: number;
+  static_margin_pct: number;
+  recommended_cold_psi: number | null;
+  pressure_margin_psi: number | null;
+  outer_peak_kg: number;
+  outer_margin_pct: number;
+  outer_crosswind_kg: number;
+  crosswind_margin_pct: number;
+  inner_unloaded_05g: boolean;
+  inner_unloaded_crosswind: boolean;
+  passed: boolean;
+}
+
+export interface TiresReport {
+  size: string;
+  load_range: string;
+  cold_psi: number;
+  steer: TireGroupReport;
+  drive_tandem: TireGroupReport;
+  trailer_tandem: TireGroupReport;
+  passed: boolean;
+}
+
+export interface SuspensionSpectrum {
+  f_n_hz: number;
+  damping_ratio: number;
+  roll_stiffness_Nm_rad: number;
+  grms_input: number;
+  grms_sprung: number;
+  grms_3_4_hz: number;
+  peak_vertical_g: number;
+  k_dyn_vertical: number;
+  static_deflection_mm: number;
+}
+
+export interface SuspensionProfileReport extends SuspensionSpectrum {
+  roll_angle_deg_05g: number;
+  critical_box: string | null;
+  dynamic_crush_ratio: number;
+  crush_safety_factor: number | null;
+  crush_margin_pct: number;
+  passed: boolean;
+}
+
+export interface CrosswindReport {
+  speed_m_s: number;
+  F_wind_N: number;
+  M_wind_Nm: number;
+  h_cg_total_m: number;
+  lateral_cg_m: number;
+  cg_shift_m: number;
+  SRT_still_g: number;
+  SRT_rigid_g: number;
+  SRT_g: number;
+  wheel_lift_risk: boolean;
+}
+
+export interface FuelStateReport {
+  axles: AxleWeightsReport;
+  tires: TiresReport;
+  crosswind: CrosswindReport;
+  passed: boolean;
+}
+
+export interface FloorBearingReport {
+  peak_kg_m2: number;
+  limit_kg_m2: number;
+  critical_box: string | null;
+  passed: boolean;
+}
+
+export interface LashingReport {
+  rings: number;
+  ring_wll_daN: number;
+  total_capacity_daN: number;
+  corner_posts_daN: number;
+  demand_daN: number;
+  bay_demand_daN: number[];
+  bay_utilization_pct: number[];
+  utilization_pct: number;
+  passed: boolean;
+}
+
+export interface InertiaBoxForces {
+  I_xx: number;
+  I_yy: number;
+  I_zz: number;
+  F_brake_N: number;
+  F_lat_N: number;
+  M_tip_brake_Nm: number;
+  M_tip_lat_Nm: number;
+}
+
+export interface InertiaReport {
+  units: string;
+  I_xx: number;
+  I_yy: number;
+  I_zz: number;
+  I_xy: number;
+  I_xz: number;
+  I_yz: number;
+  boxes: Record<string, InertiaBoxForces>;
+}
+
+export interface AerodynamicsReport {
+  speed_kmh: number;
+  F_drag_N: number;
+  P_drag_kW: number;
+}
+
+export interface DriveCycleReport {
+  highway_cruise: SuspensionSpectrum & AerodynamicsReport;
+  emergency_brake_08g: {
+    pitch_transfer_kg: number;
+    steer_transfer_kg: number;
+    steer_kg: number;
+    drive_tandem_kg: number;
+    trailer_tandem_kg: number;
+    lashing_utilization_pct: number;
+  };
+  highway_curve_05g: CrosswindReport & {
+    roll_angle_deg: number;
+    lateral_transfer_kg: number;
+    tires: TiresReport;
+  };
+  bridge_joint_shock: {
+    k_dyn_vertical: number;
+    dynamic_load_kg: Record<string, number>;
+    critical_box: string | null;
+    dynamic_crush_ratio: number;
+    crush_safety_factor: number | null;
+    crush_margin_pct: number;
+    passed: boolean;
+  };
+}
+
+export interface VehicleDynamicsReport {
+  axle_weights_verified: boolean;
+  axles: AxleWeightsReport;
+  tires: TiresReport;
+  fuel_states: {
+    departure: FuelStateReport;
+    arrival: FuelStateReport;
+  };
+  suspension: SuspensionType;
+  suspensions: Record<SuspensionType, SuspensionProfileReport>;
+  drive_cycle: DriveCycleReport;
+  floor: FloorBearingReport;
+  lashing: LashingReport;
+  inertia: InertiaReport;
+  aerodynamics: AerodynamicsReport;
+  crosswind: CrosswindReport;
+  violation_type: string | null;
+  stress_warning: boolean;
+}
+
+export interface CruiseComparison {
+  trucks_saved: number;
+  speed_kmh: number;
+  avoided_drag_power_kW: number;
+}
+
+export interface StandaloneAxleOverloadReceipt {
+  violationType: string;
+  verifyMs: number;
+  payloadKg: number;
+  driveTandemKg: number;
+  driveLimitKg: number;
+  steerKg: number;
+  trailerTandemKg: number;
+  gvwKg: number;
+  combinedXMm: number;
+  offendingCount: number;
+}
+
 export interface StandardsCitations {
   '49 CFR 393.102': string;
   '23 CFR 658.17': string;
+  '295/75R22.5 G cold pressure'?: string;
+  'ASTM D4169-16 medium truck PSD'?: string;
   'EN 12195-1:2010': string;
   'ISO 668:2020': string;
   'ISO 1496-2:2018': string;
@@ -99,6 +316,9 @@ export interface RawManifest {
   block_hash?: string | null;
   epoch?: number;
   road_securement?: boolean;
+  vehicle_profile?: string | boolean;
+  suspension?: SuspensionType;
+  cab_type?: CabType;
   max_payload_kg?: number;
   reefer_max_load_height_mm?: number;
   lashing_capacity_daN?: number;
@@ -124,6 +344,7 @@ export interface RawVerificationResult {
   road_securement?: RoadSecurementReport;
   axle_check?: string;
   axle_weights_verified?: boolean;
+  vehicle_dynamics?: VehicleDynamicsReport;
   direction?: BlockingDirection;
   lashing_daN?: number;
   top_mm?: number;
@@ -286,6 +507,7 @@ export interface VerificationResult {
   supportEdges: SupportEdge[];
   loadAboveKg: Record<string, number>;
   supportRatioByBox: Record<string, number>;
+  vehicleDynamics: VehicleDynamicsReport | null;
 }
 
 export interface MinerSubmission {
@@ -310,6 +532,7 @@ export interface MinerSubmission {
   placements: PlacedBox[];
   loadingSequence: LoadingStep[];
   totalLashingDaN: number;
+  vehicleDynamics: VehicleDynamicsReport | null;
 }
 
 export interface CheaterAttackSubmission {
@@ -375,6 +598,8 @@ export interface PackingScenario {
   yumaWeights: number[];
   weightsPlan: WeightsPlan;
   sybilInvariance: SybilInvarianceReport | null;
+  cruiseComparison: CruiseComparison | null;
+  vehicleDynamics: VehicleDynamicsReport | null;
 }
 
 export interface ChainSnapshot {
@@ -402,5 +627,6 @@ export interface PackTensorEpochDataset {
   referenceFreightRates: ReferenceFreightRates;
   chain: ChainSnapshot;
   benchmark: BenchmarkStats;
+  standaloneAxleOverload: StandaloneAxleOverloadReceipt | null;
   scenarios: Record<ScenarioId, PackingScenario>;
 }

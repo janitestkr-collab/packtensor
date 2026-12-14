@@ -2,10 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, RotateCcw, X } from 'lucide-react';
 import {
   BlockingDirection,
+  CabType,
+  FuelPct,
   LoadingStep,
   MinerId,
   PackingScenario,
   ReferenceFreightRates,
+  StandaloneAxleOverloadReceipt,
+  VehicleDynamicsReport,
 } from '../data/schema';
 import {
   ERP_FORMAT_ORDER,
@@ -15,9 +19,10 @@ import {
   parseErpPayload,
   triggerFileDownload,
 } from '../engine/erp';
-import { formatMaterialLabel } from '../engine/verifier';
+import { formatMaterialLabel, verifyRawLayout } from '../engine/verifier';
+import { evaluateDriveCycle } from '../engine/vehicleDynamics';
 
-export type ErpPlanTab = 'plan' | 'erp';
+export type ErpPlanTab = 'plan' | 'erp' | 'vehicle';
 
 interface ErpPlanDrawerProps {
   open: boolean;
@@ -25,6 +30,7 @@ interface ErpPlanDrawerProps {
   scenario: PackingScenario;
   activeMiner: MinerId;
   referenceRates: ReferenceFreightRates;
+  standaloneAxleOverload: StandaloneAxleOverloadReceipt | null;
   loadingStepLimit: number | null;
   onLoadingStepLimitChange: (limit: number | null) => void;
 }
@@ -44,6 +50,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   scenario,
   activeMiner,
   referenceRates,
+  standaloneAxleOverload,
   loadingStepLimit,
   onLoadingStepLimitChange,
 }) => {
@@ -53,6 +60,8 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   const pressedOutsideRef = useRef<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<ErpPlanTab>('plan');
+  const [cabType, setCabType] = useState<CabType>('day_cab');
+  const [fuelPct, setFuelPct] = useState<FuelPct>(100);
   const [erpFormat, setErpFormat] = useState<ErpFormatId>('edi204');
   const [erpPayload, setErpPayload] = useState<string>(ERP_SAMPLES.edi204.payload);
 
@@ -73,6 +82,31 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
     loadingStepLimit === null ? totalSteps : Math.max(1, Math.min(totalSteps, loadingStepLimit));
   const currentStep: LoadingStep | null =
     totalSteps > 0 ? (steps[currentStepCount - 1] ?? null) : null;
+
+  // Deterministic Class-8 vehicle dynamics: SSOT for Day Cab, exact Python-parity live recompute for Sleeper Cab
+  const vehicleReport: VehicleDynamicsReport | null = useMemo(() => {
+    const ssotVd = activeSubmission.vehicleDynamics ?? scenario.vehicleDynamics;
+    if (cabType === 'day_cab' && ssotVd) {
+      return ssotVd;
+    }
+    const rawRes = verifyRawLayout(scenario.manifest, activeSubmission.rawLayout);
+    if (!rawRes.valid && !rawRes.vehicle_dynamics) {
+      return ssotVd;
+    }
+    return evaluateDriveCycle(
+      scenario.manifest,
+      activeSubmission.rawLayout,
+      rawRes,
+      scenario.manifest.suspension ?? 'air_ride',
+      cabType,
+    );
+  }, [activeSubmission, scenario, cabType]);
+
+  const activeFuelState = vehicleReport
+    ? fuelPct === 100
+      ? vehicleReport.fuel_states.departure
+      : vehicleReport.fuel_states.arrival
+    : null;
 
   // Live strict ERP parser preview matching `subnet/packtensor/erp.py`
   const erpResult = useMemo(() => {
@@ -234,6 +268,17 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
               onClick={() => setActiveTab('erp')}
             >
               ERP Import &amp; Freight
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-vehicle-drive"
+              aria-selected={activeTab === 'vehicle'}
+              aria-controls="panel-vehicle-drive"
+              className="erp-tab-btn"
+              onClick={() => setActiveTab('vehicle')}
+            >
+              Vehicle &amp; Drive
             </button>
           </div>
         </div>
@@ -403,7 +448,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                 </div>
               </section>
             </div>
-          ) : (
+          ) : activeTab === 'erp' ? (
             <div
               id="panel-erp-sandbox"
               role="tabpanel"
@@ -587,6 +632,356 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                   </div>
                 </div>
               </section>
+            </div>
+          ) : (
+            <div
+              id="panel-vehicle-drive"
+              role="tabpanel"
+              aria-labelledby="tab-vehicle-drive"
+              className="erp-panel"
+            >
+              {vehicleReport && activeFuelState && (
+                <>
+                  {/* Section 1: Cab & Fuel Selector + Live FHWA 3-Axle Progress Bars */}
+                  <section className="proof-section">
+                    <div className="proof-section__head">
+                      <h3 className="proof-section__title">
+                        Class-8 FHWA axle weights ({activeSubmission.name})
+                      </h3>
+                      <span
+                        className={`proof-status ${
+                          activeFuelState.axles.passed
+                            ? 'proof-status--emerald'
+                            : 'proof-status--crimson'
+                        }`}
+                      >
+                        {activeFuelState.axles.passed ? 'FHWA Pass' : 'Overload'}
+                      </span>
+                    </div>
+
+                    <div className="vd-selector-grid">
+                      <div className="vd-seg-track" role="group" aria-label="Tractor cab profile">
+                        <button
+                          type="button"
+                          className="vd-seg-btn"
+                          aria-pressed={cabType === 'day_cab'}
+                          onClick={() => setCabType('day_cab')}
+                        >
+                          Day Cab 7,257 kg
+                        </button>
+                        <button
+                          type="button"
+                          className="vd-seg-btn"
+                          aria-pressed={cabType === 'sleeper_cab'}
+                          onClick={() => setCabType('sleeper_cab')}
+                        >
+                          Sleeper 8,391 kg
+                        </button>
+                      </div>
+
+                      <div className="vd-seg-track" role="group" aria-label="Diesel fuel state">
+                        <button
+                          type="button"
+                          className="vd-seg-btn"
+                          aria-pressed={fuelPct === 100}
+                          onClick={() => setFuelPct(100)}
+                        >
+                          100% Fuel (+643 kg)
+                        </button>
+                        <button
+                          type="button"
+                          className="vd-seg-btn"
+                          aria-pressed={fuelPct === 10}
+                          onClick={() => setFuelPct(10)}
+                        >
+                          10% Arrival (+64 kg)
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="erp-note mono">
+                      {cabType === 'day_cab'
+                        ? `Dry 7,257 kg, 85 kg Driver LHD (-600 mm) + 25 kg gear, Fuel +${activeFuelState.axles.diesel_kg} kg`
+                        : `Dry 8,391 kg, 85 kg Driver LHD (-600 mm) + 95 kg bunk/supplies, Fuel +${activeFuelState.axles.diesel_kg} kg`}
+                      {activeFuelState.axles.reefer_diesel_kg > 0
+                        ? `, Reefer +${activeFuelState.axles.reefer_diesel_kg} kg`
+                        : ''}
+                    </p>
+
+                    <div className="axle-bar-list">
+                      {(
+                        [
+                          {
+                            key: 'steer',
+                            label: 'Steer Axle',
+                            val: activeFuelState.axles.steer_kg,
+                            limit: activeFuelState.axles.limits_kg.steer_kg,
+                          },
+                          {
+                            key: 'drive',
+                            label: 'Drive Tandem',
+                            val: activeFuelState.axles.drive_tandem_kg,
+                            limit: activeFuelState.axles.limits_kg.drive_tandem_kg,
+                          },
+                          {
+                            key: 'trailer',
+                            label: 'Trailer Tandem',
+                            val: activeFuelState.axles.trailer_tandem_kg,
+                            limit: activeFuelState.axles.limits_kg.trailer_tandem_kg,
+                          },
+                          {
+                            key: 'gvw',
+                            label: 'Gross Vehicle Weight (GVW)',
+                            val: activeFuelState.axles.gvw_kg,
+                            limit: activeFuelState.axles.limits_kg.gvw_kg,
+                          },
+                        ] as const
+                      ).map((row) => {
+                        const ratio = row.val / row.limit;
+                        const over = row.val > row.limit;
+                        return (
+                          <div key={row.key} className="axle-bar-item">
+                            <div className="axle-bar-head">
+                              <span className="axle-bar-label">{row.label}</span>
+                              <span
+                                className={`axle-bar-val mono ${over ? 'axle-bar-val--danger' : ''}`}
+                              >
+                                {Math.round(row.val).toLocaleString()} /{' '}
+                                {row.limit.toLocaleString()} kg ({(ratio * 100).toFixed(1)}%)
+                              </span>
+                            </div>
+                            <div className="load-bar-track" aria-hidden="true">
+                              <div
+                                className={`load-bar-fill ${
+                                  over ? 'load-bar-fill--danger' : 'load-bar-fill--safe'
+                                }`}
+                                style={{
+                                  transform: `scaleX(${Math.max(0.03, Math.min(1, ratio))})`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {standaloneAxleOverload && (
+                      <div className="vd-overload-receipt" role="note">
+                        <div className="vd-overload-receipt__head">
+                          <span className="vd-overload-receipt__title">
+                            20t Front-Heavy Axle Overload
+                          </span>
+                          <span className="proof-status proof-status--crimson mono">
+                            Rejected ({standaloneAxleOverload.violationType})
+                          </span>
+                        </div>
+                        <p className="vd-overload-receipt__body mono">
+                          Drive tandem{' '}
+                          {standaloneAxleOverload.driveTandemKg.toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}{' '}
+                          kg &gt; {standaloneAxleOverload.driveLimitKg.toLocaleString()} kg FHWA
+                          limit (Steer {Math.round(standaloneAxleOverload.steerKg).toLocaleString()}{' '}
+                          kg, GVW {Math.round(standaloneAxleOverload.gvwKg).toLocaleString()} kg,{' '}
+                          {standaloneAxleOverload.verifyMs.toFixed(2)} ms)
+                        </p>
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Section 2: Tire (295/75R22.5 @ 110 PSI), Suspension PSD & ISO 1496-1 Floor/Lashing */}
+                  <section className="proof-section">
+                    <div className="proof-section__head">
+                      <h3 className="proof-section__title">
+                        Tires ({activeFuelState.tires.size} @ {activeFuelState.tires.cold_psi} PSI)
+                        &amp; ASTM D4169 PSD
+                      </h3>
+                      <span
+                        className={`proof-status ${
+                          activeFuelState.tires.passed &&
+                          vehicleReport.floor.passed &&
+                          vehicleReport.lashing.passed
+                            ? 'proof-status--emerald'
+                            : 'proof-status--crimson'
+                        }`}
+                      >
+                        {activeFuelState.tires.passed ? 'Static Ratings Pass' : 'Tire Overload'}
+                      </span>
+                    </div>
+
+                    <div
+                      className="vd-compare-table"
+                      role="table"
+                      aria-label="Air-Ride vs Leaf-Spring suspension comparison"
+                    >
+                      <div className="vd-compare-row vd-compare-row--head" role="row">
+                        <span role="columnheader">Metric (ASTM D4169)</span>
+                        <span role="columnheader" className="mono">
+                          Air-Ride 1.5 Hz
+                        </span>
+                        <span role="columnheader" className="mono">
+                          Leaf-Spring 3.5 Hz
+                        </span>
+                      </div>
+                      <div className="vd-compare-row" role="row">
+                        <span role="cell">Sprung Grms</span>
+                        <span role="cell" className="mono">
+                          {vehicleReport.suspensions.air_ride.grms_sprung.toFixed(3)} g
+                        </span>
+                        <span role="cell" className="mono">
+                          {vehicleReport.suspensions.leaf_spring.grms_sprung.toFixed(3)} g
+                        </span>
+                      </div>
+                      <div className="vd-compare-row" role="row">
+                        <span role="cell">Vertical K_dyn</span>
+                        <span role="cell" className="mono">
+                          {vehicleReport.suspensions.air_ride.k_dyn_vertical.toFixed(2)}×
+                        </span>
+                        <span role="cell" className="mono">
+                          {vehicleReport.suspensions.leaf_spring.k_dyn_vertical.toFixed(2)}×
+                        </span>
+                      </div>
+                      <div className="vd-compare-row" role="row">
+                        <span role="cell">Static Deflection</span>
+                        <span role="cell" className="mono">
+                          {vehicleReport.suspensions.air_ride.static_deflection_mm.toFixed(1)} mm
+                        </span>
+                        <span role="cell" className="mono">
+                          {vehicleReport.suspensions.leaf_spring.static_deflection_mm.toFixed(1)} mm
+                        </span>
+                      </div>
+                      <div className="vd-compare-row" role="row">
+                        <span role="cell">0.5g Body Roll</span>
+                        <span role="cell" className="mono">
+                          {vehicleReport.suspensions.air_ride.roll_angle_deg_05g.toFixed(2)}°
+                        </span>
+                        <span role="cell" className="mono">
+                          {vehicleReport.suspensions.leaf_spring.roll_angle_deg_05g.toFixed(2)}°
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="step-focus-summary">
+                      <div className="step-focus-row">
+                        <span className="step-focus-key">
+                          295/75R22.5 Load Range {activeFuelState.tires.load_range} (Steer / Drive /
+                          Trailer)
+                        </span>
+                        <span className="step-focus-val mono">
+                          {Math.round(activeFuelState.tires.steer.static_kg).toLocaleString()} /{' '}
+                          {Math.round(activeFuelState.tires.drive_tandem.static_kg).toLocaleString()}{' '}
+                          /{' '}
+                          {Math.round(
+                            activeFuelState.tires.trailer_tandem.static_kg,
+                          ).toLocaleString()}{' '}
+                          kg
+                        </span>
+                      </div>
+                      <div className="step-focus-row">
+                        <span className="step-focus-key">ISO 1496-1 floor bearing</span>
+                        <span className="step-focus-val mono">
+                          {Math.round(vehicleReport.floor.peak_kg_m2).toLocaleString()} /{' '}
+                          {vehicleReport.floor.limit_kg_m2.toLocaleString()} kg/m² (
+                          {(
+                            (vehicleReport.floor.peak_kg_m2 / vehicleReport.floor.limit_kg_m2) *
+                            100
+                          ).toFixed(1)}
+                          %, {vehicleReport.floor.critical_box ?? '—'})
+                        </span>
+                      </div>
+                      <div className="step-focus-row">
+                        <span className="step-focus-key">
+                          ISO 1496-1 lashing ({vehicleReport.lashing.rings} rings)
+                        </span>
+                        <span className="step-focus-val mono">
+                          {vehicleReport.lashing.demand_daN.toLocaleString()} /{' '}
+                          {vehicleReport.lashing.total_capacity_daN.toLocaleString()} daN (
+                          {vehicleReport.lashing.utilization_pct.toFixed(2)}%)
+                        </span>
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* Section 3: Rigid-Body Inertia, SAE J1252 Drag & Honest 50 mph Crosswind Advisory */}
+                  <section className="proof-section">
+                    <div className="proof-section__head">
+                      <h3 className="proof-section__title">
+                        Rigid-body inertia &amp; SAE J1252 aero
+                      </h3>
+                      <span className="proof-status proof-status--emerald mono">
+                        {(
+                          scenario.cruiseComparison?.avoided_drag_power_kW ??
+                          vehicleReport.aerodynamics.P_drag_kW
+                        ).toFixed(2)}{' '}
+                        kW saved
+                      </span>
+                    </div>
+
+                    <div className="vd-inertia-grid" aria-label="Cargo rigid-body inertia tensor">
+                      <div className="vd-metric-cell">
+                        <span className="vd-metric-cell__label">I_xx Roll</span>
+                        <span className="vd-metric-cell__val mono">
+                          {Math.round(vehicleReport.inertia.I_xx).toLocaleString()} kg·m²
+                        </span>
+                      </div>
+                      <div className="vd-metric-cell">
+                        <span className="vd-metric-cell__label">I_yy Pitch</span>
+                        <span className="vd-metric-cell__val mono">
+                          {Math.round(vehicleReport.inertia.I_yy).toLocaleString()} kg·m²
+                        </span>
+                      </div>
+                      <div className="vd-metric-cell">
+                        <span className="vd-metric-cell__label">I_zz Yaw</span>
+                        <span className="vd-metric-cell__val mono">
+                          {Math.round(vehicleReport.inertia.I_zz).toLocaleString()} kg·m²
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="step-focus-summary">
+                      <div className="step-focus-row">
+                        <span className="step-focus-key">
+                          SAE J1252 cruise drag ({vehicleReport.aerodynamics.speed_kmh} km/h)
+                        </span>
+                        <span className="step-focus-val step-focus-val--emerald mono">
+                          {vehicleReport.aerodynamics.P_drag_kW.toFixed(2)} kW (
+                          {Math.round(vehicleReport.aerodynamics.F_drag_N).toLocaleString()} N)
+                          eliminated per avoided truck
+                        </span>
+                      </div>
+                      <div className="step-focus-row">
+                        <span className="step-focus-key">Combined CG height / still SRT</span>
+                        <span className="step-focus-val mono">
+                          h_cg {activeFuelState.crosswind.h_cg_total_m.toFixed(2)} m, still SRT{' '}
+                          {activeFuelState.crosswind.SRT_still_g.toFixed(3)} g
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="vd-advisory" role="note" aria-label="Crosswind rollover advisory">
+                      <div className="vd-advisory__head">
+                        <span className="vd-advisory__title">
+                          50 mph Crosswind Rollover Advisory
+                        </span>
+                        <span className="proof-status proof-status--amber mono">
+                          SRT {activeFuelState.crosswind.SRT_g.toFixed(3)} g (Speed Advisory)
+                        </span>
+                      </div>
+                      <p className="vd-advisory__body">
+                        Warning: simultaneous 0.5g curve + 50 mph beam crosswind (
+                        {Math.round(activeFuelState.crosswind.M_wind_Nm).toLocaleString()} N·m)
+                        lowers modeled SRT to{' '}
+                        <strong className="mono">
+                          {activeFuelState.crosswind.SRT_g.toFixed(3)} g
+                        </strong>{' '}
+                        (&lt; 0.50 g; wheel-lift risk). Reduce speed in high winds (screening
+                        estimate, not a rollover certification).
+                      </p>
+                    </div>
+                  </section>
+                </>
+              )}
             </div>
           )}
         </div>

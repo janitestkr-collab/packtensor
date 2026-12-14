@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = resolve(__dirname, '..');
-const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-stage58-profile';
-const PORT = 4184;
-const CDP_PORT = 9234;
+const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-stage59-profile';
+const PORT = 4185;
+const CDP_PORT = 9235;
 const CHROME_EXE = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -294,8 +294,8 @@ try {
   assert(!cold1440.overflowX, 'Horizontal overflow on 1440px cold load');
   report.pass1_macro.coldLoad = cold1440;
 
-  // Capture 1440px Stage 5.8 main studio workspace screenshot
-  report.screenshots.push(await cdp.screenshot('preview-stage58-1440.png'));
+  // Capture 1440px Stage 5.9 main studio workspace screenshot
+  report.screenshots.push(await cdp.screenshot('preview-stage59-1440.png'));
 
   // Scenario switching (all 3 scenarios) + capture Insulated Pharma Reefer screenshot
   const scenarioReceipts = [];
@@ -319,7 +319,6 @@ try {
         rec.callouts.some((c) => c?.includes('2,420 mm Red Load Line')),
         `Insulated Pharma missing 2,420 mm Red Load Line callout: ${JSON.stringify(rec.callouts)}`,
       );
-      report.screenshots.push(await cdp.screenshot('preview-stage58-reefer.png'));
     }
   }
   assert(
@@ -359,7 +358,7 @@ try {
   assert(replayRes.winnerPressed === 'true', `Winner Beam + LNS not selected after replay: ${JSON.stringify(replayRes)}`);
   assert(replayRes.headline === '2 Trucks → 1 Truck', `Unexpected winner headline: ${replayRes.headline}`);
 
-  // Proof Sheet open, Stage 5.8 audit, and close
+  // Proof Sheet open, Stage 5.9 audit, screenshot, and close
   const drawerOpen = await cdp.eval(`(async () => {
     document.querySelector('.rpc-proof-btn')?.click();
     await new Promise(r => setTimeout(r, 900));
@@ -371,9 +370,9 @@ try {
       hasRecomputed4: txt.includes('Recomputed 4/4'),
       hasSybilSvg: !!dialog?.querySelector('.sybil-chart'),
       hasPytest: txt.includes('python -m pytest -q'),
-      has142: txt.includes('142/142 Python Engine'),
-      has39: txt.includes('39/39 Python-TS Parity'),
-      has073: txt.includes('0.73 ms Median'),
+      has197: txt.includes('197/197 Python Engine'),
+      has46: txt.includes('46/46 Python-TS Parity'),
+      has094: txt.includes('0.94 ms Median'),
       hasHonestNetuid: txt.includes('No live NetUID linked yet'),
       attackJumpCount: dialog?.querySelectorAll('.attack-jump-btn').length ?? 0,
     };
@@ -381,8 +380,10 @@ try {
   assert(drawerOpen.isOpen, 'Proof sheet failed to open');
   assert(drawerOpen.hasRecomputed4, 'SHA-256 recompute 4/4 missing');
   assert(drawerOpen.hasSybilSvg, 'Sybil SVG bar chart missing');
-  assert(drawerOpen.hasPytest && drawerOpen.has142 && drawerOpen.has39 && drawerOpen.has073, `Updated Stage 5.8 metrics missing: ${JSON.stringify(drawerOpen)}`);
+  assert(drawerOpen.hasPytest && drawerOpen.has197 && drawerOpen.has46 && drawerOpen.has094, `Updated Stage 5.9 metrics missing: ${JSON.stringify(drawerOpen)}`);
   assert(drawerOpen.attackJumpCount === 6, `Expected 6 attack jump buttons on 40ft Freight, got ${drawerOpen.attackJumpCount}`);
+
+  report.screenshots.push(await cdp.screenshot('preview-stage59-proof.png'));
 
   const drawerClosed = await cdp.eval(`(async () => {
     document.querySelector('dialog.proof-dialog:not(.erp-dialog) .proof-close-btn')?.click();
@@ -517,10 +518,6 @@ try {
     `0.8g Tipping missing friction/blocking/lashing telemetry: ${JSON.stringify(tippingRec)}`,
   );
 
-  // Capture 0.8g Tipping visual verification screenshot (still active on last pill)
-  await sleep(300);
-  report.screenshots.push(await cdp.screenshot('preview-stage58-tipping.png'));
-
   // Collapse diagnostics & verify Reefer Line attack on Insulated Pharma
   const pharmaReeferAttack = await cdp.eval(`(async () => {
     document.querySelector('.diagnostics-toggle')?.click();
@@ -579,11 +576,58 @@ try {
         parsedRows: dialog?.querySelectorAll('.erp-parsed-row').length ?? 0,
       });
     }
-    // Select EDI 204 again for crisp ERP screenshot
+    // Select EDI 204 again
     dialog?.querySelector('.erp-sample-pill')?.click();
     await new Promise(r => setTimeout(r, 150));
     const freightNote = dialog?.querySelector('#panel-erp-sandbox')?.textContent?.includes('illustrative only') ?? false;
-    return { isOpen: dialog?.open ?? false, stepBadge, stepRows, exportBtns, sampleResults, freightNote };
+
+    // Switch to Tab 3: Vehicle & Drive
+    dialog?.querySelector('#tab-vehicle-drive')?.click();
+    await new Promise(r => setTimeout(r, 260));
+    const vdPanel = dialog?.querySelector('#panel-vehicle-drive');
+    const getGvwText = () =>
+      [...(vdPanel?.querySelectorAll('.axle-bar-item') ?? [])]
+        .find((el) => el.textContent?.includes('Gross Vehicle Weight'))
+        ?.querySelector('.axle-bar-val')
+        ?.textContent?.trim() ?? '';
+
+    const day100Gvw = getGvwText();
+    const segBtns = [...(vdPanel?.querySelectorAll('.vd-seg-btn') ?? [])];
+    const sleeperBtn = segBtns.find((b) => b.textContent?.includes('Sleeper'));
+    const dayBtn = segBtns.find((b) => b.textContent?.includes('Day Cab'));
+    const arrivalBtn = segBtns.find((b) => b.textContent?.includes('10% Arrival'));
+    const fullBtn = segBtns.find((b) => b.textContent?.includes('100% Fuel'));
+
+    sleeperBtn?.click();
+    await new Promise(r => setTimeout(r, 180));
+    const sleeper100Gvw = getGvwText();
+
+    arrivalBtn?.click();
+    await new Promise(r => setTimeout(r, 180));
+    const sleeper10Gvw = getGvwText();
+
+    // Restore Day Cab + 100% Fuel for clean Stage 5.9 Vehicle & Drive screenshot
+    dayBtn?.click();
+    fullBtn?.click();
+    await new Promise(r => setTimeout(r, 180));
+
+    const vdText = vdPanel?.textContent ?? '';
+    const vehicleCheck = {
+      axleBars: vdPanel?.querySelectorAll('.axle-bar-item').length ?? 0,
+      day100Gvw,
+      sleeper100Gvw,
+      sleeper10Gvw,
+      hasOverloadReceipt: vdText.includes('17,311.82') && vdText.includes('15,422'),
+      hasTire295: vdText.includes('295/75R22.5') && vdText.includes('110 PSI'),
+      hasSuspensionCompare: vdText.includes('Air-Ride 1.5 Hz') && vdText.includes('Leaf-Spring 3.5 Hz'),
+      hasFloorAndLashing: vdText.includes('ISO 1496-1 floor bearing') && vdText.includes('ISO 1496-1 lashing'),
+      hasInertiaAndAero: vdText.includes('I_xx Roll') && vdText.includes('83.02 kW'),
+      hasHonestCrosswindAdvisory:
+        vdText.includes('50 mph Crosswind Rollover Advisory') &&
+        vdText.includes('Speed Advisory') &&
+        !vdText.toLowerCase().includes('certified safe'),
+    };
+    return { isOpen: dialog?.open ?? false, stepBadge, stepRows, exportBtns, sampleResults, freightNote, vehicleCheck };
   })()`);
   assert(erpPlanTest.isOpen, 'ERP / Plan dialog failed to open');
   assert(erpPlanTest.stepBadge === 'Step 12/36' && erpPlanTest.stepRows === 36, `Forklift stepper failed: ${JSON.stringify(erpPlanTest)}`);
@@ -594,9 +638,21 @@ try {
     `ERP sample parsing failed: ${JSON.stringify(erpPlanTest.sampleResults)}`,
   );
   assert(erpPlanTest.freightNote, 'Illustrative-only freight label missing');
+  assert(
+    erpPlanTest.vehicleCheck.axleBars === 4 &&
+      erpPlanTest.vehicleCheck.day100Gvw !== erpPlanTest.vehicleCheck.sleeper100Gvw &&
+      erpPlanTest.vehicleCheck.sleeper100Gvw !== erpPlanTest.vehicleCheck.sleeper10Gvw &&
+      erpPlanTest.vehicleCheck.hasOverloadReceipt &&
+      erpPlanTest.vehicleCheck.hasTire295 &&
+      erpPlanTest.vehicleCheck.hasSuspensionCompare &&
+      erpPlanTest.vehicleCheck.hasFloorAndLashing &&
+      erpPlanTest.vehicleCheck.hasInertiaAndAero &&
+      erpPlanTest.vehicleCheck.hasHonestCrosswindAdvisory,
+    `Vehicle & Drive tab check failed: ${JSON.stringify(erpPlanTest.vehicleCheck)}`,
+  );
 
-  // Capture ERP & Freight Sandbox screenshot while open!
-  report.screenshots.push(await cdp.screenshot('preview-stage58-erp.png'));
+  // Capture Vehicle & Drive tab screenshot while open!
+  report.screenshots.push(await cdp.screenshot('preview-stage59-vehicle.png'));
 
   const erpClosed = await cdp.eval(`(async () => {
     document.querySelector('dialog.erp-dialog .proof-close-btn')?.click();
@@ -781,8 +837,8 @@ try {
   const viewportAudits = {};
   const viewports = [
     { name: '1440x900', width: 1440, height: 900, dpr: 1, mobile: false, shot: null },
-    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-stage58-390.png' },
-    { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: 'preview-stage58-360.png' },
+    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-stage59-390.png' },
+    { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: 'preview-stage59-360.png' },
   ];
 
   for (const vp of viewports) {
