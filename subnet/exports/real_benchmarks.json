@@ -1,0 +1,710 @@
+{
+  "datasets": {
+    "bed_bpp": {
+      "source_url": "https://floriankagerer.github.io/assets/bed-bpp/bed-bpp_v1.json",
+      "raw_sha256": "6ecc91d92b9ce88de113ac66c45a450ac3eec303018f14cd73e4bd0eaf8eb3cc",
+      "citation": "Kagerer, Beinhofer, Stricker & N\u00fcchter (2023), BED-BPP, IJRR 42(11), 1007-1014. doi:10.1177/02783649231193048",
+      "license": "MIT (bed-bpp-env repository, identical Git blob). See BED_LICENSE.txt",
+      "license_url": "https://github.com/floriankagerer/bed-bpp-env/blob/10cc64118707ead95c1116e168e0cf98352d1536/LICENSE",
+      "container": [
+        1200,
+        800,
+        2000
+      ],
+      "kind": "warehouse orders",
+      "selection": "Euro-pallet orders of 5-40 articles. Mass quartiles, then SKU quintiles, median rank per cell. No solver filtering.",
+      "assumptions": "EPAL 1200x800x2000 mm. Modeled 32-ECT grocery carton scenario with max_load_kg = max(15, 5 * ceil(mass_kg)). BED-BPP omits crush ratings. This heuristic is neither a measured limit nor a conversion from ECT.",
+      "dataset_sha256": "6ecc91d92b9ce88de113ac66c45a450ac3eec303018f14cd73e4bd0eaf8eb3cc",
+      "order_count": 20,
+      "miners": {
+        "A": {
+          "items_packed": 658,
+          "bins_used": 38,
+          "verified_bins": 38,
+          "first_bin_fill_rate": 0.5872148125520833,
+          "max_bins_per_order": 2,
+          "fill_rate": 0.3539207946683114,
+          "verify_ms_median": 0.4676,
+          "rejected_proposals": 0,
+          "orders": [
+            {
+              "order_id": "00108246",
+              "items_packed": 31,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6425630208333334,
+              "fill_rate": 0.3493875,
+              "verify_ms_median": 0.58985,
+              "rejected_proposals": {},
+              "layouts_sha256": "568981ed63f815ea178c06f2ef6729459303865792289d1270a4650e367ae81c"
+            },
+            {
+              "order_id": "00103725",
+              "items_packed": 26,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.5841123697916667,
+              "fill_rate": 0.30160813802083336,
+              "verify_ms_median": 0.3492,
+              "rejected_proposals": {},
+              "layouts_sha256": "35b614bc83d0f99c868747a9e001f76735ca9783f5d519a8bd6d39e5a88d2d65"
+            },
+            {
+              "order_id": "00107749",
+              "items_packed": 25,
+              "bins_used": 1,
+              "first_bin_fill_rate": 0.6288235677083334,
+              "fill_rate": 0.6288235677083334,
+              "verify_ms_median": 0.6186,
+              "rejected_proposals": {},
+              "layouts_sha256": "1197146226c0e234b14e9ccec364ed831d2946fc9852284a800ef06b1cff9dd2"
+            },
+            {
+              "order_id": "00103134",
+              "items_packed": 31,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.5801546223958334,
+              "fill_rate": 0.34118284505208335,
+              "verify_ms_median": 0.39105,
+              "rejected_proposals": {},
+              "layouts_sha256": "4e861ceb4673fa4e73a3b8a2b1c6908d72fc18f1ca1dfd8ca9ebf3b727eedae9"
+            },
+            {
+              "order_id": "00105949",
+              "items_packed": 28,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.5707350260416667,
+              "fill_rate": 0.302990234375,
+              "verify_ms_median": 0.38685,
+              "rejected_proposals": {},
+              "layouts_sha256": "dc8f98fd5c77181a578d5530c2bf935f03aa0083ac55f1c008e2622fca660359"
+            },
+            {
+              "order_id": "00104328",
+              "items_packed": 39,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6431462510416667,
+              "fill_rate": 0.36597449322916664,
+              "verify_ms_median": 0.8527500000000001,
+              "rejected_proposals": {},
+              "layouts_sha256": "613757de31278f31d7b2c9d014219b466acfbd684e31ab6c086a99b1db7fa53d"
+            },
+            {
+              "order_id": "00104232",
+              "items_packed": 25,
+              "bins_used": 1,
+              "first_bin_fill_rate": 0.6317733723958333,
+              "fill_rate": 0.6317733723958333,
+              "verify_ms_median": 0.5107,
+              "rejected_proposals": {},
+              "layouts_sha256": "fe46e2c5eb17523f90de2ea051100adb37bc8bc6416fd97de78ad383b7605e7e"
+            },
+            {
+              "order_id": "00104754",
+              "items_packed": 32,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6631387369791667,
+              "fill_rate": 0.36539501953125,
+              "verify_ms_median": 0.39780000000000004,
+              "rejected_proposals": {},
+              "layouts_sha256": "7e9c33984b09c728297ff18c6628a57f7515fcc46d61db7403b93ac71ae6c4dc"
+            },
+            {
+              "order_id": "00108389",
+              "items_packed": 35,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.604916796875,
+              "fill_rate": 0.342434375,
+              "verify_ms_median": 0.39855,
+              "rejected_proposals": {},
+              "layouts_sha256": "46cfd04e4415c998bc8ce5587eccedf67ff6e1cb51a4bb8629e87ff46b6c20d8"
+            },
+            {
+              "order_id": "00103485",
+              "items_packed": 37,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.5869295572916666,
+              "fill_rate": 0.3592888671875,
+              "verify_ms_median": 0.39585000000000004,
+              "rejected_proposals": {},
+              "layouts_sha256": "3ba2ce73c40e83a2e17631a897cfa5e0c77e5419901d0b8dcdb1d885100bc32b"
+            },
+            {
+              "order_id": "00107300",
+              "items_packed": 30,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.5849210286458333,
+              "fill_rate": 0.32982330729166665,
+              "verify_ms_median": 0.46655,
+              "rejected_proposals": {},
+              "layouts_sha256": "f3becf0ea9c5f07515a85bf8dc0995468263fc8eb702a46f3ddc09af14146cf1"
+            },
+            {
+              "order_id": "00104193",
+              "items_packed": 37,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.498440234375,
+              "fill_rate": 0.30587740885416664,
+              "verify_ms_median": 1.6228000000000002,
+              "rejected_proposals": {},
+              "layouts_sha256": "cbf7542b7c729f07495e377016db86aa8646eab0287f4d8bc859633d0b9a80ef"
+            },
+            {
+              "order_id": "00107541",
+              "items_packed": 35,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.5268028645833334,
+              "fill_rate": 0.3360907552083333,
+              "verify_ms_median": 0.7392,
+              "rejected_proposals": {},
+              "layouts_sha256": "672c3693795b709643a1d0b399fbad1d73c3b4838d5eaede40d2a4cefc00f16f"
+            },
+            {
+              "order_id": "00102704",
+              "items_packed": 30,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.628112109375,
+              "fill_rate": 0.3629813802083333,
+              "verify_ms_median": 0.38234999999999997,
+              "rejected_proposals": {},
+              "layouts_sha256": "6d6c854f4c761289ce307566366da6cba10e91691a7913ea711a67d74051d215"
+            },
+            {
+              "order_id": "00108134",
+              "items_packed": 31,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.4911171223958333,
+              "fill_rate": 0.30156064453125,
+              "verify_ms_median": 0.39039999999999997,
+              "rejected_proposals": {},
+              "layouts_sha256": "fdcf7a04410c4d16997f6e49f7c07f2da931942835bdf3a68b7825d08bef6aaa"
+            },
+            {
+              "order_id": "00104311",
+              "items_packed": 39,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.5060416666666666,
+              "fill_rate": 0.3255572916666667,
+              "verify_ms_median": 0.43965,
+              "rejected_proposals": {},
+              "layouts_sha256": "027f12cc5908634ee560ee342c4b24361a3faad98ce5148473917d2bc3263138"
+            },
+            {
+              "order_id": "00101752",
+              "items_packed": 38,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6121916666666667,
+              "fill_rate": 0.3603075520833333,
+              "verify_ms_median": 0.4518,
+              "rejected_proposals": {},
+              "layouts_sha256": "c4e13eaf160f15bb05f87d506cadaa07c64e75d7cc10e68c395ef43f1efdd795"
+            },
+            {
+              "order_id": "00100618",
+              "items_packed": 40,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.45510364583333335,
+              "fill_rate": 0.3142872395833333,
+              "verify_ms_median": 0.46255,
+              "rejected_proposals": {},
+              "layouts_sha256": "bcab71b2fb1d6d0c2ae31611aa8ccf713ffc0cbefcb48edebba186db882975db"
+            },
+            {
+              "order_id": "00104210",
+              "items_packed": 32,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6542664713541667,
+              "fill_rate": 0.37379469401041665,
+              "verify_ms_median": 0.35185,
+              "rejected_proposals": {},
+              "layouts_sha256": "9c4b0c64f603b3fc1b363289f1fb006ca630fae8f0012f17d0f2b632fa0ef2c0"
+            },
+            {
+              "order_id": "00108042",
+              "items_packed": 37,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6510061197916667,
+              "fill_rate": 0.3556548828125,
+              "verify_ms_median": 1.53365,
+              "rejected_proposals": {},
+              "layouts_sha256": "ef163b2298d0ea7d7e7836243bed596d2d900f43c27621bfe308146365628433"
+            }
+          ]
+        },
+        "B": {
+          "items_packed": 658,
+          "bins_used": 36,
+          "verified_bins": 36,
+          "first_bin_fill_rate": 0.6248751087760416,
+          "max_bins_per_order": 2,
+          "fill_rate": 0.37358306103877315,
+          "verify_ms_median": 0.47345000000000004,
+          "rejected_proposals": 0,
+          "orders": [
+            {
+              "order_id": "00108246",
+              "items_packed": 31,
+              "bins_used": 1,
+              "first_bin_fill_rate": 0.698775,
+              "fill_rate": 0.698775,
+              "verify_ms_median": 0.6785,
+              "rejected_proposals": {},
+              "layouts_sha256": "22b7beed7ea9de3229f4472573b708319bda01bc0e52d778bcaf5a3949de8f05"
+            },
+            {
+              "order_id": "00103725",
+              "items_packed": 26,
+              "bins_used": 1,
+              "first_bin_fill_rate": 0.6032162760416667,
+              "fill_rate": 0.6032162760416667,
+              "verify_ms_median": 0.4388,
+              "rejected_proposals": {},
+              "layouts_sha256": "27acad1aacd431751144d0eacb029e1cf52fd60fd8477847737cb8f1f36e8d54"
+            },
+            {
+              "order_id": "00107749",
+              "items_packed": 25,
+              "bins_used": 1,
+              "first_bin_fill_rate": 0.6288235677083334,
+              "fill_rate": 0.6288235677083334,
+              "verify_ms_median": 0.4496,
+              "rejected_proposals": {},
+              "layouts_sha256": "2fcbf542e1a7d526dcab957dd4dacceabe2f36360d61ac5da1b256529f752fa6"
+            },
+            {
+              "order_id": "00103134",
+              "items_packed": 31,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6463340494791666,
+              "fill_rate": 0.34118284505208335,
+              "verify_ms_median": 0.3702,
+              "rejected_proposals": {},
+              "layouts_sha256": "4b3cf197e6e310713054cdb4e4bb2c0617a62bbc838a8bed4c65a3257105f0a6"
+            },
+            {
+              "order_id": "00105949",
+              "items_packed": 28,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.5973916666666667,
+              "fill_rate": 0.302990234375,
+              "verify_ms_median": 0.3274,
+              "rejected_proposals": {},
+              "layouts_sha256": "a9c40c2b663c9dba327df7f2736a14e7e436bfe644cb0dffd1f895e770811dfb"
+            },
+            {
+              "order_id": "00104328",
+              "items_packed": 39,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6431462510416667,
+              "fill_rate": 0.36597449322916664,
+              "verify_ms_median": 0.7595000000000001,
+              "rejected_proposals": {},
+              "layouts_sha256": "64159fd8602d64e399f5ea00a1757cac970e900f2863d544cabb522dbc85e682"
+            },
+            {
+              "order_id": "00104232",
+              "items_packed": 25,
+              "bins_used": 1,
+              "first_bin_fill_rate": 0.6317733723958333,
+              "fill_rate": 0.6317733723958333,
+              "verify_ms_median": 8.2361,
+              "rejected_proposals": {},
+              "layouts_sha256": "2f2c5bb65f5649145fe5ccf08be82230ed30d34a43498049fadc4b21c3949195"
+            },
+            {
+              "order_id": "00104754",
+              "items_packed": 32,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6784146484375,
+              "fill_rate": 0.36539501953125,
+              "verify_ms_median": 0.5264500000000001,
+              "rejected_proposals": {},
+              "layouts_sha256": "d008184b7e90c2c15414c44d17eac77b9b93a7c85533e2db8040147ca9947061"
+            },
+            {
+              "order_id": "00108389",
+              "items_packed": 35,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6221317708333334,
+              "fill_rate": 0.342434375,
+              "verify_ms_median": 0.6079,
+              "rejected_proposals": {},
+              "layouts_sha256": "9144a2b1cc38c68a66221612610a75ffb9957629364cf57e15ec55534e0d6871"
+            },
+            {
+              "order_id": "00103485",
+              "items_packed": 37,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.623511328125,
+              "fill_rate": 0.3592888671875,
+              "verify_ms_median": 0.6375,
+              "rejected_proposals": {},
+              "layouts_sha256": "f22ac8148484944f4e385bff1750431ed01ad9c7b7513dba2cc9afa48a24764f"
+            },
+            {
+              "order_id": "00107300",
+              "items_packed": 30,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6114804036458333,
+              "fill_rate": 0.32982330729166665,
+              "verify_ms_median": 0.43305,
+              "rejected_proposals": {},
+              "layouts_sha256": "90c327b2de249a80a8716cbef22f4f8a44fdd6c4cd8598405398eee4fbae0599"
+            },
+            {
+              "order_id": "00104193",
+              "items_packed": 37,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.5483329427083333,
+              "fill_rate": 0.30587740885416664,
+              "verify_ms_median": 0.5995,
+              "rejected_proposals": {},
+              "layouts_sha256": "154b09551c1b4edce088663b910d536bfbc37e8aadb48993b80634256def854e"
+            },
+            {
+              "order_id": "00107541",
+              "items_packed": 35,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6088123697916666,
+              "fill_rate": 0.3360907552083333,
+              "verify_ms_median": 0.47895,
+              "rejected_proposals": {},
+              "layouts_sha256": "04fab1a2b40c6e89be75449a76763859e2965f47d74d241566f398472b429da6"
+            },
+            {
+              "order_id": "00102704",
+              "items_packed": 30,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6929677083333333,
+              "fill_rate": 0.3629813802083333,
+              "verify_ms_median": 1.1746,
+              "rejected_proposals": {},
+              "layouts_sha256": "d461d2f75942dd2238e7a5aaa22ddce12913c1f88ec90e2ba09b78445bba6d65"
+            },
+            {
+              "order_id": "00108134",
+              "items_packed": 31,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.59417109375,
+              "fill_rate": 0.30156064453125,
+              "verify_ms_median": 0.3534,
+              "rejected_proposals": {},
+              "layouts_sha256": "299be8140c6a48337d9c92c3ee9b98d84ea8295e39d0792015f4d0aabcc03bfe"
+            },
+            {
+              "order_id": "00104311",
+              "items_packed": 39,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.5211885416666666,
+              "fill_rate": 0.3255572916666667,
+              "verify_ms_median": 1.40515,
+              "rejected_proposals": {},
+              "layouts_sha256": "ac5d29ec9bc5de0c3ec4250ef937cb0194a59d2805285a25f1d5041d3d3768c2"
+            },
+            {
+              "order_id": "00101752",
+              "items_packed": 38,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6455911458333333,
+              "fill_rate": 0.3603075520833333,
+              "verify_ms_median": 0.4549,
+              "rejected_proposals": {},
+              "layouts_sha256": "70d902d6b3c0af0997969d04e55276c5aae95cc729e21a2e482f175c537e8801"
+            },
+            {
+              "order_id": "00100618",
+              "items_packed": 40,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.5246520833333334,
+              "fill_rate": 0.3142872395833333,
+              "verify_ms_median": 0.4443,
+              "rejected_proposals": {},
+              "layouts_sha256": "24bb642e65f78f6dd83f0529a6107dc890d6d11b6d6559dcfc5fea9813d036f2"
+            },
+            {
+              "order_id": "00104210",
+              "items_packed": 32,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.7101568359375,
+              "fill_rate": 0.37379469401041665,
+              "verify_ms_median": 0.40305,
+              "rejected_proposals": {},
+              "layouts_sha256": "b9a573a9bea131bcfd4361b892b77ca3f4f5ac22041d3c73077356a9ccc64d80"
+            },
+            {
+              "order_id": "00108042",
+              "items_packed": 37,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6666311197916667,
+              "fill_rate": 0.3556548828125,
+              "verify_ms_median": 0.43775,
+              "rejected_proposals": {},
+              "layouts_sha256": "2aed23e64081acf23d07b72a469d12fced0db46db485adea1184ec59669fe437"
+            }
+          ]
+        },
+        "C": {
+          "items_packed": 658,
+          "bins_used": 34,
+          "verified_bins": 34,
+          "first_bin_fill_rate": 0.6378474058333333,
+          "max_bins_per_order": 2,
+          "fill_rate": 0.3955585352175245,
+          "verify_ms_median": 0.54055,
+          "rejected_proposals": 0,
+          "orders": [
+            {
+              "order_id": "00108246",
+              "items_packed": 31,
+              "bins_used": 1,
+              "first_bin_fill_rate": 0.698775,
+              "fill_rate": 0.698775,
+              "verify_ms_median": 0.5792,
+              "rejected_proposals": {},
+              "layouts_sha256": "87a09b654420027731a5383549ec2f6a2d8477aba4ea838815b474acd09ef80d"
+            },
+            {
+              "order_id": "00103725",
+              "items_packed": 26,
+              "bins_used": 1,
+              "first_bin_fill_rate": 0.6032162760416667,
+              "fill_rate": 0.6032162760416667,
+              "verify_ms_median": 0.8523,
+              "rejected_proposals": {},
+              "layouts_sha256": "640699bee969c0abd656fd3e6cb5ac09cf31e8f985c49ec9a1b649c764ecc1c6"
+            },
+            {
+              "order_id": "00107749",
+              "items_packed": 25,
+              "bins_used": 1,
+              "first_bin_fill_rate": 0.6288235677083334,
+              "fill_rate": 0.6288235677083334,
+              "verify_ms_median": 0.7902,
+              "rejected_proposals": {},
+              "layouts_sha256": "3fd6acd2a2500c0d7cecaa949988035fed3ecf9c3505190cac8876bc9efad2e3"
+            },
+            {
+              "order_id": "00103134",
+              "items_packed": 31,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6540152994791667,
+              "fill_rate": 0.34118284505208335,
+              "verify_ms_median": 0.4248,
+              "rejected_proposals": {},
+              "layouts_sha256": "41a3b2eeab6c569b42bfd23edb4e59a0f7cd2191057daabffef2d379b7fbc3fa"
+            },
+            {
+              "order_id": "00105949",
+              "items_packed": 28,
+              "bins_used": 1,
+              "first_bin_fill_rate": 0.60598046875,
+              "fill_rate": 0.60598046875,
+              "verify_ms_median": 0.6591,
+              "rejected_proposals": {},
+              "layouts_sha256": "bafa898ef79af4f74df0110f5b43acece5b5c1c53d44fe2bca054bc49950f719"
+            },
+            {
+              "order_id": "00104328",
+              "items_packed": 39,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6647121140625,
+              "fill_rate": 0.36597449322916664,
+              "verify_ms_median": 3.67695,
+              "rejected_proposals": {},
+              "layouts_sha256": "ddd8caa96a9b87b049f3f1df17eac1a88dacd06a9a7d50805d743baaa4ecd7a5"
+            },
+            {
+              "order_id": "00104232",
+              "items_packed": 25,
+              "bins_used": 1,
+              "first_bin_fill_rate": 0.6317733723958333,
+              "fill_rate": 0.6317733723958333,
+              "verify_ms_median": 1.1547,
+              "rejected_proposals": {},
+              "layouts_sha256": "55dbaec4aecb3eaba8dae0772ae6513e1712fb7137fbae29819cb271bf1049c2"
+            },
+            {
+              "order_id": "00104754",
+              "items_packed": 32,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6950570963541667,
+              "fill_rate": 0.36539501953125,
+              "verify_ms_median": 1.73305,
+              "rejected_proposals": {},
+              "layouts_sha256": "37d7f0c21f1047ba9b1f8a8af7f9e5a0d1bbb6b61d1291094eac3caf44135e45"
+            },
+            {
+              "order_id": "00108389",
+              "items_packed": 35,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.63486875,
+              "fill_rate": 0.342434375,
+              "verify_ms_median": 0.74895,
+              "rejected_proposals": {},
+              "layouts_sha256": "40ce51717111fc1fb49eb61f6f03657ec2ec3a67a1ce1aec600c8284a1de4294"
+            },
+            {
+              "order_id": "00103485",
+              "items_packed": 37,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6538733072916667,
+              "fill_rate": 0.3592888671875,
+              "verify_ms_median": 0.40195000000000003,
+              "rejected_proposals": {},
+              "layouts_sha256": "640b35d4b7f22d1c14c04d9ab4a038c5b44228e5ca3af72071c12e1e414a6eb9"
+            },
+            {
+              "order_id": "00107300",
+              "items_packed": 30,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6454513020833333,
+              "fill_rate": 0.32982330729166665,
+              "verify_ms_median": 0.60555,
+              "rejected_proposals": {},
+              "layouts_sha256": "9e65ce459cbfb547ef40e524b72e9a2b405eeab499a34f8a77f9cd2a5b593820"
+            },
+            {
+              "order_id": "00104193",
+              "items_packed": 37,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.579728515625,
+              "fill_rate": 0.30587740885416664,
+              "verify_ms_median": 0.41104999999999997,
+              "rejected_proposals": {},
+              "layouts_sha256": "ae5623e7ec98aa78544a9c7e7b49d0eb2f31662c6a0ec07ab915b1b7086c2a65"
+            },
+            {
+              "order_id": "00107541",
+              "items_packed": 35,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.610478125,
+              "fill_rate": 0.3360907552083333,
+              "verify_ms_median": 0.44594999999999996,
+              "rejected_proposals": {},
+              "layouts_sha256": "7f71e2c844d6e08aa2f570bb491efadce0e5f49aae7eac284f0304ae9e506536"
+            },
+            {
+              "order_id": "00102704",
+              "items_packed": 30,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.708540625,
+              "fill_rate": 0.3629813802083333,
+              "verify_ms_median": 0.3795,
+              "rejected_proposals": {},
+              "layouts_sha256": "36195c0b1c99eb7adce6b0d629f0ae173cf95024f1e68893f15d0b1629ddc1e0"
+            },
+            {
+              "order_id": "00108134",
+              "items_packed": 31,
+              "bins_used": 1,
+              "first_bin_fill_rate": 0.6031212890625,
+              "fill_rate": 0.6031212890625,
+              "verify_ms_median": 0.4948,
+              "rejected_proposals": {},
+              "layouts_sha256": "0fd42dfeeb1099c37b58ff07a137f139ced72ac073e743a4caf4ef168382e94d"
+            },
+            {
+              "order_id": "00104311",
+              "items_packed": 39,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.572496875,
+              "fill_rate": 0.3255572916666667,
+              "verify_ms_median": 0.75875,
+              "rejected_proposals": {},
+              "layouts_sha256": "bc14cf3bb83c830448123fbcfd8ac50ea61ff2ebd71bdb2c15a372f5d0fcb17c"
+            },
+            {
+              "order_id": "00101752",
+              "items_packed": 38,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6432990885416666,
+              "fill_rate": 0.3603075520833333,
+              "verify_ms_median": 0.8559,
+              "rejected_proposals": {},
+              "layouts_sha256": "516eee33a13c9133d85fa94f808a1c0319e96136f2b84635fb00f9d16a95ad95"
+            },
+            {
+              "order_id": "00100618",
+              "items_packed": 40,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.5607828125,
+              "fill_rate": 0.3142872395833333,
+              "verify_ms_median": 0.40549999999999997,
+              "rejected_proposals": {},
+              "layouts_sha256": "e624df46dfc747d70a3a9035b7ce076dc4dcfe0dd004f5387b5d2de634c23e7d"
+            },
+            {
+              "order_id": "00104210",
+              "items_packed": 32,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.7109481119791666,
+              "fill_rate": 0.37379469401041665,
+              "verify_ms_median": 0.41069999999999995,
+              "rejected_proposals": {},
+              "layouts_sha256": "1675460abec7f27f6aa3413473fb7dd4ae5577a4353c49f687e8e2fbfc6b87a6"
+            },
+            {
+              "order_id": "00108042",
+              "items_packed": 37,
+              "bins_used": 2,
+              "first_bin_fill_rate": 0.6510061197916667,
+              "fill_rate": 0.3556548828125,
+              "verify_ms_median": 0.62895,
+              "rejected_proposals": {},
+              "layouts_sha256": "6c71c469b900d385a214fd97303ea8f167fad29c99328d3469d3cf80b801f99a"
+            }
+          ]
+        }
+      },
+      "sample_sha256": "43dc5c5c5c01db35217429e6e265c9fe8b1af6e15f71a98ddae09cb82ca87e6f"
+    },
+    "wtpack": {
+      "source_url": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/wtpack1.txt",
+      "raw_sha256": "5113c10c1d5a6a313dfad1a62ebfadfc3adbeb40670ac346698b9f40a779f7a2",
+      "citation": "Ratcliff & Bischoff (1998), Allowing for weight considerations in container loading, OR Spektrum 20, 65-71. Dimensions from Bischoff & Ratcliff (1995), Omega 23(4).",
+      "license": "OR-Library. Redistribution terms unconfirmed. Aggregate results only.",
+      "license_url": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/conloadinfo.html",
+      "container": [
+        5870,
+        2330,
+        2200
+      ],
+      "kind": "generated academic instances",
+      "selection": "wtpack1, median instance by item count in each quintile, all quantities.",
+      "assumptions": "Permitted upright axis maximizing attainable identical stack height, then original height preferred. Mass rounded up and orientation-specific bearing times base area rounded down to kg. Multi-bin adaptation of the single-container objective.",
+      "dataset_sha256": "5113c10c1d5a6a313dfad1a62ebfadfc3adbeb40670ac346698b9f40a779f7a2",
+      "order_count": 5,
+      "miners": {
+        "A": {
+          "items_packed": 736,
+          "bins_used": 11,
+          "verified_bins": 11,
+          "first_bin_fill_rate": 0.6953598416995629,
+          "max_bins_per_order": 3,
+          "fill_rate": 0.4520976638817941,
+          "verify_ms_median": 1.115,
+          "rejected_proposals": 0
+        },
+        "B": {
+          "items_packed": 736,
+          "bins_used": 10,
+          "verified_bins": 10,
+          "first_bin_fill_rate": 0.7532137727229523,
+          "max_bins_per_order": 2,
+          "fill_rate": 0.4973074302699735,
+          "verify_ms_median": 1.0443,
+          "rejected_proposals": 0
+        },
+        "C": {
+          "items_packed": 736,
+          "bins_used": 10,
+          "verified_bins": 10,
+          "first_bin_fill_rate": 0.7824568007173237,
+          "max_bins_per_order": 2,
+          "fill_rate": 0.4973074302699735,
+          "verify_ms_median": 0.9415500000000001,
+          "rejected_proposals": 0
+        }
+      }
+    }
+  },
+  "method": "A FFD, B SA+EP (2x16), C full-width Beam+LNS (8 wide, 4 rounds). Full remaining order each solve. BED uses mixed carton columns with >=75% support. A uses decreasing footprint. B and C also try three coarse sorts and the smallest footprints from seeded restarts (3/48 and 8/512). Every bin verified at individual item level. first_bin_fill_rate averages first loads. fill_rate includes all residual bins. Timings cover accepted verifications only. Fleet volume fill, 26480 kg payload proxy, horizontal rotations only. No vehicle profile or claim of global optimality."
+}

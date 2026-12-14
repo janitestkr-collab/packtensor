@@ -17,6 +17,61 @@ DRAG = .5 * 1.225 * .62 * 10.2 * SPEED**2
 WIND = .5 * 1.225 * 1.25 * 35.31 * 22.4**2
 WIND_MOMENT = WIND * 2.67
 
+# Positive downhill slope is rise/run. 7.5% is an additional stress scenario.
+GRADES = {"flat_interstate": 0., "i80_donner_pass": 6.,
+          "i80_donner_pass_east": 7.5, "i70_eisenhower": 7.}
+
+
+def _grade(percent):
+    slope = percent / 100
+    normal = 1 / sqrt(1+slope*slope)
+    return dict(grade_pct=percent, cos_theta=normal, sin_theta=slope*normal,
+                braking_g=.8+slope*normal)
+
+
+GRADE_PROFILES = {k:_grade(v) for k,v in GRADES.items()}
+
+
+def bridge_limit_lb(length_ft, n):
+    """Formula B at actual spacing, half-up to 500 lb, before statutory caps."""
+    if not length_ft > 0 or type(n) is not int or n < 2:
+        raise ValueError("Invalid axle group")
+    return 500 * (int(length_ft*n/(n-1)+.5) + 12*n + 36)
+
+
+def _bridge_geometry():
+    # Axle positions in tenths of mm. WB and REAR locate tandem centers.
+    drive = WB*10
+    trailer = (WB-FIFTH+SPAN)*10
+    half = 6477  # 4.25 ft / 2
+    positions = (0, drive-half, drive+half, trailer-half, trailer+half)
+    for i in range(4):
+        for j in range(i+1,5):
+            length = (positions[j]-positions[i])/3048
+            n = j-i+1
+            formula = bridge_limit_lb(length,n)
+            limit = min(formula,80000)
+            if (i,j) in ((1,2),(3,4)):
+                limit = 34000
+            if (i,j)==(1,4) and length >= 36:
+                limit = max(limit,68000)
+            yield (i,j+1,f"{i+1}-{j+1}",dict(L_ft=length,N=n,formula_lb=formula,
+                   bridge_limit_lb=limit,bridge_limit_kg=limit*45359237/100000000))
+
+
+_BRIDGE = tuple(_bridge_geometry())
+
+
+def bridge_groups(axles):
+    """Static equal split within each tandem, evaluated at both fuel levels."""
+    d,t = axles["drive_tandem_kg"]/2, axles["trailer_tandem_kg"]/2
+    loads = (axles["steer_kg"],d,d,t,t)
+    groups = {}
+    for i,end,key,limits in _BRIDGE:
+        kg = sum(loads[i:end])
+        groups[key] = {**limits, "actual_kg":kg, "pass":kg <= limits["bridge_limit_kg"]}
+    return dict(groups=groups, passed=all(g["pass"] for g in groups.values()))
+
 
 def enabled(m):
     return bool(m.get("vehicle_profile") or m.get("scenario_id") in
@@ -129,6 +184,7 @@ def _cargo(m, layout, r):
     boxes = {b["id"]:b for b in m["boxes"]}
     cx,cy,cz = r["cog_mm"]
     units = r["road_securement"]["units"]
+    braking = r["road_securement"]["grade"]["braking_g"]
     length = m["container"][0]
     loads = r["load_kg"]
     bays = [0]*10
@@ -162,8 +218,8 @@ def _cargo(m, layout, r):
         ixz -= kg*rx*rz
         iyz -= kg*ry*rz
         forces[key] = dict(I_xx=yy+zz, I_yy=xx+zz, I_zz=xx+yy,
-                           F_brake_N=.8*G*kg, F_lat_N=.5*G*kg,
-                           M_tip_brake_Nm=.8*G*kg*h/2000, M_tip_lat_Nm=.5*G*kg*h/2000)
+                           F_brake_N=braking*G*kg, F_lat_N=.5*G*kg,
+                           M_tip_brake_Nm=braking*G*kg*h/2000, M_tip_lat_Nm=.5*G*kg*h/2000)
     inertia = dict(units="kg*m^2", I_xx=ixx, I_yy=iyy, I_zz=izz, I_xy=ixy, I_xz=ixz,
                    I_yz=iyz, boxes=forces)
     floor = dict(peak_kg_m2=bearing, limit_kg_m2=4500, critical_box=foot, passed=bearing<=4500)
@@ -210,15 +266,17 @@ def evaluate_drive_cycle(manifest, layout, verified_result, suspension="air_ride
                          h_cg_total_m=height, lateral_cg_m=offset, cg_shift_m=shift,
                          SRT_still_g=TRACK/(2*height),
                          SRT_rigid_g=rigid, SRT_g=effective, wheel_lift_risk=effective<=.5)
-        states[phase] = dict(axles=ax, tires=tires, crosswind=crosswind,
-                             passed=ax["passed"] and tires["passed"])
+        bridge = bridge_groups(ax)
+        states[phase] = dict(axles=ax, tires=tires, bridge=bridge, crosswind=crosswind,
+                             passed=ax["passed"] and tires["passed"] and bridge["passed"])
 
     departure = states["departure"]
     ax, tires = departure["axles"], departure["tires"]
     crosswind = departure["crosswind"]
     # Independent braking at each body's wheels, zero longitudinal pin force.
-    transfer = .8*(ax["trailer_kg"]*DECK+sprung_moment)*1000/SPAN
-    steer_gain = .8*ax["tractor_kg"]*DECK*1000/WB + transfer*FIFTH/WB
+    demand = r["road_securement"]["grade"]["braking_g"]
+    transfer = demand*(ax["trailer_kg"]*DECK+sprung_moment)*1000/SPAN
+    steer_gain = demand*ax["tractor_kg"]*DECK*1000/WB + transfer*FIFTH/WB
     braking = dict(pitch_transfer_kg=transfer, steer_transfer_kg=steer_gain,
                    steer_kg=ax["steer_kg"]+steer_gain,
                    drive_tandem_kg=ax["drive_tandem_kg"]+transfer-steer_gain,
@@ -237,9 +295,12 @@ def evaluate_drive_cycle(manifest, layout, verified_result, suspension="air_ride
                                             "crush_safety_factor","crush_margin_pct","passed")}))
     axle_ok = all(v["axles"]["passed"] for v in states.values())
     tire_ok = all(v["tires"]["passed"] for v in states.values())
-    checks = (("axle_overload",axle_ok), ("tire_overload",tire_ok), ("floor_bearing",floor["passed"]),
+    bridge_ok = all(v["bridge"]["passed"] for v in states.values())
+    checks = (("axle_overload",axle_ok), ("bridge_overload",bridge_ok),
+              ("tire_overload",tire_ok), ("floor_bearing",floor["passed"]),
               ("lashing_overload",lash["passed"]), ("dynamic_crush",selected["passed"]))
-    return dict(axle_weights_verified=axle_ok, axles=ax, tires=tires, fuel_states=states,
+    return dict(axle_weights_verified=axle_ok and bridge_ok, bridge=departure["bridge"],
+                axles=ax, tires=tires, fuel_states=states, grade=verified_result["road_securement"]["grade"],
                 suspension=suspension, suspensions=profiles, drive_cycle=cycle,
                 floor=floor, lashing=lash, inertia=inertia, aerodynamics=aero, crosswind=crosswind,
                 violation_type=next((key for key,ok in checks if not ok),None),

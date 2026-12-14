@@ -2,7 +2,7 @@
 import argparse
 import gc
 from itertools import combinations_with_replacement, islice
-from math import fsum
+from math import ceil, fsum
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -14,7 +14,10 @@ from .incentive import Epoch, commitment, weights_v4, yuma
 from .manifest import SCENARIOS, generate, heavy_freight
 from .solvers import MinerA_FFD, MinerB_ExtremePointsSA, MinerC_WallBeamLNS, MinerD_Cheater
 from .testnet import finalized
-from .verifier import LAWS, verify
+from .verifier import LAWS, LAWS_10, MU, verify
+from .carbon import savings
+from .real_benchmarks import summary
+from .vehicle_dynamics import G, GRADE_PROFILES
 
 
 def benchmark(seed):
@@ -61,6 +64,49 @@ def axle_attack():
                 commit=inbox.seals[uid])
 
 
+def hazmat_attack():
+    uid = "hazmat_segregation"
+    boxes = [dict(id=k, size=[500,500,250], kg=100, item_class="drum", rotations=2,
+                  max_load_kg=0, hazmat_class=k) for k in ("3","5.1")]
+    m = dict(name="Hazmat segregation", container=[1000,500,500], boxes=boxes,
+             seed=sha256(uid.encode()).hexdigest())
+    baseline = MinerA_FFD().solve(dict(m,boxes=boxes[:1]))
+    layout = MinerD_Cheater().solve(m,baseline,uid)
+    if not verify(m,baseline)["valid"]:
+        raise ValueError("Invalid hazmat baseline")
+    samples = []
+    seal = commitment(m,uid,layout,m["seed"])
+    for _ in range(100):
+        inbox = Epoch(m,allow_empty_reference=True)
+        inbox.commit(uid,seal)
+        inbox.close()
+        inbox.reveal(uid,layout,m["seed"])
+        r = inbox.settle()[uid]
+        if r.get("violation_type") != "hazmat_segregation_prohibited" or r["score"]:
+            raise ValueError("Invalid hazmat challenge")
+        samples.append(r["verify_ms"])
+    return dict(r, manifest=m, layout=layout, baseline=baseline, nonce=m["seed"], commit=seal,
+                verify_ms=median(samples), timing="median reveal and settlement, ms",
+                n=len(samples),max_ms=max(samples),samples_ms=samples)
+
+
+def grade_comparison(m,layout):
+    # Keep demand visible even when a tip violation ends verification early.
+    units = verify(m,layout)["road_securement"]["units"]
+    unblocked = [b for b in m["boxes"] if b["id"] in units and not units[b["id"]]["blocking"]["-x"]]
+    comparison = {}
+    for profile,grade in GRADE_PROFILES.items():
+        r = verify(dict(m,grade_profile=profile),layout)
+        margins = [MU[b.get("material","carton_on_plywood")]*grade["cos_theta"]/100
+                   -grade["braking_g"] for b in unblocked]
+        comparison[profile] = dict(**grade,valid=r["valid"],violation_type=r.get("violation_type"),
+            offending_box_ids=r.get("offending_box_ids",[]),
+            forward_lashing_daN=sum(ceil(max(0,-margin)*b["kg"]*G/10)
+                                    for b,margin in zip(unblocked,margins)),
+            min_friction_margin_g=min(margins,default=None))
+    return comparison
+
+
 def run_epoch(m):
     layouts, solve_ms = {}, {}
     for uid,miner in zip("ABC", (MinerA_FFD(),MinerB_ExtremePointsSA(),MinerC_WallBeamLNS())):
@@ -88,7 +134,7 @@ def run_epoch(m):
                 raise ValueError((uid,r))
             record.update(transport(m,r),fill_pct=100*r["utilization"],solve_ms=solve_ms[uid])
             record.update(loading_sequence=loading_steps(m,layouts[uid],r),
-                          laws_9=law_results(m,r))
+                          laws_9=law_results(m,r),laws_10=law_results(m,r,include_hazmat=True))
             if record["second_truck"]:
                 second = record["second_truck"]
                 second_result = verify(m,second)
@@ -104,6 +150,10 @@ def run_epoch(m):
     saved = miners["A"]["trucks"] - miners["C"]["trucks"]
     aero = miners["C"]["vehicle_dynamics"]["aerodynamics"]
     return dict(manifest=m,miners=miners,attacks=attacks,
+                carbon=savings(miners["A"]["trucks"],miners["C"]["trucks"],
+                               sum(b["kg"] for b in m["boxes"])),
+                grade_profiles=grade_comparison(m,miners["C"]["layout"]),
+                laws_10=miners["C"]["laws_10"],
                 cruise_comparison=dict(trucks_saved=saved, speed_kmh=aero["speed_kmh"],
                                        avoided_drag_power_kW=saved*aero["P_drag_kW"]),
                 vehicle_dynamics=miners["C"]["vehicle_dynamics"],
@@ -166,7 +216,8 @@ def main():
     payload = dict(schema_version=1,units="mm, kg, ms",chain=chain,benchmark=bench,
                    laws_9=LAWS, standards_citations=STANDARDS, reference_freight_rates=RATES,
                    synthetic_cargo=True, mode="local-replay", epochs=epochs,
-                   attacks={"axle_overload":axle_attack()},
+                   laws_10=LAWS_10,real_benchmarks=summary(),
+                   attacks={"axle_overload":axle_attack(),"hazmat_segregation":hazmat_attack()},
                    sybil_invariance=[sybil_invariance(e) for e in epochs])
     args.output.parent.mkdir(exist_ok=True,parents=True)
     args.output.write_text(json.dumps(payload,allow_nan=False,indent=2)+"\n",encoding="utf-8")

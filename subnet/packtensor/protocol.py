@@ -6,7 +6,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from substrateinterface import Keypair
-from .verifier import MU, vector
+from .verifier import HAZMAT, MU, vector
+from .vehicle_dynamics import GRADES
 
 ROOT = Path(__file__).resolve().parents[1]
 WALLET = ROOT.parent / ".keys" / "packtensor_owner"
@@ -80,7 +81,7 @@ def validate(m):
     if (type(m) is not dict or not {"container", "boxes", "seed"} <= m.keys()
             or m.keys() - {"name", "container", "boxes", "seed", "block_hash", "epoch", "road_securement",
                             "reefer_max_load_height_mm", "max_payload_kg", "lashing_capacity_daN", "scenario_id",
-                            "vehicle_profile", "suspension", "cab_type"}
+                            "vehicle_profile", "suspension", "cab_type", "grade_profile"}
             or not vector(m["container"], 1) or type(m["boxes"]) is not list
             or not 1 <= len(m["boxes"]) <= 40 or type(m["seed"]) is not str
             or not 1 <= len(m["seed"]) <= 128 or type(m.get("name","")) is not str
@@ -90,6 +91,7 @@ def validate(m):
     if type(m.get("road_securement", False)) is not bool or type(m.get("scenario_id", "")) is not str:
         raise ValueError("invalid profile")
     if (type(m.get("vehicle_profile", False)) is not bool and m["vehicle_profile"] != "class8_40ft"
+            or m.get("grade_profile","flat_interstate") not in tuple(GRADES)
             or m.get("suspension", "air_ride") not in ("air_ride", "leaf_spring")
             or m.get("cab_type", "day_cab") not in ("day_cab", "sleeper_cab")):
         raise ValueError("unsupported vehicle or suspension")
@@ -100,7 +102,8 @@ def validate(m):
             raise ValueError("invalid " + key)
     ids = set()
     for b in m["boxes"]:
-        if (type(b) is not dict or b.keys() - {"material","stop_seq","lashing_capacity_daN"} != {"id","size","rotations","kg","max_load_kg","item_class"}
+        if (type(b) is not dict or b.keys() - {"material","stop_seq","lashing_capacity_daN","hazmat_class"} != {"id","size","rotations","kg","max_load_kg","item_class"}
+                or b.get("hazmat_class","NONE") not in HAZMAT
                 or type(b.get("stop_seq", 1)) is not int or not 1 <= b.get("stop_seq", 1) <= 1000000
                 or type(b.get("lashing_capacity_daN", 0)) is not int
                 or not 0 <= b.get("lashing_capacity_daN", 0) <= 1000000

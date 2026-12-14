@@ -663,7 +663,7 @@ export const App: React.FC = () => {
                       <span>{inv.label}</span>
                     </span>
                     <span className="inv-row__tag mono">
-                      {inv.applicable ? inv.standardTag : 'Dry N/A'}
+                      {inv.applicable ? inv.standardTag : (inv.naLabel ?? 'Dry N/A')}
                     </span>
                   </div>
                 ))}
@@ -774,6 +774,8 @@ export const App: React.FC = () => {
         chain={DEFAULT_DATASET.chain}
         benchmark={DEFAULT_DATASET.benchmark}
         standards={DEFAULT_DATASET.standardsCitations}
+        realBenchmarks={DEFAULT_DATASET.realBenchmarks}
+        standaloneHazmat={DEFAULT_DATASET.standaloneHazmatSegregation}
         finney={finney}
         activeAttack={resolvedAttack}
         onInspectAttack={handleInspectAttackFromDrawer}
@@ -787,6 +789,7 @@ export const App: React.FC = () => {
         activeMiner={activeMiner}
         referenceRates={DEFAULT_DATASET.referenceFreightRates}
         standaloneAxleOverload={DEFAULT_DATASET.standaloneAxleOverload}
+        standaloneHazmat={DEFAULT_DATASET.standaloneHazmatSegregation}
         loadingStepLimit={loadingStepLimit}
         onLoadingStepLimitChange={setLoadingStepLimit}
       />

@@ -3,6 +3,9 @@ import type {
   BlockingFlags,
   ContainerSpec,
   CrushViolation,
+  GradeComparisonEntry,
+  GradeProfileId,
+  HazmatViolation,
   InvariantStatus,
   LifoViolation,
   OverlapViolation,
@@ -11,6 +14,7 @@ import type {
   RawPlacement,
   RawVerificationResult,
   ReeferViolation,
+  RoadGradeReport,
   RoadSecurementReport,
   RoadUnitSecurement,
   RoadViolation,
@@ -19,24 +23,66 @@ import type {
   VehicleDynamicsReport,
   VerificationResult,
 } from '../data/schema';
-import { evaluateDriveCycle, vehicleEnabled } from './vehicleDynamics.ts';
+import {
+  G,
+  GRADE_ORDER,
+  GRADE_PROFILES,
+  evaluateDriveCycle,
+  vehicleEnabled,
+} from './vehicleDynamics.ts';
 
 /**
- * Exact Python-TS Verifier Parity Engine (9 Laws) — matches `subnet/packtensor/verifier.py`:
+ * Exact Python-TS Verifier Parity Engine (10 Laws) — matches `subnet/packtensor/verifier.py`:
  *  1. Bounds / Inventory: non-empty layout, schema keys, exact manifest IDs, allowed rotations, integer mm inside container
  *  2. No-Overlap: pairwise strict AABB non-overlap (> 0 mm)
  *  3. Base Support: gravity support >= 75% flush base contact (4 * support >= 3 * base, BigInt)
  *  4. Crush DAG: top-down exact BigInt rational force splitting & crush limit
- *  5. Axle Balance & Payload: gross payload <= max_payload_kg + CoG L 40-60% (+/-10%), W 35-65% (+/-15%)
+ *  5. Axle Balance & Payload: gross payload <= max_payload_kg + CoG L 40-60% (+/-10%), W 35-65% (+/-15%) + 23 U.S.C. §127 Bridge Formula
  *  6. Unique Hash: canonical SHA-256 commit-reveal deduplication
- *  7. Road Securement (FMCSA 49 CFR 393.102 / EN 12195-1): 0.8g forward & 0.5g lateral tipping + upper-tier sliding + lashing daN
+ *  7. Road Securement (FMCSA 49 CFR 393.102 / EN 12195-1 + Mountain Grades): 0.8g+g*sin(theta) forward & 0.5g lateral tipping + sliding + lashing daN
  *  8. Reefer Airflow (ISO 1496-2): reject z + dz > reefer_max_load_height_mm (2,420 mm Red Load Line)
  *  9. Multi-Stop LIFO: reject earlier stop_seq blocked toward rear doors (+x) or buried under later stop
+ * 10. Hazmat & Food/Pharma Segregation (49 CFR §177.848 / §177.841(e)): X prohibited pairs & O minimum horizontal clearance
  */
 export const MIN_SUPPORT_RATIO = 0.75;
 export const BLOCKING_GAP_MM = 50;
 const MAX_COORD_MM = 1_000_000;
 const DEFAULT_MAX_PAYLOAD_KG = 26480;
+
+const POISON_CLASS = '6.1_PG1_ZA';
+export const HAZMAT_CLASSES = new Set<string>([
+  'NONE',
+  'FOOD_PHARMA',
+  '2.1',
+  '3',
+  '5.1',
+  POISON_CLASS,
+  '8',
+]);
+
+function hazmatPairKey(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+const PROHIBITED_HAZMAT = new Set<string>([
+  hazmatPairKey('2.1', '3'),
+  hazmatPairKey('2.1', '5.1'),
+  hazmatPairKey('2.1', POISON_CLASS),
+  hazmatPairKey('3', '5.1'),
+  hazmatPairKey('3', POISON_CLASS),
+  hazmatPairKey('5.1', '8'),
+  hazmatPairKey('5.1', POISON_CLASS),
+  hazmatPairKey('8', POISON_CLASS),
+  hazmatPairKey(POISON_CLASS, 'FOOD_PHARMA'),
+]);
+
+const SEPARATION_HAZMAT = new Map<string, number>([
+  [hazmatPairKey('2.1', '8'), 600],
+  [hazmatPairKey('3', '8'), 600],
+  [hazmatPairKey('3', 'FOOD_PHARMA'), 1000],
+  [hazmatPairKey('5.1', 'FOOD_PHARMA'), 1000],
+  [hazmatPairKey('8', 'FOOD_PHARMA'), 1000],
+]);
 
 export const FRICTION_MU: Record<string, number> = {
   wood_on_wood: 45,
@@ -190,6 +236,7 @@ interface InternalDiagnostics {
   roadViolation: RoadViolation | null;
   reeferViolation: ReeferViolation | null;
   lifoViolation: LifoViolation | null;
+  hazmatViolation: HazmatViolation | null;
   roadSecurement: RoadSecurementReport;
   supportEdges: SupportEdge[];
   loadAboveKg: Record<string, number>;
@@ -201,6 +248,73 @@ interface InternalDiagnostics {
   maxPayloadKg: number;
   packedVolMm3: number;
   strandedCount: number;
+}
+
+function checkHazmatSegregation(
+  ids: string[],
+  items: RawBoxSpec[],
+  positions: Array<[number, number, number]>,
+  sizes: Array<[number, number, number]>,
+): { raw: RawVerificationResult; ui: HazmatViolation } | null {
+  const active: Array<{ idx: number; kind: string }> = [];
+  for (let i = 0; i < items.length; i++) {
+    const kind = items[i].hazmat_class ?? 'NONE';
+    if (kind === 'NONE') continue;
+    if (typeof kind !== 'string' || !HAZMAT_CLASSES.has(kind)) {
+      return {
+        raw: rejectRaw('invalid_hazmat_class', [ids[i]]),
+        ui: { kind: 'invalid_hazmat_class', boxIds: [ids[i]] },
+      };
+    }
+    for (const prev of active) {
+      const pair = hazmatPairKey(kind, prev.kind);
+      if (PROHIBITED_HAZMAT.has(pair)) {
+        return {
+          raw: rejectRaw('hazmat_segregation_prohibited', [ids[prev.idx], ids[i]]),
+          ui: {
+            kind: 'hazmat_segregation_prohibited',
+            boxIds: [ids[prev.idx], ids[i]],
+          },
+        };
+      }
+      const gap = SEPARATION_HAZMAT.get(pair);
+      if (gap !== undefined) {
+        const dx = BigInt(
+          Math.max(
+            0,
+            positions[i][0] - positions[prev.idx][0] - sizes[prev.idx][0],
+            positions[prev.idx][0] - positions[i][0] - sizes[i][0],
+          ),
+        );
+        const dy = BigInt(
+          Math.max(
+            0,
+            positions[i][1] - positions[prev.idx][1] - sizes[prev.idx][1],
+            positions[prev.idx][1] - positions[i][1] - sizes[i][1],
+          ),
+        );
+        const squared = dx * dx + dy * dy;
+        const gapSq = BigInt(gap) * BigInt(gap);
+        if (squared < gapSq) {
+          const sqNum = Number(squared);
+          return {
+            raw: rejectRaw('hazmat_separation_violation', [ids[prev.idx], ids[i]], {
+              min_gap_mm: gap,
+              horizontal_gap_squared_mm2: sqNum,
+            }),
+            ui: {
+              kind: 'hazmat_separation_violation',
+              boxIds: [ids[prev.idx], ids[i]],
+              minGapMm: gap,
+              horizontalGapSquaredMm2: sqNum,
+            },
+          };
+        }
+      }
+    }
+    active.push({ idx: i, kind });
+  }
+  return null;
 }
 
 function computeRoadTelemetry(
@@ -218,9 +332,30 @@ function computeRoadTelemetry(
   firstRawViolation: RawVerificationResult | null;
   firstUiViolation: RoadViolation | null;
 } {
+  const rawProfile =
+    manifest.grade_profile !== undefined ? manifest.grade_profile : 'flat_interstate';
+  if (typeof rawProfile !== 'string' || !(rawProfile in GRADE_PROFILES)) {
+    const fallbackGrade: RoadGradeReport = {
+      profile: 'flat_interstate',
+      ...GRADE_PROFILES.flat_interstate,
+    };
+    return {
+      report: { enabled: true, units: {}, lashing_daN: 0, grade: fallbackGrade },
+      firstRawViolation: rejectRaw('invalid_grade_profile'),
+      firstUiViolation: null,
+    };
+  }
+  const profile = rawProfile as GradeProfileId;
+  const gradeSpec = GRADE_PROFILES[profile];
+  const gradeReport: RoadGradeReport = { profile, ...gradeSpec };
+  const normal = gradeSpec.cos_theta;
+  const demand = gradeSpec.braking_g;
+  const slope = gradeSpec.grade_pct;
+
   const n = ids.length;
   const container = manifest.container;
   const enabled =
+    manifest.grade_profile !== undefined ||
     vehicleEnabled(manifest) ||
     Boolean(manifest.road_securement) ||
     manifest.boxes.some((b) => b.material !== undefined);
@@ -286,13 +421,21 @@ function computeRoadTelemetry(
     if (enabled) {
       const mu = getFrictionMuValue(box.material);
       const accel = !negX ? 80 : !(negX && posX && negY && posY) ? 50 : 0;
-      const diff = Math.max(0, accel - mu);
-      // Exact ceiling integer division matching Python:
-      // (kg * max(0, accel - mu) * 980665 + 99999999) // 100000000
-      lash = Number((BigInt(box.kg) * BigInt(diff) * 980665n + 99999999n) / 100000000n);
+      if (slope && accel) {
+        const effective = !negX ? demand : 0.5;
+        lash = Math.ceil(box.kg * Math.max(0, effective - (mu * normal) / 100) * (G / 10));
+      } else if (accel > mu) {
+        // Exact ceiling integer division matching Python:
+        // (kg * (accel - mu) * 980665 + 99999999) // 100000000
+        lash = Number(
+          (BigInt(box.kg) * BigInt(accel - mu) * 980665n + 99999999n) / 100000000n,
+        );
+      } else {
+        lash = 0;
+      }
 
       if (!firstRawViolation) {
-        if (!negX && 8 * dz > 10 * dx) {
+        if (!negX && (slope ? demand * dz > normal * dx : 8 * dz > 10 * dx)) {
           firstRawViolation = rejectRaw('road_tipping', [key], { direction: '-x' });
           firstUiViolation = { kind: 'road_tipping', boxId: key, direction: '-x', lashingDaN: lash };
         } else if (!(negY && posY) && 5 * dz > 10 * dy) {
@@ -306,23 +449,34 @@ function computeRoadTelemetry(
               : manifest.lashing_capacity_daN !== undefined
                 ? manifest.lashing_capacity_daN
                 : null;
-          if (capacity === null && mu < 30) {
+          if (capacity === null && pz !== 0 && mu < 30) {
             capacity = 0;
           }
-          if (pz !== 0 && capacity !== null && lash > capacity) {
-            firstRawViolation = rejectRaw('road_sliding', [key], { lashing_daN: lash });
+          if (capacity !== null && lash > capacity) {
+            firstRawViolation = rejectRaw('road_sliding', [key], {
+              lashing_daN: lash,
+              grade_profile: profile,
+              slip_margin_daN: capacity - lash,
+            });
             firstUiViolation = { kind: 'road_sliding', boxId: key, lashingDaN: lash };
           }
         }
       }
-    }
 
-    units[key] = { blocking, lashing_daN: lash };
-    totalLashing += lash;
+      units[key] = {
+        blocking,
+        lashing_daN: lash,
+        longitudinal_slip_margin_g: (mu * normal) / 100 - demand,
+        forward_lashing_daN: negX ? 0 : lash,
+      };
+      totalLashing += lash;
+    } else {
+      units[key] = { blocking, lashing_daN: 0 };
+    }
   }
 
   return {
-    report: { enabled, units, lashing_daN: totalLashing },
+    report: { enabled, units, lashing_daN: totalLashing, grade: gradeReport },
     firstRawViolation,
     firstUiViolation,
   };
@@ -345,17 +499,23 @@ function evaluateInternal(
   const emptyCog: [number, number, number] = [container[0] * 0.5, container[1] * 0.5, 0];
   const emptyRoad: RoadSecurementReport = {
     enabled:
+      manifest.grade_profile !== undefined ||
       vehicleEnabled(manifest) ||
       Boolean(manifest.road_securement) ||
       manifest.boxes.some((b) => b.material !== undefined),
     units: {},
     lashing_daN: 0,
+    grade: {
+      profile: 'flat_interstate',
+      ...GRADE_PROFILES.flat_interstate,
+    },
   };
 
   const makeEarlyFail = (
     raw: RawVerificationResult,
     detail: string,
     boundsIds: string[] = [],
+    hazmatViolation: HazmatViolation | null = null,
   ): InternalDiagnostics => ({
     raw,
     ids: [],
@@ -370,6 +530,7 @@ function evaluateInternal(
     roadViolation: null,
     reeferViolation: null,
     lifoViolation: null,
+    hazmatViolation,
     roadSecurement: emptyRoad,
     supportEdges: [],
     loadAboveKg: {},
@@ -454,6 +615,21 @@ function evaluateInternal(
     positions.push(pos);
     sizes.push(size);
     masses.push(box.kg);
+  }
+
+  // Law 10: Hazmat & Food/Pharma segregation (runs right after schema/inventory, before bounds)
+  const hazmatFail = checkHazmatSegregation(ids, items, positions, sizes);
+  if (hazmatFail) {
+    return makeEarlyFail(
+      hazmatFail.raw,
+      hazmatFail.ui.kind === 'hazmat_segregation_prohibited'
+        ? `Prohibited hazmat pair (${hazmatFail.ui.boxIds.join(' & ')})`
+        : hazmatFail.ui.kind === 'hazmat_separation_violation'
+          ? `Insufficient horizontal hazmat separation (< ${hazmatFail.ui.minGapMm} mm)`
+          : `Unsupported hazmat class on ${hazmatFail.ui.boxIds[0]}`,
+      [],
+      hazmatFail.ui,
+    );
   }
 
   const n = ids.length;
@@ -557,6 +733,7 @@ function evaluateInternal(
       roadViolation: null,
       reeferViolation: null,
       lifoViolation: null,
+      hazmatViolation: null,
       roadSecurement: roadDiag.report,
       supportEdges: [],
       loadAboveKg: {},
@@ -623,6 +800,7 @@ function evaluateInternal(
       roadViolation: null,
       reeferViolation: null,
       lifoViolation: null,
+      hazmatViolation: null,
       roadSecurement: roadDiag.report,
       supportEdges: [],
       loadAboveKg: {},
@@ -713,6 +891,7 @@ function evaluateInternal(
       roadViolation: null,
       reeferViolation: null,
       lifoViolation: null,
+      hazmatViolation: null,
       roadSecurement: roadDiag.report,
       supportEdges: [],
       loadAboveKg: {},
@@ -807,6 +986,7 @@ function evaluateInternal(
     floating,
     crushes,
     roadSecurement: roadDiag.report,
+    hazmatViolation: null,
     supportEdges,
     loadAboveKg,
     supportRatioByBox,
@@ -995,6 +1175,41 @@ export function verifyRawLayout(
   return evaluateInternal(manifest, layout).raw;
 }
 
+/**
+ * Exact parity port of `subnet/packtensor/arena.py::grade_comparison(manifest, layout)`.
+ */
+export function evaluateGradeProfiles(
+  manifest: RawManifest,
+  layout: RawPlacement[],
+): Record<GradeProfileId, GradeComparisonEntry> {
+  const base = verifyRawLayout(manifest, layout);
+  const units = base.road_securement?.units ?? {};
+  const unblocked = manifest.boxes.filter(
+    (b) => units[b.id] !== undefined && !units[b.id].blocking['-x'],
+  );
+  const out = {} as Record<GradeProfileId, GradeComparisonEntry>;
+  for (const profile of GRADE_ORDER) {
+    const grade = GRADE_PROFILES[profile];
+    const r = verifyRawLayout({ ...manifest, grade_profile: profile }, layout);
+    const margins = unblocked.map(
+      (b) => (getFrictionMuValue(b.material) * grade.cos_theta) / 100 - grade.braking_g,
+    );
+    const forwardLashing = unblocked.reduce((acc, b, idx) => {
+      const m = margins[idx];
+      return acc + Math.ceil((Math.max(0, -m) * b.kg * G) / 10);
+    }, 0);
+    out[profile] = {
+      ...grade,
+      valid: r.valid,
+      violation_type: r.violation_type,
+      offending_box_ids: r.offending_box_ids,
+      forward_lashing_daN: forwardLashing,
+      min_friction_margin_g: margins.length > 0 ? Math.min(...margins) : null,
+    };
+  }
+  return out;
+}
+
 export interface VerifyOptions {
   ssotScore?: number;
   yumaWeight?: number;
@@ -1051,10 +1266,12 @@ export function verifyPacking(
   const cogPassed =
     raw.violation_type !== 'axle_balance' &&
     raw.violation_type !== 'axle_overload' &&
+    raw.violation_type !== 'bridge_overload' &&
     raw.violation_type !== 'tire_overload' &&
     payloadPassed &&
     diag.cogInSafeZone;
   const roadPassed =
+    raw.violation_type !== 'invalid_grade_profile' &&
     raw.violation_type !== 'road_tipping' &&
     raw.violation_type !== 'road_sliding' &&
     raw.violation_type !== 'lashing_overload' &&
@@ -1065,6 +1282,14 @@ export function verifyPacking(
   const uniqueStops = new Set(manifest.boxes.map((b) => b.stop_seq ?? 1));
   const lifoApplicable = uniqueStops.size > 1;
   const lifoPassed = raw.violation_type !== 'lifo_blocked' && diag.lifoViolation === null;
+  const hazmatApplicable = manifest.boxes.some(
+    (b) => b.hazmat_class !== undefined && b.hazmat_class !== 'NONE',
+  );
+  const hazmatPassed =
+    raw.violation_type !== 'invalid_hazmat_class' &&
+    raw.violation_type !== 'hazmat_segregation_prohibited' &&
+    raw.violation_type !== 'hazmat_separation_violation' &&
+    diag.hazmatViolation === null;
   const vd: VehicleDynamicsReport | null = raw.vehicle_dynamics ?? null;
 
   const rx = diag.cogMmPython[0] / container.lengthMm;
@@ -1118,18 +1343,23 @@ export function verifyPacking(
     {
       key: 'cog',
       label: 'CoG / Payload',
-      standardTag: raw.axle_check === 'class8_beam' ? 'FHWA Class-8' : 'FHWA CoG/Payload',
+      standardTag: raw.axle_check === 'class8_beam' ? 'FHWA + Bridge B' : 'FHWA CoG/Payload',
       passed: cogPassed,
       applicable: true,
       detail: !payloadPassed
         ? `Gross payload ${diag.totalMassKg.toLocaleString()} kg exceeds ${diag.maxPayloadKg.toLocaleString()} kg cap`
         : raw.violation_type === 'axle_overload' && vd
           ? `FHWA Class-8 axle overload (${vd.axles.violations.join(', ')})`
-          : raw.violation_type === 'tire_overload'
-            ? '295/75R22.5 Load Range G static tire rating exceeded'
-            : cogPassed
-              ? `${diag.totalMassKg.toLocaleString()}/${diag.maxPayloadKg.toLocaleString()} kg · CoG ${(rx * 100).toFixed(1)}% L / ${(rz * 100).toFixed(1)}% W`
-              : `Off-balance (${(rx * 100).toFixed(1)}% L [40–60%], ${(rz * 100).toFixed(1)}% W [35–65%])`,
+          : raw.violation_type === 'bridge_overload' && vd
+            ? `23 U.S.C. §127 Bridge Formula overload (${Object.entries(vd.bridge.groups)
+                .filter(([, g]) => !g.pass)
+                .map(([k]) => k)
+                .join(', ')})`
+            : raw.violation_type === 'tire_overload'
+              ? '295/75R22.5 Load Range G static tire rating exceeded'
+              : cogPassed
+                ? `${diag.totalMassKg.toLocaleString()}/${diag.maxPayloadKg.toLocaleString()} kg · CoG ${(rx * 100).toFixed(1)}% L / ${(rz * 100).toFixed(1)}% W`
+                : `Off-balance (${(rx * 100).toFixed(1)}% L [40–60%], ${(rz * 100).toFixed(1)}% W [35–65%])`,
     },
     {
       key: 'uniqueness',
@@ -1161,6 +1391,7 @@ export function verifyPacking(
       key: 'reefer_airflow',
       label: 'Reefer Airflow',
       standardTag: 'ISO 1496-2 2420mm',
+      naLabel: 'Dry N/A',
       passed: reeferPassed,
       applicable: reeferApplicable,
       detail: !reeferPassed
@@ -1173,6 +1404,7 @@ export function verifyPacking(
       key: 'lifo_sequence',
       label: 'Multi-Stop LIFO',
       standardTag: 'Multi-Stop LIFO',
+      naLabel: '1-Stop N/A',
       passed: lifoPassed,
       applicable: lifoApplicable,
       detail: !lifoPassed
@@ -1180,6 +1412,23 @@ export function verifyPacking(
         : lifoApplicable
           ? `${uniqueStops.size}-stop LIFO unloading order unobstructed`
           : 'Single-stop manifest',
+    },
+    {
+      key: 'hazmat_segregation',
+      label: 'Hazmat Segregation',
+      standardTag: '49 CFR 177.848',
+      naLabel: 'No Hazmat',
+      passed: hazmatPassed,
+      applicable: hazmatApplicable,
+      detail: !hazmatPassed
+        ? diag.hazmatViolation?.kind === 'hazmat_segregation_prohibited'
+          ? `Prohibited hazmat pair (${diag.hazmatViolation.boxIds.join(' & ')}) in same container`
+          : diag.hazmatViolation?.kind === 'hazmat_separation_violation'
+            ? `Hazmat horizontal clearance < ${diag.hazmatViolation.minGapMm ?? 600} mm (${diag.hazmatViolation.boxIds.join(' & ')})`
+            : `Unsupported hazmat class on ${diag.hazmatViolation?.boxIds[0] ?? 'unit'}`
+        : hazmatApplicable
+          ? '49 CFR §177.848 & §177.841(e) X/O segregation satisfied'
+          : 'No hazardous or food/pharma restricted classes in manifest',
     },
   ];
 
@@ -1209,6 +1458,9 @@ export function verifyPacking(
   if (diag.lifoViolation) {
     offendingSet.add(diag.lifoViolation.earlierBoxId);
     offendingSet.add(diag.lifoViolation.laterBoxId);
+  }
+  if (diag.hazmatViolation) {
+    for (const id of diag.hazmatViolation.boxIds) offendingSet.add(id);
   }
   if (cloneOfUid) {
     for (const id of diag.ids) offendingSet.add(id);
@@ -1250,6 +1502,7 @@ export function verifyPacking(
     roadViolation: diag.roadViolation,
     reeferViolation: diag.reeferViolation,
     lifoViolation: diag.lifoViolation,
+    hazmatViolation: diag.hazmatViolation,
     roadSecurement: diag.roadSecurement,
     boundsViolationIds: diag.boundsViolationIds,
     cloneOfUid,

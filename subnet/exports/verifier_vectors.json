@@ -300,7 +300,14 @@
               "lashing_daN": 0
             }
           },
-          "lashing_daN": 0
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -553,7 +560,14 @@
               "lashing_daN": 0
             }
           },
-          "lashing_daN": 0
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -945,7 +959,14 @@
               "lashing_daN": 0
             }
           },
-          "lashing_daN": 0
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -1029,7 +1050,14 @@
               "lashing_daN": 0
             }
           },
-          "lashing_daN": 0
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -1231,7 +1259,14 @@
               "lashing_daN": 0
             }
           },
-          "lashing_daN": 0
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -1315,7 +1350,14 @@
               "lashing_daN": 0
             }
           },
-          "lashing_daN": 0
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -1571,7 +1613,14 @@
               "lashing_daN": 0
             }
           },
-          "lashing_daN": 0
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -1831,7 +1880,14 @@
               "lashing_daN": 0
             }
           },
-          "lashing_daN": 0
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -1973,10 +2029,19 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 50
+              "lashing_daN": 50,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 50
             }
           },
-          "lashing_daN": 50
+          "lashing_daN": 50,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -2058,10 +2123,19 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 20
+              "lashing_daN": 20,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
             }
           },
-          "lashing_daN": 20
+          "lashing_daN": 20,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -2199,10 +2273,19 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 50
+              "lashing_daN": 50,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 50
             }
           },
-          "lashing_daN": 50
+          "lashing_daN": 50,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -2302,7 +2385,9 @@
         "overlap_cm3": null,
         "support_pct": null,
         "crush_ratio": null,
-        "lashing_daN": 59
+        "lashing_daN": 59,
+        "grade_profile": "flat_interstate",
+        "slip_margin_daN": -59
       }
     },
     {
@@ -2384,7 +2469,9 @@
         "overlap_cm3": null,
         "support_pct": null,
         "crush_ratio": null,
-        "lashing_daN": 59
+        "lashing_daN": 59,
+        "grade_profile": "flat_interstate",
+        "slip_margin_daN": -1
       }
     },
     {
@@ -2473,7 +2560,9 @@
                 "-y": true,
                 "+y": true
               },
-              "lashing_daN": 1
+              "lashing_daN": 1,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 1
             },
             "b": {
               "blocking": {
@@ -2482,10 +2571,19 @@
                 "-y": true,
                 "+y": true
               },
-              "lashing_daN": 59
+              "lashing_daN": 59,
+              "longitudinal_slip_margin_g": -0.6000000000000001,
+              "forward_lashing_daN": 59
             }
           },
-          "lashing_daN": 60
+          "lashing_daN": 60,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -2572,7 +2670,14 @@
               "lashing_daN": 0
             }
           },
-          "lashing_daN": 0
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -2832,7 +2937,14 @@
               "lashing_daN": 0
             }
           },
-          "lashing_daN": 0
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -3002,7 +3114,14 @@
               "lashing_daN": 0
             }
           },
-          "lashing_daN": 0
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "payload_and_cog_proxy",
         "axle_weights_verified": false,
@@ -3316,7 +3435,9 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 1226
+              "lashing_daN": 1226,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 1226
             },
             "H1": {
               "blocking": {
@@ -3325,7 +3446,9 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 491
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
             },
             "H2": {
               "blocking": {
@@ -3334,7 +3457,9 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 491
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
             },
             "H3": {
               "blocking": {
@@ -3343,7 +3468,9 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 491
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
             },
             "H4": {
               "blocking": {
@@ -3352,7 +3479,9 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 491
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
             },
             "H5": {
               "blocking": {
@@ -3361,7 +3490,9 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 491
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
             },
             "H6": {
               "blocking": {
@@ -3370,7 +3501,9 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 491
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
             },
             "H7": {
               "blocking": {
@@ -3379,10 +3512,19 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 491
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
             }
           },
-          "lashing_daN": 4663
+          "lashing_daN": 4663,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "class8_beam",
         "axle_weights_verified": true,
@@ -3418,6 +3560,101 @@
         "stranded": [],
         "vehicle_dynamics": {
           "axle_weights_verified": true,
+          "bridge": {
+            "groups": {
+              "1-2": {
+                "L_ft": 13.708333333333334,
+                "N": 2,
+                "formula_lb": 43500,
+                "bridge_limit_lb": 43500,
+                "bridge_limit_kg": 19731.268095,
+                "actual_kg": 12927.833808416603,
+                "pass": true
+              },
+              "1-3": {
+                "L_ft": 17.958333333333332,
+                "N": 3,
+                "formula_lb": 49500,
+                "bridge_limit_lb": 49500,
+                "bridge_limit_kg": 22452.822315,
+                "actual_kg": 20638.055723803755,
+                "pass": true
+              },
+              "1-4": {
+                "L_ft": 45.20767716535433,
+                "N": 4,
+                "formula_lb": 72000,
+                "bridge_limit_lb": 72000,
+                "bridge_limit_kg": 32658.65064,
+                "actual_kg": 27794.027861901875,
+                "pass": true
+              },
+              "1-5": {
+                "L_ft": 49.45767716535433,
+                "N": 5,
+                "formula_lb": 79000,
+                "bridge_limit_lb": 79000,
+                "bridge_limit_kg": 35833.79723,
+                "actual_kg": 34950.0,
+                "pass": true
+              },
+              "2-3": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 15420.4438307743,
+                "pass": true
+              },
+              "2-4": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 22576.415968872425,
+                "pass": true
+              },
+              "2-5": {
+                "L_ft": 35.749343832021,
+                "N": 4,
+                "formula_lb": 66000,
+                "bridge_limit_lb": 66000,
+                "bridge_limit_kg": 29937.09642,
+                "actual_kg": 29732.388106970546,
+                "pass": true
+              },
+              "3-4": {
+                "L_ft": 27.249343832020998,
+                "N": 2,
+                "formula_lb": 57000,
+                "bridge_limit_lb": 57000,
+                "bridge_limit_kg": 25854.76509,
+                "actual_kg": 14866.194053485273,
+                "pass": true
+              },
+              "3-5": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 22022.166191583397,
+                "pass": true
+              },
+              "4-5": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 14311.944276196245,
+                "pass": true
+              }
+            },
+            "passed": true
+          },
           "axles": {
             "steer_kg": 5217.611893029453,
             "drive_tandem_kg": 15420.4438307743,
@@ -3594,6 +3831,101 @@
                 },
                 "passed": true
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 12927.833808416603,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 20638.055723803755,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 27794.027861901875,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 34950.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 15420.4438307743,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 22576.415968872425,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 29732.388106970546,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 14866.194053485273,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 22022.166191583397,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 14311.944276196245,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -3696,6 +4028,101 @@
                 },
                 "passed": true
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 12474.807699838071,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 20059.055723803755,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 27215.02786190188,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 34371.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 15168.496047931367,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 22324.468186029488,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 29480.440324127612,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 14740.220162063806,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 21896.19230016193,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 14311.944276196245,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -3710,6 +4137,13 @@
               },
               "passed": true
             }
+          },
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
           },
           "suspension": "air_ride",
           "suspensions": {
@@ -4245,6 +4679,101 @@
         "crush_ratio": null,
         "vehicle_dynamics": {
           "axle_weights_verified": false,
+          "bridge": {
+            "groups": {
+              "1-2": {
+                "L_ft": 13.708333333333334,
+                "N": 2,
+                "formula_lb": 43500,
+                "bridge_limit_lb": 43500,
+                "bridge_limit_kg": 19731.268095,
+                "actual_kg": 14001.122054858146,
+                "pass": true
+              },
+              "1-3": {
+                "L_ft": 17.958333333333332,
+                "N": 3,
+                "formula_lb": 49500,
+                "bridge_limit_lb": 49500,
+                "bridge_limit_kg": 22452.822315,
+                "actual_kg": 22657.034120734912,
+                "pass": false
+              },
+              "1-4": {
+                "L_ft": 45.20767716535433,
+                "N": 4,
+                "formula_lb": 72000,
+                "bridge_limit_lb": 72000,
+                "bridge_limit_kg": 32658.65064,
+                "actual_kg": 28803.517060367456,
+                "pass": true
+              },
+              "1-5": {
+                "L_ft": 49.45767716535433,
+                "N": 5,
+                "formula_lb": 79000,
+                "bridge_limit_lb": 79000,
+                "bridge_limit_kg": 35833.79723,
+                "actual_kg": 34950.0,
+                "pass": true
+              },
+              "2-3": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 17311.82413175353,
+                "pass": false
+              },
+              "2-4": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 23458.307071386072,
+                "pass": true
+              },
+              "2-5": {
+                "L_ft": 35.749343832021,
+                "N": 4,
+                "formula_lb": 66000,
+                "bridge_limit_lb": 66000,
+                "bridge_limit_kg": 29937.09642,
+                "actual_kg": 29604.79001101862,
+                "pass": true
+              },
+              "3-4": {
+                "L_ft": 27.249343832020998,
+                "N": 2,
+                "formula_lb": 57000,
+                "bridge_limit_lb": 57000,
+                "bridge_limit_kg": 25854.76509,
+                "actual_kg": 14802.39500550931,
+                "pass": true
+              },
+              "3-5": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 20948.877945141856,
+                "pass": true
+              },
+              "4-5": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 12292.965879265092,
+                "pass": true
+              }
+            },
+            "passed": false
+          },
           "axles": {
             "steer_kg": 5345.209988981382,
             "drive_tandem_kg": 17311.82413175353,
@@ -4425,6 +4954,101 @@
                 },
                 "passed": true
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 14001.122054858146,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 22657.034120734912,
+                    "pass": false
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 28803.517060367456,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 34950.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 17311.82413175353,
+                    "pass": false
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 23458.307071386072,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 29604.79001101862,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 14802.39500550931,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 20948.877945141856,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 12292.965879265092,
+                    "pass": true
+                  }
+                },
+                "passed": false
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -4529,6 +5153,101 @@
                 },
                 "passed": true
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 13548.09594627961,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 22078.034120734905,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 28224.517060367452,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 34371.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 17059.87634891059,
+                    "pass": false
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 23206.359288543135,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 29352.842228175683,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 14676.421114087841,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 20822.904053720387,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 12292.965879265092,
+                    "pass": true
+                  }
+                },
+                "passed": false
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -4543,6 +5262,13 @@
               },
               "passed": false
             }
+          },
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
           },
           "suspension": "air_ride",
           "suspensions": {
@@ -4900,6 +5626,101 @@
         "crush_ratio": null,
         "vehicle_dynamics": {
           "axle_weights_verified": true,
+          "bridge": {
+            "groups": {
+              "1-2": {
+                "L_ft": 13.708333333333334,
+                "N": 2,
+                "formula_lb": 43500,
+                "bridge_limit_lb": 43500,
+                "bridge_limit_kg": 19731.268095,
+                "actual_kg": 11444.978767132972,
+                "pass": true
+              },
+              "1-3": {
+                "L_ft": 17.958333333333332,
+                "N": 3,
+                "formula_lb": 49500,
+                "bridge_limit_lb": 49500,
+                "bridge_limit_kg": 22452.822315,
+                "actual_kg": 17848.635170603673,
+                "pass": true
+              },
+              "1-4": {
+                "L_ft": 45.20767716535433,
+                "N": 4,
+                "formula_lb": 72000,
+                "bridge_limit_lb": 72000,
+                "bridge_limit_kg": 32658.65064,
+                "actual_kg": 23399.317585301837,
+                "pass": true
+              },
+              "1-5": {
+                "L_ft": 49.45767716535433,
+                "N": 5,
+                "formula_lb": 79000,
+                "bridge_limit_lb": 79000,
+                "bridge_limit_kg": 35833.79723,
+                "actual_kg": 28950.0,
+                "pass": true
+              },
+              "2-3": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 12807.312806941403,
+                "pass": true
+              },
+              "2-4": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 18357.995221639565,
+                "pass": true
+              },
+              "2-5": {
+                "L_ft": 35.749343832021,
+                "N": 4,
+                "formula_lb": 66000,
+                "bridge_limit_lb": 66000,
+                "bridge_limit_kg": 29937.09642,
+                "actual_kg": 23908.67763633773,
+                "pass": true
+              },
+              "3-4": {
+                "L_ft": 27.249343832020998,
+                "N": 2,
+                "formula_lb": 57000,
+                "bridge_limit_lb": 57000,
+                "bridge_limit_kg": 25854.76509,
+                "actual_kg": 11954.338818168864,
+                "pass": true
+              },
+              "3-5": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 17505.021232867028,
+                "pass": true
+              },
+              "4-5": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 11101.364829396325,
+                "pass": true
+              }
+            },
+            "passed": true
+          },
           "axles": {
             "steer_kg": 5041.322363662271,
             "drive_tandem_kg": 12807.312806941403,
@@ -5076,6 +5897,101 @@
                 },
                 "passed": false
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 11444.978767132972,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 17848.635170603673,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 23399.317585301837,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 28950.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 12807.312806941403,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 18357.995221639565,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 23908.67763633773,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 11954.338818168864,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 17505.021232867028,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 11101.364829396325,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -5178,6 +6094,101 @@
                 },
                 "passed": false
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 10991.95265855444,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 17269.635170603673,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 22820.317585301837,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 28371.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 12555.36502409847,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 18106.04743879663,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 23656.729853494795,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 11828.364926747397,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 17379.04734144556,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 11101.364829396325,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -5192,6 +6203,13 @@
               },
               "passed": false
             }
+          },
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
           },
           "suspension": "air_ride",
           "suspensions": {
@@ -5478,6 +6496,101 @@
         "crush_ratio": null,
         "vehicle_dynamics": {
           "axle_weights_verified": true,
+          "bridge": {
+            "groups": {
+              "1-2": {
+                "L_ft": 13.708333333333334,
+                "N": 2,
+                "formula_lb": 43500,
+                "bridge_limit_lb": 43500,
+                "bridge_limit_kg": 19731.268095,
+                "actual_kg": 9073.583375817223,
+                "pass": true
+              },
+              "1-3": {
+                "L_ft": 17.958333333333332,
+                "N": 3,
+                "formula_lb": 49500,
+                "bridge_limit_lb": 49500,
+                "bridge_limit_kg": 22452.822315,
+                "actual_kg": 13387.768221280032,
+                "pass": true
+              },
+              "1-4": {
+                "L_ft": 45.20767716535433,
+                "N": 4,
+                "formula_lb": 72000,
+                "bridge_limit_lb": 72000,
+                "bridge_limit_kg": 32658.65064,
+                "actual_kg": 16419.384110640014,
+                "pass": true
+              },
+              "1-5": {
+                "L_ft": 49.45767716535433,
+                "N": 5,
+                "formula_lb": 79000,
+                "bridge_limit_lb": 79000,
+                "bridge_limit_kg": 35833.79723,
+                "actual_kg": 19451.0,
+                "pass": true
+              },
+              "2-3": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 8628.369690925616,
+                "pass": true
+              },
+              "2-4": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 11659.9855802856,
+                "pass": true
+              },
+              "2-5": {
+                "L_ft": 35.749343832021,
+                "N": 4,
+                "formula_lb": 66000,
+                "bridge_limit_lb": 66000,
+                "bridge_limit_kg": 29937.09642,
+                "actual_kg": 14691.601469645584,
+                "pass": true
+              },
+              "3-4": {
+                "L_ft": 27.249343832020998,
+                "N": 2,
+                "formula_lb": 57000,
+                "bridge_limit_lb": 57000,
+                "bridge_limit_kg": 25854.76509,
+                "actual_kg": 7345.800734822792,
+                "pass": true
+              },
+              "3-5": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 10377.416624182777,
+                "pass": true
+              },
+              "4-5": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 6063.231778719968,
+                "pass": true
+              }
+            },
+            "passed": true
+          },
           "axles": {
             "steer_kg": 4759.398530354415,
             "drive_tandem_kg": 8628.369690925616,
@@ -5654,6 +6767,101 @@
                 },
                 "passed": true
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 9073.583375817223,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 13387.768221280032,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 16419.384110640014,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 19451.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 8628.369690925616,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 11659.9855802856,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 14691.601469645584,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 7345.800734822792,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 10377.416624182777,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 6063.231778719968,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -5756,6 +6964,101 @@
                 },
                 "passed": true
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 8620.557267238692,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 12808.768221280032,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 15840.384110640016,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 18872.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 8376.421908082682,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 11408.037797442666,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 14439.65368680265,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 7219.826843401325,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 10251.442732761308,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 6063.231778719968,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -5770,6 +7073,13 @@
               },
               "passed": true
             }
+          },
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
           },
           "suspension": "air_ride",
           "suspensions": {
@@ -6056,6 +7366,101 @@
         "crush_ratio": null,
         "vehicle_dynamics": {
           "axle_weights_verified": true,
+          "bridge": {
+            "groups": {
+              "1-2": {
+                "L_ft": 13.708333333333334,
+                "N": 2,
+                "formula_lb": 43500,
+                "bridge_limit_lb": 43500,
+                "bridge_limit_kg": 19731.268095,
+                "actual_kg": 9572.627421215706,
+                "pass": true
+              },
+              "1-3": {
+                "L_ft": 17.958333333333332,
+                "N": 3,
+                "formula_lb": 49500,
+                "bridge_limit_lb": 49500,
+                "bridge_limit_kg": 22452.822315,
+                "actual_kg": 14326.527357157278,
+                "pass": true
+              },
+              "1-4": {
+                "L_ft": 45.20767716535433,
+                "N": 4,
+                "formula_lb": 72000,
+                "bridge_limit_lb": 72000,
+                "bridge_limit_kg": 32658.65064,
+                "actual_kg": 17888.263678578638,
+                "pass": true
+              },
+              "1-5": {
+                "L_ft": 49.45767716535433,
+                "N": 5,
+                "formula_lb": 79000,
+                "bridge_limit_lb": 79000,
+                "bridge_limit_kg": 35833.79723,
+                "actual_kg": 21450.0,
+                "pass": true
+              },
+              "2-3": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 9507.799871883144,
+                "pass": true
+              },
+              "2-4": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 13069.536193304504,
+                "pass": true
+              },
+              "2-5": {
+                "L_ft": 35.749343832021,
+                "N": 4,
+                "formula_lb": 66000,
+                "bridge_limit_lb": 66000,
+                "bridge_limit_kg": 29937.09642,
+                "actual_kg": 16631.272514725864,
+                "pass": true
+              },
+              "3-4": {
+                "L_ft": 27.249343832020998,
+                "N": 2,
+                "formula_lb": 57000,
+                "bridge_limit_lb": 57000,
+                "bridge_limit_kg": 25854.76509,
+                "actual_kg": 8315.636257362932,
+                "pass": true
+              },
+              "3-5": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 11877.372578784292,
+                "pass": true
+              },
+              "4-5": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 7123.472642842721,
+                "pass": true
+              }
+            },
+            "passed": true
+          },
           "axles": {
             "steer_kg": 4818.727485274134,
             "drive_tandem_kg": 9507.799871883144,
@@ -6232,6 +7637,101 @@
                 },
                 "passed": true
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 9572.627421215706,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 14326.527357157278,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 17888.263678578638,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 21450.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 9507.799871883144,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 13069.536193304504,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 16631.272514725864,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 8315.636257362932,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 11877.372578784292,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 7123.472642842721,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -6334,6 +7834,101 @@
                 },
                 "passed": true
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 9119.601312637173,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 13747.52735715728,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 17309.263678578638,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 20871.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 9255.85208904021,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 12817.58841046157,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 16379.32473188293,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 8189.662365941465,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 11751.398687362827,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 7123.472642842721,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -6348,6 +7943,13 @@
               },
               "passed": true
             }
+          },
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
           },
           "suspension": "air_ride",
           "suspensions": {
@@ -6665,7 +8267,9 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 246
+              "lashing_daN": 246,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 246
             },
             "b": {
               "blocking": {
@@ -6674,10 +8278,19 @@
                 "-y": false,
                 "+y": false
               },
-              "lashing_daN": 148
+              "lashing_daN": 148,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 148
             }
           },
-          "lashing_daN": 394
+          "lashing_daN": 394,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
         },
         "axle_check": "class8_beam",
         "axle_weights_verified": true,
@@ -6701,6 +8314,101 @@
         "stranded": [],
         "vehicle_dynamics": {
           "axle_weights_verified": true,
+          "bridge": {
+            "groups": {
+              "1-2": {
+                "L_ft": 13.708333333333334,
+                "N": 2,
+                "formula_lb": 43500,
+                "bridge_limit_lb": 43500,
+                "bridge_limit_kg": 19731.268095,
+                "actual_kg": 8149.640398318583,
+                "pass": true
+              },
+              "1-3": {
+                "L_ft": 17.958333333333332,
+                "N": 3,
+                "formula_lb": 49500,
+                "bridge_limit_lb": 49500,
+                "bridge_limit_kg": 22452.822315,
+                "actual_kg": 11649.725418938016,
+                "pass": true
+              },
+              "1-4": {
+                "L_ft": 45.20767716535433,
+                "N": 4,
+                "formula_lb": 72000,
+                "bridge_limit_lb": 72000,
+                "bridge_limit_kg": 32658.65064,
+                "actual_kg": 13699.862709469007,
+                "pass": true
+              },
+              "1-5": {
+                "L_ft": 49.45767716535433,
+                "N": 5,
+                "formula_lb": 79000,
+                "bridge_limit_lb": 79000,
+                "bridge_limit_kg": 35833.79723,
+                "actual_kg": 15750.0,
+                "pass": true
+              },
+              "2-3": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 7000.170041238867,
+                "pass": true
+              },
+              "2-4": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 9050.307331769858,
+                "pass": true
+              },
+              "2-5": {
+                "L_ft": 35.749343832021,
+                "N": 4,
+                "formula_lb": 66000,
+                "bridge_limit_lb": 66000,
+                "bridge_limit_kg": 29937.09642,
+                "actual_kg": 11100.444622300849,
+                "pass": true
+              },
+              "3-4": {
+                "L_ft": 27.249343832020998,
+                "N": 2,
+                "formula_lb": 57000,
+                "bridge_limit_lb": 57000,
+                "bridge_limit_kg": 25854.76509,
+                "actual_kg": 5550.2223111504245,
+                "pass": true
+              },
+              "3-5": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 7600.359601681416,
+                "pass": true
+              },
+              "4-5": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 4100.274581061983,
+                "pass": true
+              }
+            },
+            "passed": true
+          },
           "axles": {
             "steer_kg": 4649.555377699149,
             "drive_tandem_kg": 7000.170041238867,
@@ -6877,6 +8585,101 @@
                 },
                 "passed": true
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 8149.640398318583,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 11649.725418938016,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 13699.862709469007,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 15750.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 7000.170041238867,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 9050.307331769858,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 11100.444622300849,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 5550.2223111504245,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 7600.359601681416,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 4100.274581061983,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -6979,6 +8782,101 @@
                 },
                 "passed": true
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 7696.6142897400505,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 11070.725418938018,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 13120.86270946901,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 15171.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 6748.222258395934,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 8798.359548926925,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 10848.496839457915,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 5424.248419728958,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 7474.3857102599495,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 4100.274581061983,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -6993,6 +8891,13 @@
               },
               "passed": true
             }
+          },
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
           },
           "suspension": "air_ride",
           "suspensions": {
@@ -7315,6 +9220,101 @@
         "crush_ratio": null,
         "vehicle_dynamics": {
           "axle_weights_verified": true,
+          "bridge": {
+            "groups": {
+              "1-2": {
+                "L_ft": 13.708333333333334,
+                "N": 2,
+                "formula_lb": 43500,
+                "bridge_limit_lb": 43500,
+                "bridge_limit_kg": 19731.268095,
+                "actual_kg": 8149.640398318583,
+                "pass": true
+              },
+              "1-3": {
+                "L_ft": 17.958333333333332,
+                "N": 3,
+                "formula_lb": 49500,
+                "bridge_limit_lb": 49500,
+                "bridge_limit_kg": 22452.822315,
+                "actual_kg": 11649.725418938016,
+                "pass": true
+              },
+              "1-4": {
+                "L_ft": 45.20767716535433,
+                "N": 4,
+                "formula_lb": 72000,
+                "bridge_limit_lb": 72000,
+                "bridge_limit_kg": 32658.65064,
+                "actual_kg": 13699.862709469007,
+                "pass": true
+              },
+              "1-5": {
+                "L_ft": 49.45767716535433,
+                "N": 5,
+                "formula_lb": 79000,
+                "bridge_limit_lb": 79000,
+                "bridge_limit_kg": 35833.79723,
+                "actual_kg": 15750.0,
+                "pass": true
+              },
+              "2-3": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 7000.170041238867,
+                "pass": true
+              },
+              "2-4": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 9050.307331769858,
+                "pass": true
+              },
+              "2-5": {
+                "L_ft": 35.749343832021,
+                "N": 4,
+                "formula_lb": 66000,
+                "bridge_limit_lb": 66000,
+                "bridge_limit_kg": 29937.09642,
+                "actual_kg": 11100.444622300849,
+                "pass": true
+              },
+              "3-4": {
+                "L_ft": 27.249343832020998,
+                "N": 2,
+                "formula_lb": 57000,
+                "bridge_limit_lb": 57000,
+                "bridge_limit_kg": 25854.76509,
+                "actual_kg": 5550.2223111504245,
+                "pass": true
+              },
+              "3-5": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 7600.359601681416,
+                "pass": true
+              },
+              "4-5": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 4100.274581061983,
+                "pass": true
+              }
+            },
+            "passed": true
+          },
           "axles": {
             "steer_kg": 4649.555377699149,
             "drive_tandem_kg": 7000.170041238867,
@@ -7491,6 +9491,101 @@
                 },
                 "passed": true
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 8149.640398318583,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 11649.725418938016,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 13699.862709469007,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 15750.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 7000.170041238867,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 9050.307331769858,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 11100.444622300849,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 5550.2223111504245,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 7600.359601681416,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 4100.274581061983,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -7593,6 +9688,101 @@
                 },
                 "passed": true
               },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 7696.6142897400505,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 11070.725418938018,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 13120.86270946901,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 15171.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 6748.222258395934,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 8798.359548926925,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 10848.496839457915,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 5424.248419728958,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 7474.3857102599495,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 4100.274581061983,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
               "crosswind": {
                 "speed_m_s": 22.4,
                 "F_wind_N": 13564.689599999998,
@@ -7607,6 +9797,13 @@
               },
               "passed": true
             }
+          },
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
           },
           "suspension": "leaf_spring",
           "suspensions": {
@@ -7844,6 +10041,3240 @@
           "stress_warning": true
         },
         "axle_weights_verified": true
+      }
+    },
+    {
+      "name": "hazmat_X",
+      "manifest": {
+        "name": "hazmat_X",
+        "container": [
+          1040,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "hazmat_class": "3"
+          },
+          {
+            "id": "b",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "hazmat_class": "5.1"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            1020,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "hazmat_segregation_prohibited",
+        "offending_box_ids": [
+          "a",
+          "b"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null
+      }
+    },
+    {
+      "name": "hazmat_O_599",
+      "manifest": {
+        "name": "hazmat_O_599",
+        "container": [
+          639,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "hazmat_class": "3"
+          },
+          {
+            "id": "b",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "hazmat_class": "8"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            619,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "hazmat_separation_violation",
+        "offending_box_ids": [
+          "a",
+          "b"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "min_gap_mm": 600,
+        "horizontal_gap_squared_mm2": 358801
+      }
+    },
+    {
+      "name": "hazmat_O_600",
+      "manifest": {
+        "name": "hazmat_O_600",
+        "container": [
+          640,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "hazmat_class": "3"
+          },
+          {
+            "id": "b",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "hazmat_class": "8"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            620,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.000625,
+        "utilization": 0.000625,
+        "volume_mm3": 4000,
+        "payload_kg": 2,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": false,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            },
+            "b": {
+              "blocking": {
+                "-x": false,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
+        "cog_mm": [
+          320.0,
+          50.0,
+          0.5
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 0.0,
+          "b": 0.0
+        },
+        "support_pct": {
+          "a": 100.0,
+          "b": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "hazmat_food_999",
+      "manifest": {
+        "name": "hazmat_food_999",
+        "container": [
+          1039,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "hazmat_class": "8"
+          },
+          {
+            "id": "b",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "hazmat_class": "FOOD_PHARMA"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            1019,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "hazmat_separation_violation",
+        "offending_box_ids": [
+          "a",
+          "b"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "min_gap_mm": 1000,
+        "horizontal_gap_squared_mm2": 998001
+      }
+    },
+    {
+      "name": "hazmat_food_1000",
+      "manifest": {
+        "name": "hazmat_food_1000",
+        "container": [
+          1040,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "hazmat_class": "8"
+          },
+          {
+            "id": "b",
+            "size": [
+              20,
+              100,
+              1
+            ],
+            "kg": 1,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "hazmat_class": "FOOD_PHARMA"
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        },
+        {
+          "id": "b",
+          "pos": [
+            1020,
+            0,
+            0
+          ],
+          "size": [
+            20,
+            100,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.0003846153846153846,
+        "utilization": 0.0003846153846153846,
+        "volume_mm3": 4000,
+        "payload_kg": 2,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": false,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": true,
+                "+x": false,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            },
+            "b": {
+              "blocking": {
+                "-x": false,
+                "+x": true,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 0
+            }
+          },
+          "lashing_daN": 0,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
+        "cog_mm": [
+          520.0,
+          50.0,
+          0.5
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 0.0,
+          "b": 0.0
+        },
+        "support_pct": {
+          "a": 100.0,
+          "b": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "grade_flat_interstate",
+      "manifest": {
+        "name": "grade_flat_interstate",
+        "container": [
+          300,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              100,
+              100,
+              50
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "lashing_capacity_daN": 51
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "grade_profile": "flat_interstate"
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            100,
+            0,
+            0
+          ],
+          "size": [
+            100,
+            100,
+            50
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.16666666666666666,
+        "utilization": 0.16666666666666666,
+        "volume_mm3": 500000,
+        "payload_kg": 100,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": true,
+          "units": {
+            "a": {
+              "blocking": {
+                "-x": false,
+                "+x": false,
+                "-y": true,
+                "+y": true
+              },
+              "lashing_daN": 50,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 50
+            }
+          },
+          "lashing_daN": 50,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
+        },
+        "axle_check": "payload_and_cog_proxy",
+        "axle_weights_verified": false,
+        "cog_mm": [
+          150.0,
+          50.0,
+          25.0
+        ],
+        "offset_pct": [
+          0.0,
+          0.0
+        ],
+        "load_kg": {
+          "a": 0.0
+        },
+        "support_pct": {
+          "a": 100.0
+        },
+        "stranded": []
+      }
+    },
+    {
+      "name": "grade_i80_donner_pass",
+      "manifest": {
+        "name": "grade_i80_donner_pass",
+        "container": [
+          300,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              100,
+              100,
+              50
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "lashing_capacity_daN": 51
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "grade_profile": "i80_donner_pass"
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            100,
+            0,
+            0
+          ],
+          "size": [
+            100,
+            100,
+            50
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "road_sliding",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "lashing_daN": 55,
+        "grade_profile": "i80_donner_pass",
+        "slip_margin_daN": -4
+      }
+    },
+    {
+      "name": "grade_i80_donner_pass_east",
+      "manifest": {
+        "name": "grade_i80_donner_pass_east",
+        "container": [
+          300,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              100,
+              100,
+              50
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "lashing_capacity_daN": 51
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "grade_profile": "i80_donner_pass_east"
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            100,
+            0,
+            0
+          ],
+          "size": [
+            100,
+            100,
+            50
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "road_sliding",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "lashing_daN": 57,
+        "grade_profile": "i80_donner_pass_east",
+        "slip_margin_daN": -6
+      }
+    },
+    {
+      "name": "grade_i70_eisenhower",
+      "manifest": {
+        "name": "grade_i70_eisenhower",
+        "container": [
+          300,
+          100,
+          100
+        ],
+        "boxes": [
+          {
+            "id": "a",
+            "size": [
+              100,
+              100,
+              50
+            ],
+            "kg": 100,
+            "max_load_kg": 100,
+            "rotations": 2,
+            "item_class": "test",
+            "lashing_capacity_daN": 51
+          }
+        ],
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000",
+        "block_hash": null,
+        "epoch": 0,
+        "grade_profile": "i70_eisenhower"
+      },
+      "layout": [
+        {
+          "id": "a",
+          "pos": [
+            100,
+            0,
+            0
+          ],
+          "size": [
+            100,
+            100,
+            50
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "road_sliding",
+        "offending_box_ids": [
+          "a"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "lashing_daN": 56,
+        "grade_profile": "i70_eisenhower",
+        "slip_margin_daN": -5
+      }
+    },
+    {
+      "name": "bridge_inner_2500",
+      "manifest": {
+        "name": "20 tonne axle challenge",
+        "boxes": [
+          {
+            "id": "H0",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H1",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H2",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H3",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H4",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H5",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H6",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H7",
+            "kg": 2500,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          }
+        ],
+        "container": [
+          12032,
+          2352,
+          2698
+        ],
+        "road_securement": true,
+        "vehicle_profile": "class8_40ft",
+        "max_payload_kg": 26480,
+        "seed": "cd08477a545d38f3f94a20e35c60b30792ad2187c8bd817955d8f57d39096e85"
+      },
+      "layout": [
+        {
+          "id": "H0",
+          "pos": [
+            2200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H1",
+          "pos": [
+            3200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H2",
+          "pos": [
+            4200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H3",
+          "pos": [
+            5200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H4",
+          "pos": [
+            6200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H5",
+          "pos": [
+            7200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H6",
+          "pos": [
+            8200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H7",
+          "pos": [
+            9200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "score": 0.17602817352040576,
+        "utilization": 0.17602817352040576,
+        "volume_mm3": 13440000000,
+        "payload_kg": 20000,
+        "max_payload_kg": 26480,
+        "road_securement": {
+          "enabled": true,
+          "units": {
+            "H0": {
+              "blocking": {
+                "-x": false,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 1226,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 1226
+            },
+            "H1": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
+            },
+            "H2": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
+            },
+            "H3": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
+            },
+            "H4": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
+            },
+            "H5": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
+            },
+            "H6": {
+              "blocking": {
+                "-x": true,
+                "+x": true,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
+            },
+            "H7": {
+              "blocking": {
+                "-x": true,
+                "+x": false,
+                "-y": false,
+                "+y": false
+              },
+              "lashing_daN": 491,
+              "longitudinal_slip_margin_g": -0.5,
+              "forward_lashing_daN": 0
+            }
+          },
+          "lashing_daN": 4663,
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          }
+        },
+        "axle_check": "class8_beam",
+        "axle_weights_verified": true,
+        "cog_mm": [
+          6200.0,
+          1176.0,
+          400.0
+        ],
+        "offset_pct": [
+          1.5292553191489362,
+          0.0
+        ],
+        "load_kg": {
+          "H0": 0.0,
+          "H1": 0.0,
+          "H2": 0.0,
+          "H3": 0.0,
+          "H4": 0.0,
+          "H5": 0.0,
+          "H6": 0.0,
+          "H7": 0.0
+        },
+        "support_pct": {
+          "H0": 100.0,
+          "H1": 100.0,
+          "H2": 100.0,
+          "H3": 100.0,
+          "H4": 100.0,
+          "H5": 100.0,
+          "H6": 100.0,
+          "H7": 100.0
+        },
+        "stranded": [],
+        "vehicle_dynamics": {
+          "axle_weights_verified": true,
+          "bridge": {
+            "groups": {
+              "1-2": {
+                "L_ft": 13.708333333333334,
+                "N": 2,
+                "formula_lb": 43500,
+                "bridge_limit_lb": 43500,
+                "bridge_limit_kg": 19731.268095,
+                "actual_kg": 12745.374806521542,
+                "pass": true
+              },
+              "1-3": {
+                "L_ft": 17.958333333333332,
+                "N": 3,
+                "formula_lb": 49500,
+                "bridge_limit_lb": 49500,
+                "bridge_limit_kg": 22452.822315,
+                "actual_kg": 20294.82939632546,
+                "pass": true
+              },
+              "1-4": {
+                "L_ft": 45.20767716535433,
+                "N": 4,
+                "formula_lb": 72000,
+                "bridge_limit_lb": 72000,
+                "bridge_limit_kg": 32658.65064,
+                "actual_kg": 27622.414698162727,
+                "pass": true
+              },
+              "1-5": {
+                "L_ft": 49.45767716535433,
+                "N": 5,
+                "formula_lb": 79000,
+                "bridge_limit_lb": 79000,
+                "bridge_limit_kg": 35833.79723,
+                "actual_kg": 34950.0,
+                "pass": true
+              },
+              "2-3": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 15098.909179607832,
+                "pass": true
+              },
+              "2-4": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 22426.4944814451,
+                "pass": true
+              },
+              "2-5": {
+                "L_ft": 35.749343832021,
+                "N": 4,
+                "formula_lb": 66000,
+                "bridge_limit_lb": 66000,
+                "bridge_limit_kg": 29937.09642,
+                "actual_kg": 29754.079783282374,
+                "pass": true
+              },
+              "3-4": {
+                "L_ft": 27.249343832020998,
+                "N": 2,
+                "formula_lb": 57000,
+                "bridge_limit_lb": 57000,
+                "bridge_limit_kg": 25854.76509,
+                "actual_kg": 14877.039891641187,
+                "pass": true
+              },
+              "3-5": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 22204.625193478456,
+                "pass": true
+              },
+              "4-5": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 14655.17060367454,
+                "pass": true
+              }
+            },
+            "passed": true
+          },
+          "axles": {
+            "steer_kg": 5195.920216717626,
+            "drive_tandem_kg": 15098.909179607832,
+            "trailer_tandem_kg": 14655.17060367454,
+            "gvw_kg": 34950,
+            "kingpin_kg": 12284.82939632546,
+            "trailer_kg": 26940,
+            "tractor_kg": 8010,
+            "combined_x_mm": 6150.79435783222,
+            "cab_type": "day_cab",
+            "dry_curb_kg": 7257,
+            "cabin_kg": 110,
+            "seat_kg": 110,
+            "berth_kg": 0,
+            "fuel_pct": 100,
+            "diesel_kg": 643,
+            "reefer_diesel_kg": 0,
+            "container_kg": 3900,
+            "limits_kg": {
+              "steer_kg": 5443,
+              "drive_tandem_kg": 15422,
+              "trailer_tandem_kg": 15422,
+              "gvw_kg": 36287
+            },
+            "violations": [],
+            "passed": true
+          },
+          "tires": {
+            "size": "295/75R22.5",
+            "load_range": "G",
+            "cold_psi": 110,
+            "steer": {
+              "tires": 2,
+              "left_kg": 2629.5417732477686,
+              "right_kg": 2566.3784434698578,
+              "static_kg": 2629.5417732477686,
+              "rating_kg": 2800,
+              "static_margin_kg": 170.45822675223144,
+              "static_margin_pct": 6.087793812579689,
+              "recommended_cold_psi": 101,
+              "pressure_margin_psi": 9,
+              "outer_peak_kg": 4900.173977775212,
+              "outer_margin_pct": -75.00621349197185,
+              "outer_crosswind_kg": 5238.061534366268,
+              "crosswind_margin_pct": -87.0736262273667,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "drive_tandem": {
+              "tires": 8,
+              "left_kg": 1888.484624671363,
+              "right_kg": 1886.242670230595,
+              "static_kg": 1888.484624671363,
+              "rating_kg": 2575,
+              "static_margin_kg": 686.515375328637,
+              "static_margin_pct": 26.66079127489852,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 3538.051400453698,
+              "outer_margin_pct": -37.40005438655138,
+              "outer_crosswind_kg": 3783.5196388551153,
+              "crosswind_margin_pct": -46.93280150893653,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "trailer_tandem": {
+              "tires": 8,
+              "left_kg": 1831.8963254593175,
+              "right_kg": 1831.8963254593175,
+              "static_kg": 1831.8963254593175,
+              "rating_kg": 2575,
+              "static_margin_kg": 743.1036745406825,
+              "static_margin_pct": 28.85839512779349,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 3432.984340075176,
+              "outer_margin_pct": -33.319780197094204,
+              "outer_crosswind_kg": 3671.238565513842,
+              "crosswind_margin_pct": -42.572371476265715,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "passed": true
+          },
+          "fuel_states": {
+            "departure": {
+              "axles": {
+                "steer_kg": 5195.920216717626,
+                "drive_tandem_kg": 15098.909179607832,
+                "trailer_tandem_kg": 14655.17060367454,
+                "gvw_kg": 34950,
+                "kingpin_kg": 12284.82939632546,
+                "trailer_kg": 26940,
+                "tractor_kg": 8010,
+                "combined_x_mm": 6150.79435783222,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 100,
+                "diesel_kg": 643,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2629.5417732477686,
+                  "right_kg": 2566.3784434698578,
+                  "static_kg": 2629.5417732477686,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 170.45822675223144,
+                  "static_margin_pct": 6.087793812579689,
+                  "recommended_cold_psi": 101,
+                  "pressure_margin_psi": 9,
+                  "outer_peak_kg": 4900.173977775212,
+                  "outer_margin_pct": -75.00621349197185,
+                  "outer_crosswind_kg": 5238.061534366268,
+                  "crosswind_margin_pct": -87.0736262273667,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1888.484624671363,
+                  "right_kg": 1886.242670230595,
+                  "static_kg": 1888.484624671363,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 686.515375328637,
+                  "static_margin_pct": 26.66079127489852,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3538.051400453698,
+                  "outer_margin_pct": -37.40005438655138,
+                  "outer_crosswind_kg": 3783.5196388551153,
+                  "crosswind_margin_pct": -46.93280150893653,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1831.8963254593175,
+                  "right_kg": 1831.8963254593175,
+                  "static_kg": 1831.8963254593175,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 743.1036745406825,
+                  "static_margin_pct": 28.85839512779349,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3432.984340075176,
+                  "outer_margin_pct": -33.319780197094204,
+                  "outer_crosswind_kg": 3671.238565513842,
+                  "crosswind_margin_pct": -42.572371476265715,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 12745.374806521542,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 20294.82939632546,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 27622.414698162727,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 34950.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 15098.909179607832,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 22426.4944814451,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 29754.079783282374,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 14877.039891641187,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 22204.625193478456,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 14655.17060367454,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.5994306151645208,
+                "lateral_cg_m": -0.001888412017167382,
+                "cg_shift_m": 0.013333416598927226,
+                "SRT_still_g": 0.5720785830436798,
+                "SRT_rigid_g": 0.5060110848864575,
+                "SRT_g": 0.49649405521866613,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            },
+            "arrival": {
+              "axles": {
+                "steer_kg": 4868.867999560561,
+                "drive_tandem_kg": 14846.961396764898,
+                "trailer_tandem_kg": 14655.17060367454,
+                "gvw_kg": 34371,
+                "kingpin_kg": 12284.82939632546,
+                "trailer_kg": 26940,
+                "tractor_kg": 7431,
+                "combined_x_mm": 6150.79435783222,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 10,
+                "diesel_kg": 64,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2466.015664669236,
+                  "right_kg": 2402.852334891325,
+                  "static_kg": 2466.015664669236,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 333.9843353307642,
+                  "static_margin_pct": 11.928011976098718,
+                  "recommended_cold_psi": 93,
+                  "pressure_margin_psi": 17,
+                  "outer_peak_kg": 4602.22797451859,
+                  "outer_margin_pct": -64.36528480423536,
+                  "outer_crosswind_kg": 4924.181167942528,
+                  "crosswind_margin_pct": -75.86361314080459,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1856.9911518159963,
+                  "right_kg": 1854.7491973752283,
+                  "static_kg": 1856.9911518159963,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 718.0088481840037,
+                  "static_margin_pct": 27.883838764427328,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3485.5145428018423,
+                  "outer_margin_pct": -35.359788069974464,
+                  "outer_crosswind_kg": 3730.9528374301735,
+                  "crosswind_margin_pct": -44.89137232738538,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1831.8963254593175,
+                  "right_kg": 1831.8963254593175,
+                  "static_kg": 1831.8963254593175,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 743.1036745406825,
+                  "static_margin_pct": 28.85839512779349,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3439.382698541188,
+                  "outer_margin_pct": -33.568260137521854,
+                  "outer_crosswind_kg": 3681.650458544719,
+                  "crosswind_margin_pct": -42.976716836688134,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 12292.348697943009,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 19715.82939632546,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 27043.414698162727,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 34371.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 14846.961396764898,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 22174.546698602167,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 29502.132000439437,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 14751.066000219718,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 22078.65130205699,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 14655.17060367454,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.6058223502371185,
+                "lateral_cg_m": -0.0019202234441825959,
+                "cg_shift_m": 0.013558025955965976,
+                "SRT_still_g": 0.5698015100268654,
+                "SRT_rigid_g": 0.5028884671346934,
+                "SRT_g": 0.49324963666389876,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            }
+          },
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          },
+          "suspension": "air_ride",
+          "suspensions": {
+            "air_ride": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "roll_angle_deg_05g": 2.013822245494455,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            },
+            "leaf_spring": {
+              "f_n_hz": 3.5,
+              "damping_ratio": 0.15,
+              "roll_stiffness_Nm_rad": 2400000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.5066394986463496,
+              "grms_3_4_hz": 0.41961631209046246,
+              "peak_vertical_g": 1.5199184959390488,
+              "k_dyn_vertical": 2.5199184959390486,
+              "static_deflection_mm": 20.2779874605333,
+              "roll_angle_deg_05g": 1.552321314235309,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "drive_cycle": {
+            "highway_cruise": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "speed_kmh": 100,
+              "F_drag_N": 2988.7731481481483,
+              "P_drag_kW": 83.02147633744856
+            },
+            "emergency_brake_08g": {
+              "pitch_transfer_kg": 3725.249343832021,
+              "steer_transfer_kg": 1855.3586924717708,
+              "steer_kg": 7051.278909189397,
+              "drive_tandem_kg": 16968.79983096808,
+              "trailer_tandem_kg": 10929.921259842518,
+              "lashing_utilization_pct": 15.543333333333333
+            },
+            "highway_curve_05g": {
+              "speed_m_s": 22.4,
+              "F_wind_N": 13564.689599999998,
+              "M_wind_Nm": 36217.721231999996,
+              "h_cg_total_m": 1.5994306151645208,
+              "lateral_cg_m": -0.001888412017167382,
+              "cg_shift_m": 0.013333416598927226,
+              "SRT_still_g": 0.5720785830436798,
+              "SRT_rigid_g": 0.5060110848864575,
+              "SRT_g": 0.49649405521866613,
+              "wheel_lift_risk": true,
+              "roll_angle_deg": 2.013822245494455,
+              "lateral_transfer_kg": 15273.251366120217,
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2629.5417732477686,
+                  "right_kg": 2566.3784434698578,
+                  "static_kg": 2629.5417732477686,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 170.45822675223144,
+                  "static_margin_pct": 6.087793812579689,
+                  "recommended_cold_psi": 101,
+                  "pressure_margin_psi": 9,
+                  "outer_peak_kg": 4900.173977775212,
+                  "outer_margin_pct": -75.00621349197185,
+                  "outer_crosswind_kg": 5238.061534366268,
+                  "crosswind_margin_pct": -87.0736262273667,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1888.484624671363,
+                  "right_kg": 1886.242670230595,
+                  "static_kg": 1888.484624671363,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 686.515375328637,
+                  "static_margin_pct": 26.66079127489852,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3538.051400453698,
+                  "outer_margin_pct": -37.40005438655138,
+                  "outer_crosswind_kg": 3783.5196388551153,
+                  "crosswind_margin_pct": -46.93280150893653,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1831.8963254593175,
+                  "right_kg": 1831.8963254593175,
+                  "static_kg": 1831.8963254593175,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 743.1036745406825,
+                  "static_margin_pct": 28.85839512779349,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3432.984340075176,
+                  "outer_margin_pct": -33.319780197094204,
+                  "outer_crosswind_kg": 3671.238565513842,
+                  "crosswind_margin_pct": -42.572371476265715,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              }
+            },
+            "bridge_joint_shock": {
+              "k_dyn_vertical": 1.3810325790310927,
+              "dynamic_load_kg": {
+                "H0": 0.0,
+                "H1": 0.0,
+                "H2": 0.0,
+                "H3": 0.0,
+                "H4": 0.0,
+                "H5": 0.0,
+                "H6": 0.0,
+                "H7": 0.0
+              },
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "floor": {
+            "peak_kg_m2": 1190.4761904761904,
+            "limit_kg_m2": 4500,
+            "critical_box": "H0",
+            "passed": true
+          },
+          "lashing": {
+            "rings": 20,
+            "ring_wll_daN": 1500,
+            "total_capacity_daN": 30000,
+            "corner_posts_daN": 4000,
+            "demand_daN": 4663,
+            "bay_demand_daN": [
+              0,
+              0,
+              1226,
+              982,
+              491,
+              491,
+              491,
+              491,
+              491,
+              0
+            ],
+            "bay_utilization_pct": [
+              0.0,
+              0.0,
+              40.86666666666667,
+              32.733333333333334,
+              16.366666666666667,
+              16.366666666666667,
+              16.366666666666667,
+              16.366666666666667,
+              16.366666666666667,
+              0.0
+            ],
+            "utilization_pct": 15.543333333333333,
+            "passed": true
+          },
+          "inertia": {
+            "units": "kg*m^2",
+            "I_xx": 8416.666666666666,
+            "I_yy": 107733.33333333333,
+            "I_zz": 114016.66666666669,
+            "I_xy": 0.0,
+            "I_xz": 0.0,
+            "I_yz": 0.0,
+            "boxes": {
+              "H0": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 30966.666666666668,
+                "I_zz": 31752.083333333336,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H1": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 15966.666666666666,
+                "I_zz": 16752.083333333332,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H2": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 5966.666666666667,
+                "I_zz": 6752.083333333334,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H3": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 966.6666666666666,
+                "I_zz": 1752.0833333333333,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H4": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 966.6666666666666,
+                "I_zz": 1752.0833333333333,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H5": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 5966.666666666667,
+                "I_zz": 6752.083333333334,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H6": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 15966.666666666666,
+                "I_zz": 16752.083333333332,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              },
+              "H7": {
+                "I_xx": 1052.0833333333333,
+                "I_yy": 30966.666666666668,
+                "I_zz": 31752.083333333336,
+                "F_brake_N": 19613.3,
+                "F_lat_N": 12258.3125,
+                "M_tip_brake_Nm": 7845.32,
+                "M_tip_lat_Nm": 4903.325
+              }
+            }
+          },
+          "aerodynamics": {
+            "speed_kmh": 100,
+            "F_drag_N": 2988.7731481481483,
+            "P_drag_kW": 83.02147633744856
+          },
+          "crosswind": {
+            "speed_m_s": 22.4,
+            "F_wind_N": 13564.689599999998,
+            "M_wind_Nm": 36217.721231999996,
+            "h_cg_total_m": 1.5994306151645208,
+            "lateral_cg_m": -0.001888412017167382,
+            "cg_shift_m": 0.013333416598927226,
+            "SRT_still_g": 0.5720785830436798,
+            "SRT_rigid_g": 0.5060110848864575,
+            "SRT_g": 0.49649405521866613,
+            "wheel_lift_risk": true
+          },
+          "violation_type": null,
+          "stress_warning": true
+        }
+      }
+    },
+    {
+      "name": "bridge_inner_2540",
+      "manifest": {
+        "name": "20 tonne axle challenge",
+        "boxes": [
+          {
+            "id": "H0",
+            "kg": 2540,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H1",
+            "kg": 2540,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H2",
+            "kg": 2540,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H3",
+            "kg": 2540,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H4",
+            "kg": 2540,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H5",
+            "kg": 2540,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H6",
+            "kg": 2540,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          },
+          {
+            "id": "H7",
+            "kg": 2540,
+            "size": [
+              1000,
+              2100,
+              800
+            ],
+            "rotations": 2,
+            "item_class": "crate",
+            "max_load_kg": 0
+          }
+        ],
+        "container": [
+          12032,
+          2352,
+          2698
+        ],
+        "road_securement": true,
+        "vehicle_profile": "class8_40ft",
+        "max_payload_kg": 26480,
+        "seed": "cd08477a545d38f3f94a20e35c60b30792ad2187c8bd817955d8f57d39096e85"
+      },
+      "layout": [
+        {
+          "id": "H0",
+          "pos": [
+            2200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H1",
+          "pos": [
+            3200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H2",
+          "pos": [
+            4200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H3",
+          "pos": [
+            5200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H4",
+          "pos": [
+            6200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H5",
+          "pos": [
+            7200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H6",
+          "pos": [
+            8200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        },
+        {
+          "id": "H7",
+          "pos": [
+            9200,
+            126,
+            0
+          ],
+          "size": [
+            1000,
+            2100,
+            800
+          ]
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "score": 0.0,
+        "violation_type": "bridge_overload",
+        "offending_box_ids": [
+          "H0",
+          "H1",
+          "H2",
+          "H3",
+          "H4",
+          "H5",
+          "H6",
+          "H7"
+        ],
+        "overlap_cm3": null,
+        "support_pct": null,
+        "crush_ratio": null,
+        "vehicle_dynamics": {
+          "axle_weights_verified": false,
+          "bridge": {
+            "groups": {
+              "1-2": {
+                "L_ft": 13.708333333333334,
+                "N": 2,
+                "formula_lb": 43500,
+                "bridge_limit_lb": 43500,
+                "bridge_limit_kg": 19731.268095,
+                "actual_kg": 12822.102036683154,
+                "pass": true
+              },
+              "1-3": {
+                "L_ft": 17.958333333333332,
+                "N": 3,
+                "formula_lb": 49500,
+                "bridge_limit_lb": 49500,
+                "bridge_limit_kg": 22452.822315,
+                "actual_kg": 20439.162123965274,
+                "pass": true
+              },
+              "1-4": {
+                "L_ft": 45.20767716535433,
+                "N": 4,
+                "formula_lb": 72000,
+                "bridge_limit_lb": 72000,
+                "bridge_limit_kg": 32658.65064,
+                "actual_kg": 27854.581061982637,
+                "pass": true
+              },
+              "1-5": {
+                "L_ft": 49.45767716535433,
+                "N": 5,
+                "formula_lb": 79000,
+                "bridge_limit_lb": 79000,
+                "bridge_limit_kg": 35833.79723,
+                "actual_kg": 35270.0,
+                "pass": true
+              },
+              "2-3": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 15234.120174564236,
+                "pass": true
+              },
+              "2-4": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 22649.5391125816,
+                "pass": true
+              },
+              "2-5": {
+                "L_ft": 35.749343832021,
+                "N": 4,
+                "formula_lb": 66000,
+                "bridge_limit_lb": 66000,
+                "bridge_limit_kg": 29937.09642,
+                "actual_kg": 30064.95805059896,
+                "pass": false
+              },
+              "3-4": {
+                "L_ft": 27.249343832020998,
+                "N": 2,
+                "formula_lb": 57000,
+                "bridge_limit_lb": 57000,
+                "bridge_limit_kg": 25854.76509,
+                "actual_kg": 15032.47902529948,
+                "pass": true
+              },
+              "3-5": {
+                "L_ft": 31.499343832020998,
+                "N": 3,
+                "formula_lb": 59500,
+                "bridge_limit_lb": 59500,
+                "bridge_limit_kg": 26988.746015,
+                "actual_kg": 22447.897963316842,
+                "pass": true
+              },
+              "4-5": {
+                "L_ft": 4.25,
+                "N": 2,
+                "formula_lb": 34500,
+                "bridge_limit_lb": 34000,
+                "bridge_limit_kg": 15422.14058,
+                "actual_kg": 14830.837876034726,
+                "pass": true
+              }
+            },
+            "passed": false
+          },
+          "axles": {
+            "steer_kg": 5205.0419494010375,
+            "drive_tandem_kg": 15234.120174564236,
+            "trailer_tandem_kg": 14830.837876034726,
+            "gvw_kg": 35270,
+            "kingpin_kg": 12429.162123965274,
+            "trailer_kg": 27260,
+            "tractor_kg": 8010,
+            "combined_x_mm": 6151.371973587674,
+            "cab_type": "day_cab",
+            "dry_curb_kg": 7257,
+            "cabin_kg": 110,
+            "seat_kg": 110,
+            "berth_kg": 0,
+            "fuel_pct": 100,
+            "diesel_kg": 643,
+            "reefer_diesel_kg": 0,
+            "container_kg": 3900,
+            "limits_kg": {
+              "steer_kg": 5443,
+              "drive_tandem_kg": 15422,
+              "trailer_tandem_kg": 15422,
+              "gvw_kg": 36287
+            },
+            "violations": [],
+            "passed": true
+          },
+          "tires": {
+            "size": "295/75R22.5",
+            "load_range": "G",
+            "cold_psi": 110,
+            "steer": {
+              "tires": 2,
+              "left_kg": 2634.102639589474,
+              "right_kg": 2570.9393098115634,
+              "static_kg": 2634.102639589474,
+              "rating_kg": 2800,
+              "static_margin_kg": 165.89736041052583,
+              "static_margin_pct": 5.9249057289473495,
+              "recommended_cold_psi": 101,
+              "pressure_margin_psi": 9,
+              "outer_peak_kg": 4908.986472676328,
+              "outer_margin_pct": -75.32094545272601,
+              "outer_crosswind_kg": 5245.125033139338,
+              "crosswind_margin_pct": -87.32589404069063,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "drive_tandem": {
+              "tires": 8,
+              "left_kg": 1905.3859990409135,
+              "right_kg": 1903.1440446001454,
+              "static_kg": 1905.3859990409135,
+              "rating_kg": 2575,
+              "static_margin_kg": 669.6140009590865,
+              "static_margin_pct": 26.0044272217121,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 3569.9188708848396,
+              "outer_margin_pct": -38.63762605378018,
+              "outer_crosswind_kg": 3815.8715104206162,
+              "crosswind_margin_pct": -48.18918487070354,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "trailer_tandem": {
+              "tires": 8,
+              "left_kg": 1853.8547345043407,
+              "right_kg": 1853.8547345043407,
+              "static_kg": 1853.8547345043407,
+              "rating_kg": 2575,
+              "static_margin_kg": 721.1452654956593,
+              "static_margin_pct": 28.005641378472202,
+              "recommended_cold_psi": 90,
+              "pressure_margin_psi": 20,
+              "outer_peak_kg": 3474.3235819843294,
+              "outer_margin_pct": -34.92518764987687,
+              "outer_crosswind_kg": 3713.7652878616595,
+              "crosswind_margin_pct": -44.2238946742392,
+              "inner_unloaded_05g": false,
+              "inner_unloaded_crosswind": true,
+              "passed": true
+            },
+            "passed": true
+          },
+          "fuel_states": {
+            "departure": {
+              "axles": {
+                "steer_kg": 5205.0419494010375,
+                "drive_tandem_kg": 15234.120174564236,
+                "trailer_tandem_kg": 14830.837876034726,
+                "gvw_kg": 35270,
+                "kingpin_kg": 12429.162123965274,
+                "trailer_kg": 27260,
+                "tractor_kg": 8010,
+                "combined_x_mm": 6151.371973587674,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 100,
+                "diesel_kg": 643,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2634.102639589474,
+                  "right_kg": 2570.9393098115634,
+                  "static_kg": 2634.102639589474,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 165.89736041052583,
+                  "static_margin_pct": 5.9249057289473495,
+                  "recommended_cold_psi": 101,
+                  "pressure_margin_psi": 9,
+                  "outer_peak_kg": 4908.986472676328,
+                  "outer_margin_pct": -75.32094545272601,
+                  "outer_crosswind_kg": 5245.125033139338,
+                  "crosswind_margin_pct": -87.32589404069063,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1905.3859990409135,
+                  "right_kg": 1903.1440446001454,
+                  "static_kg": 1905.3859990409135,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 669.6140009590865,
+                  "static_margin_pct": 26.0044272217121,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3569.9188708848396,
+                  "outer_margin_pct": -38.63762605378018,
+                  "outer_crosswind_kg": 3815.8715104206162,
+                  "crosswind_margin_pct": -48.18918487070354,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1853.8547345043407,
+                  "right_kg": 1853.8547345043407,
+                  "static_kg": 1853.8547345043407,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 721.1452654956593,
+                  "static_margin_pct": 28.005641378472202,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3474.3235819843294,
+                  "outer_margin_pct": -34.92518764987687,
+                  "outer_crosswind_kg": 3713.7652878616595,
+                  "crosswind_margin_pct": -44.2238946742392,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 12822.102036683154,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 20439.162123965274,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 27854.581061982637,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 35270.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 15234.120174564236,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 22649.5391125816,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 30064.95805059896,
+                    "pass": false
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 15032.47902529948,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 22447.897963316842,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 14830.837876034726,
+                    "pass": true
+                  }
+                },
+                "passed": false
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.5996172384462717,
+                "lateral_cg_m": -0.0018712787071165297,
+                "cg_shift_m": 0.013468682175580206,
+                "SRT_still_g": 0.5720118400879144,
+                "SRT_rigid_g": 0.5065514015130048,
+                "SRT_g": 0.49696163183935677,
+                "wheel_lift_risk": true
+              },
+              "passed": false
+            },
+            "arrival": {
+              "axles": {
+                "steer_kg": 4877.989732243972,
+                "drive_tandem_kg": 14982.172391721302,
+                "trailer_tandem_kg": 14830.837876034726,
+                "gvw_kg": 34691,
+                "kingpin_kg": 12429.162123965274,
+                "trailer_kg": 27260,
+                "tractor_kg": 7431,
+                "combined_x_mm": 6151.371973587674,
+                "cab_type": "day_cab",
+                "dry_curb_kg": 7257,
+                "cabin_kg": 110,
+                "seat_kg": 110,
+                "berth_kg": 0,
+                "fuel_pct": 10,
+                "diesel_kg": 64,
+                "reefer_diesel_kg": 0,
+                "container_kg": 3900,
+                "limits_kg": {
+                  "steer_kg": 5443,
+                  "drive_tandem_kg": 15422,
+                  "trailer_tandem_kg": 15422,
+                  "gvw_kg": 36287
+                },
+                "violations": [],
+                "passed": true
+              },
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2470.5765310109414,
+                  "right_kg": 2407.4132012330306,
+                  "static_kg": 2470.5765310109414,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 329.4234689890586,
+                  "static_margin_pct": 11.765123892466377,
+                  "recommended_cold_psi": 93,
+                  "pressure_margin_psi": 17,
+                  "outer_peak_kg": 4610.965294395848,
+                  "outer_margin_pct": -64.67733194270886,
+                  "outer_crosswind_kg": 4931.2407254473455,
+                  "crosswind_margin_pct": -76.11574019454805,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1873.8925261855468,
+                  "right_kg": 1871.6505717447787,
+                  "static_kg": 1873.8925261855468,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 701.1074738144532,
+                  "static_margin_pct": 27.227474711240905,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3517.380684143604,
+                  "outer_margin_pct": -36.59730812208171,
+                  "outer_crosswind_kg": 3763.3027741968262,
+                  "crosswind_margin_pct": -46.147680551333046,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1853.8547345043407,
+                  "right_kg": 1853.8547345043407,
+                  "static_kg": 1853.8547345043407,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 721.1452654956593,
+                  "static_margin_pct": 28.005641378472202,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3480.7420632956855,
+                  "outer_margin_pct": -35.174449060026625,
+                  "outer_crosswind_kg": 3724.1801010084478,
+                  "crosswind_margin_pct": -44.62835343722127,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              },
+              "bridge": {
+                "groups": {
+                  "1-2": {
+                    "L_ft": 13.708333333333334,
+                    "N": 2,
+                    "formula_lb": 43500,
+                    "bridge_limit_lb": 43500,
+                    "bridge_limit_kg": 19731.268095,
+                    "actual_kg": 12369.075928104623,
+                    "pass": true
+                  },
+                  "1-3": {
+                    "L_ft": 17.958333333333332,
+                    "N": 3,
+                    "formula_lb": 49500,
+                    "bridge_limit_lb": 49500,
+                    "bridge_limit_kg": 22452.822315,
+                    "actual_kg": 19860.162123965274,
+                    "pass": true
+                  },
+                  "1-4": {
+                    "L_ft": 45.20767716535433,
+                    "N": 4,
+                    "formula_lb": 72000,
+                    "bridge_limit_lb": 72000,
+                    "bridge_limit_kg": 32658.65064,
+                    "actual_kg": 27275.581061982637,
+                    "pass": true
+                  },
+                  "1-5": {
+                    "L_ft": 49.45767716535433,
+                    "N": 5,
+                    "formula_lb": 79000,
+                    "bridge_limit_lb": 79000,
+                    "bridge_limit_kg": 35833.79723,
+                    "actual_kg": 34691.0,
+                    "pass": true
+                  },
+                  "2-3": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 14982.172391721302,
+                    "pass": true
+                  },
+                  "2-4": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 22397.591329738665,
+                    "pass": true
+                  },
+                  "2-5": {
+                    "L_ft": 35.749343832021,
+                    "N": 4,
+                    "formula_lb": 66000,
+                    "bridge_limit_lb": 66000,
+                    "bridge_limit_kg": 29937.09642,
+                    "actual_kg": 29813.010267756028,
+                    "pass": true
+                  },
+                  "3-4": {
+                    "L_ft": 27.249343832020998,
+                    "N": 2,
+                    "formula_lb": 57000,
+                    "bridge_limit_lb": 57000,
+                    "bridge_limit_kg": 25854.76509,
+                    "actual_kg": 14906.505133878014,
+                    "pass": true
+                  },
+                  "3-5": {
+                    "L_ft": 31.499343832020998,
+                    "N": 3,
+                    "formula_lb": 59500,
+                    "bridge_limit_lb": 59500,
+                    "bridge_limit_kg": 26988.746015,
+                    "actual_kg": 22321.924071895377,
+                    "pass": true
+                  },
+                  "4-5": {
+                    "L_ft": 4.25,
+                    "N": 2,
+                    "formula_lb": 34500,
+                    "bridge_limit_lb": 34000,
+                    "bridge_limit_kg": 15422.14058,
+                    "actual_kg": 14830.837876034726,
+                    "pass": true
+                  }
+                },
+                "passed": true
+              },
+              "crosswind": {
+                "speed_m_s": 22.4,
+                "F_wind_N": 13564.689599999998,
+                "M_wind_Nm": 36217.721231999996,
+                "h_cg_total_m": 1.605953129053645,
+                "lateral_cg_m": -0.0019025107376552997,
+                "cg_shift_m": 0.013693477280352652,
+                "SRT_still_g": 0.5697551089421835,
+                "SRT_rigid_g": 0.5034646903808626,
+                "SRT_g": 0.4937533309794844,
+                "wheel_lift_risk": true
+              },
+              "passed": true
+            }
+          },
+          "grade": {
+            "profile": "flat_interstate",
+            "grade_pct": 0.0,
+            "cos_theta": 1.0,
+            "sin_theta": 0.0,
+            "braking_g": 0.8
+          },
+          "suspension": "air_ride",
+          "suspensions": {
+            "air_ride": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "roll_angle_deg_05g": 2.0332602444103287,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            },
+            "leaf_spring": {
+              "f_n_hz": 3.5,
+              "damping_ratio": 0.15,
+              "roll_stiffness_Nm_rad": 2400000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.5066394986463496,
+              "grms_3_4_hz": 0.41961631209046246,
+              "peak_vertical_g": 1.5199184959390488,
+              "k_dyn_vertical": 2.5199184959390486,
+              "static_deflection_mm": 20.2779874605333,
+              "roll_angle_deg_05g": 1.5673047717329618,
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "drive_cycle": {
+            "highway_cruise": {
+              "f_n_hz": 1.5,
+              "damping_ratio": 0.25,
+              "roll_stiffness_Nm_rad": 1850000.0,
+              "grms_input": 0.5418029742754039,
+              "grms_sprung": 0.12701085967703085,
+              "grms_3_4_hz": 0.0463606181902749,
+              "peak_vertical_g": 0.38103257903109256,
+              "k_dyn_vertical": 1.3810325790310927,
+              "static_deflection_mm": 110.40237617401463,
+              "speed_kmh": 100,
+              "F_drag_N": 2988.7731481481483,
+              "P_drag_kW": 83.02147633744856
+            },
+            "emergency_brake_08g": {
+              "pitch_transfer_kg": 3767.1148798707854,
+              "steer_transfer_kg": 1858.00456658943,
+              "steer_kg": 7063.046515990467,
+              "drive_tandem_kg": 17143.23048784559,
+              "trailer_tandem_kg": 11063.72299616394,
+              "lashing_utilization_pct": 15.796666666666667
+            },
+            "highway_curve_05g": {
+              "speed_m_s": 22.4,
+              "F_wind_N": 13564.689599999998,
+              "M_wind_Nm": 36217.721231999996,
+              "h_cg_total_m": 1.5996172384462717,
+              "lateral_cg_m": -0.0018712787071165297,
+              "cg_shift_m": 0.013468682175580206,
+              "SRT_still_g": 0.5720118400879144,
+              "SRT_rigid_g": 0.5065514015130048,
+              "SRT_g": 0.49696163183935677,
+              "wheel_lift_risk": true,
+              "roll_angle_deg": 2.0332602444103287,
+              "lateral_transfer_kg": 15414.890710382513,
+              "tires": {
+                "size": "295/75R22.5",
+                "load_range": "G",
+                "cold_psi": 110,
+                "steer": {
+                  "tires": 2,
+                  "left_kg": 2634.102639589474,
+                  "right_kg": 2570.9393098115634,
+                  "static_kg": 2634.102639589474,
+                  "rating_kg": 2800,
+                  "static_margin_kg": 165.89736041052583,
+                  "static_margin_pct": 5.9249057289473495,
+                  "recommended_cold_psi": 101,
+                  "pressure_margin_psi": 9,
+                  "outer_peak_kg": 4908.986472676328,
+                  "outer_margin_pct": -75.32094545272601,
+                  "outer_crosswind_kg": 5245.125033139338,
+                  "crosswind_margin_pct": -87.32589404069063,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "drive_tandem": {
+                  "tires": 8,
+                  "left_kg": 1905.3859990409135,
+                  "right_kg": 1903.1440446001454,
+                  "static_kg": 1905.3859990409135,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 669.6140009590865,
+                  "static_margin_pct": 26.0044272217121,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3569.9188708848396,
+                  "outer_margin_pct": -38.63762605378018,
+                  "outer_crosswind_kg": 3815.8715104206162,
+                  "crosswind_margin_pct": -48.18918487070354,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "trailer_tandem": {
+                  "tires": 8,
+                  "left_kg": 1853.8547345043407,
+                  "right_kg": 1853.8547345043407,
+                  "static_kg": 1853.8547345043407,
+                  "rating_kg": 2575,
+                  "static_margin_kg": 721.1452654956593,
+                  "static_margin_pct": 28.005641378472202,
+                  "recommended_cold_psi": 90,
+                  "pressure_margin_psi": 20,
+                  "outer_peak_kg": 3474.3235819843294,
+                  "outer_margin_pct": -34.92518764987687,
+                  "outer_crosswind_kg": 3713.7652878616595,
+                  "crosswind_margin_pct": -44.2238946742392,
+                  "inner_unloaded_05g": false,
+                  "inner_unloaded_crosswind": true,
+                  "passed": true
+                },
+                "passed": true
+              }
+            },
+            "bridge_joint_shock": {
+              "k_dyn_vertical": 1.3810325790310927,
+              "dynamic_load_kg": {
+                "H0": 0.0,
+                "H1": 0.0,
+                "H2": 0.0,
+                "H3": 0.0,
+                "H4": 0.0,
+                "H5": 0.0,
+                "H6": 0.0,
+                "H7": 0.0
+              },
+              "critical_box": null,
+              "dynamic_crush_ratio": 0.0,
+              "crush_safety_factor": null,
+              "crush_margin_pct": 100.0,
+              "passed": true
+            }
+          },
+          "floor": {
+            "peak_kg_m2": 1209.5238095238096,
+            "limit_kg_m2": 4500,
+            "critical_box": "H0",
+            "passed": true
+          },
+          "lashing": {
+            "rings": 20,
+            "ring_wll_daN": 1500,
+            "total_capacity_daN": 30000,
+            "corner_posts_daN": 4000,
+            "demand_daN": 4739,
+            "bay_demand_daN": [
+              0,
+              0,
+              1246,
+              998,
+              499,
+              499,
+              499,
+              499,
+              499,
+              0
+            ],
+            "bay_utilization_pct": [
+              0.0,
+              0.0,
+              41.53333333333333,
+              33.266666666666666,
+              16.633333333333333,
+              16.633333333333333,
+              16.633333333333333,
+              16.633333333333333,
+              16.633333333333333,
+              0.0
+            ],
+            "utilization_pct": 15.796666666666667,
+            "passed": true
+          },
+          "inertia": {
+            "units": "kg*m^2",
+            "I_xx": 8551.33333333333,
+            "I_yy": 109457.06666666667,
+            "I_zz": 115840.93333333335,
+            "I_xy": 0.0,
+            "I_xz": 0.0,
+            "I_yz": 0.0,
+            "boxes": {
+              "H0": {
+                "I_xx": 1068.9166666666665,
+                "I_yy": 31462.133333333335,
+                "I_zz": 32260.11666666667,
+                "F_brake_N": 19927.1128,
+                "F_lat_N": 12454.4455,
+                "M_tip_brake_Nm": 7970.845119999999,
+                "M_tip_lat_Nm": 4981.7782
+              },
+              "H1": {
+                "I_xx": 1068.9166666666665,
+                "I_yy": 16222.133333333333,
+                "I_zz": 17020.116666666665,
+                "F_brake_N": 19927.1128,
+                "F_lat_N": 12454.4455,
+                "M_tip_brake_Nm": 7970.845119999999,
+                "M_tip_lat_Nm": 4981.7782
+              },
+              "H2": {
+                "I_xx": 1068.9166666666665,
+                "I_yy": 6062.133333333333,
+                "I_zz": 6860.116666666667,
+                "F_brake_N": 19927.1128,
+                "F_lat_N": 12454.4455,
+                "M_tip_brake_Nm": 7970.845119999999,
+                "M_tip_lat_Nm": 4981.7782
+              },
+              "H3": {
+                "I_xx": 1068.9166666666665,
+                "I_yy": 982.1333333333333,
+                "I_zz": 1780.1166666666666,
+                "F_brake_N": 19927.1128,
+                "F_lat_N": 12454.4455,
+                "M_tip_brake_Nm": 7970.845119999999,
+                "M_tip_lat_Nm": 4981.7782
+              },
+              "H4": {
+                "I_xx": 1068.9166666666665,
+                "I_yy": 982.1333333333333,
+                "I_zz": 1780.1166666666666,
+                "F_brake_N": 19927.1128,
+                "F_lat_N": 12454.4455,
+                "M_tip_brake_Nm": 7970.845119999999,
+                "M_tip_lat_Nm": 4981.7782
+              },
+              "H5": {
+                "I_xx": 1068.9166666666665,
+                "I_yy": 6062.133333333333,
+                "I_zz": 6860.116666666667,
+                "F_brake_N": 19927.1128,
+                "F_lat_N": 12454.4455,
+                "M_tip_brake_Nm": 7970.845119999999,
+                "M_tip_lat_Nm": 4981.7782
+              },
+              "H6": {
+                "I_xx": 1068.9166666666665,
+                "I_yy": 16222.133333333333,
+                "I_zz": 17020.116666666665,
+                "F_brake_N": 19927.1128,
+                "F_lat_N": 12454.4455,
+                "M_tip_brake_Nm": 7970.845119999999,
+                "M_tip_lat_Nm": 4981.7782
+              },
+              "H7": {
+                "I_xx": 1068.9166666666665,
+                "I_yy": 31462.133333333335,
+                "I_zz": 32260.11666666667,
+                "F_brake_N": 19927.1128,
+                "F_lat_N": 12454.4455,
+                "M_tip_brake_Nm": 7970.845119999999,
+                "M_tip_lat_Nm": 4981.7782
+              }
+            }
+          },
+          "aerodynamics": {
+            "speed_kmh": 100,
+            "F_drag_N": 2988.7731481481483,
+            "P_drag_kW": 83.02147633744856
+          },
+          "crosswind": {
+            "speed_m_s": 22.4,
+            "F_wind_N": 13564.689599999998,
+            "M_wind_Nm": 36217.721231999996,
+            "h_cg_total_m": 1.5996172384462717,
+            "lateral_cg_m": -0.0018712787071165297,
+            "cg_shift_m": 0.013468682175580206,
+            "SRT_still_g": 0.5720118400879144,
+            "SRT_rigid_g": 0.5065514015130048,
+            "SRT_g": 0.49696163183935677,
+            "wheel_lift_risk": true
+          },
+          "violation_type": "bridge_overload",
+          "stress_warning": true
+        },
+        "axle_weights_verified": false
+      }
+    }
+  ],
+  "carbon_cases": [
+    {
+      "name": "co2_2_to_1",
+      "inputs": {
+        "baseline_trucks": 2,
+        "trucks": 1,
+        "lane_km": 1000,
+        "mpg": 7,
+        "payload_kg": 10000
+      },
+      "expected": {
+        "label": "Modeled from EPA 10.180 kg CO2/US gal and illustrative GLEC-style WTW reference (1.20x). Assumed MPG and distance, not a carrier-audited Scope 3 certificate.",
+        "modeled": true,
+        "lane_km": 1000,
+        "mpg": 7,
+        "ttw_kg_per_gal": 10.18,
+        "wtw_kg_per_gal": 12.216,
+        "payload_kg": 10000,
+        "baseline_trucks": 2,
+        "trucks": 1,
+        "gallons_used": 88.76731317676199,
+        "intensity_g_co2_per_ton_mile": 131.93058076,
+        "comparison_available": true,
+        "trucks_saved": 1,
+        "baseline_intensity_g_co2_per_ton_mile": 263.86116152,
+        "gallons_saved": 88.76731317676199,
+        "liters_saved": 336.0208333333333,
+        "co2_ttw_kg_saved": 903.651248139437,
+        "co2e_wtw_kg_saved": 1084.3814977673244
+      }
+    },
+    {
+      "name": "co2_1_to_1",
+      "inputs": {
+        "baseline_trucks": 1,
+        "trucks": 1,
+        "lane_km": 160.9344,
+        "mpg": 10,
+        "payload_kg": 10000
+      },
+      "expected": {
+        "label": "Modeled from EPA 10.180 kg CO2/US gal and illustrative GLEC-style WTW reference (1.20x). Assumed MPG and distance, not a carrier-audited Scope 3 certificate.",
+        "modeled": true,
+        "lane_km": 160.9344,
+        "mpg": 10,
+        "ttw_kg_per_gal": 10.18,
+        "wtw_kg_per_gal": 12.216,
+        "payload_kg": 10000,
+        "baseline_trucks": 1,
+        "trucks": 1,
+        "gallons_used": 10.0,
+        "intensity_g_co2_per_ton_mile": 92.35140653200001,
+        "comparison_available": true,
+        "trucks_saved": 0,
+        "baseline_intensity_g_co2_per_ton_mile": 92.35140653200001,
+        "gallons_saved": 0.0,
+        "liters_saved": 0.0,
+        "co2_ttw_kg_saved": 0.0,
+        "co2e_wtw_kg_saved": 0.0
+      }
+    },
+    {
+      "name": "co2_1_to_2",
+      "inputs": {
+        "baseline_trucks": 1,
+        "trucks": 2,
+        "lane_km": 160.9344,
+        "mpg": 10,
+        "payload_kg": 10000
+      },
+      "expected": {
+        "label": "Modeled from EPA 10.180 kg CO2/US gal and illustrative GLEC-style WTW reference (1.20x). Assumed MPG and distance, not a carrier-audited Scope 3 certificate.",
+        "modeled": true,
+        "lane_km": 160.9344,
+        "mpg": 10,
+        "ttw_kg_per_gal": 10.18,
+        "wtw_kg_per_gal": 12.216,
+        "payload_kg": 10000,
+        "baseline_trucks": 1,
+        "trucks": 2,
+        "gallons_used": 20.0,
+        "intensity_g_co2_per_ton_mile": 184.70281306400003,
+        "comparison_available": true,
+        "trucks_saved": -1,
+        "baseline_intensity_g_co2_per_ton_mile": 92.35140653200001,
+        "gallons_saved": -10.0,
+        "liters_saved": -37.85411784,
+        "co2_ttw_kg_saved": -101.8,
+        "co2e_wtw_kg_saved": -122.16
       }
     }
   ]

@@ -5,6 +5,7 @@ from pathlib import Path
 from .verifier import verify
 from .manifest import equipment, heavy_freight
 from .solvers import MinerA_FFD, MinerD_Cheater
+from .carbon import savings
 
 
 def cases():
@@ -89,8 +90,31 @@ def cases():
         yield case(name,[a,b],[place(a,5416,676),place(b,5416,676,800)],
                    suspension=name,**equipment())
 
+    for left,right,gap,label in (
+            ("3","5.1",1000,"hazmat_X"),("3","8",599,"hazmat_O_599"),
+            ("3","8",600,"hazmat_O_600"),("8","FOOD_PHARMA",999,"hazmat_food_999"),
+            ("8","FOOD_PHARMA",1000,"hazmat_food_1000")):
+        a,b = dict(unit(),hazmat_class=left),dict(unit("b"),hazmat_class=right)
+        yield case(label,[a,b],[place(a),place(b,20+gap)],(40+gap,100,100))
+
+    a = dict(unit(size=(100,100,50),kg=100),lashing_capacity_daN=51)
+    for profile in ("flat_interstate","i80_donner_pass","i80_donner_pass_east","i70_eisenhower"):
+        yield case("grade_"+profile,[a],[place(a,100)],(300,100,100),grade_profile=profile)
+    for kg in (2500,2540):
+        m = heavy_freight()
+        for b in m["boxes"]:
+            b["kg"] = kg
+        layout = [place(b,2200+1000*i,126) for i,b in enumerate(m["boxes"])]
+        yield dict(name="bridge_inner_"+str(kg),manifest=m,layout=layout,expected=verify(m,layout))
+
+
+def carbon_cases():
+    for base,trucks,km,mpg in ((2,1,1000,7),(1,1,160.9344,10),(1,2,160.9344,10)):
+        inputs = dict(baseline_trucks=base,trucks=trucks,lane_km=km,mpg=mpg,payload_kg=10000)
+        yield dict(name=f"co2_{base}_to_{trucks}",inputs=inputs,expected=savings(**inputs))
+
 
 if __name__ == "__main__":
     out = Path(__file__).resolve().parents[1]/"exports"/"verifier_vectors.json"
-    out.write_text(json.dumps(dict(schema_version=1, cases=list(cases())),
+    out.write_text(json.dumps(dict(schema_version=1, cases=list(cases()),carbon_cases=list(carbon_cases())),
                               allow_nan=False,indent=2)+"\n",encoding="utf-8")

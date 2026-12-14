@@ -1,8 +1,9 @@
 /**
- * PackTensor Stage 5.9 SSOT Data Contract
+ * PackTensor Stage 5.10 SSOT Data Contract
  *
  * Backed by `src/data/epochs.json` exported from the PackTensor Python
- * validator & solver suite (9 physical laws + Class-8 vehicle dynamics, 46/46 Python-TS parity).
+ * validator & solver suite (10 physical laws + Class-8 vehicle dynamics, 23 U.S.C. §127 Bridge Formula,
+ * Corridor Grades, EPA/GLEC CO2 & Real-World Benchmarks, 57+3 = 60 Python-TS parity vectors).
  */
 
 export type CargoClass = 'heavy' | 'standard' | 'fragile' | 'cold';
@@ -31,15 +32,52 @@ export type BlockingDirection = '-x' | '+x' | '-y' | '+y';
 
 export type BlockingFlags = Record<BlockingDirection, boolean>;
 
+export type HazmatClass =
+  | 'NONE'
+  | 'FOOD_PHARMA'
+  | '2.1'
+  | '3'
+  | '5.1'
+  | '6.1_PG1_ZA'
+  | '8';
+
+export type GradeProfileId =
+  | 'flat_interstate'
+  | 'i80_donner_pass'
+  | 'i80_donner_pass_east'
+  | 'i70_eisenhower';
+
+export interface GradeProfileSpec {
+  grade_pct: number;
+  cos_theta: number;
+  sin_theta: number;
+  braking_g: number;
+}
+
+export interface RoadGradeReport extends GradeProfileSpec {
+  profile: GradeProfileId;
+}
+
+export interface GradeComparisonEntry extends GradeProfileSpec {
+  valid: boolean;
+  violation_type: string | null;
+  offending_box_ids: string[];
+  forward_lashing_daN: number;
+  min_friction_margin_g: number | null;
+}
+
 export interface RoadUnitSecurement {
   blocking: BlockingFlags;
   lashing_daN: number;
+  longitudinal_slip_margin_g?: number;
+  forward_lashing_daN?: number;
 }
 
 export interface RoadSecurementReport {
   enabled: boolean;
   units: Record<string, RoadUnitSecurement>;
   lashing_daN: number;
+  grade: RoadGradeReport;
 }
 
 export interface LoadingStep {
@@ -151,9 +189,25 @@ export interface CrosswindReport {
   wheel_lift_risk: boolean;
 }
 
+export interface BridgeGroupReport {
+  L_ft: number;
+  N: number;
+  formula_lb: number;
+  bridge_limit_lb: number;
+  bridge_limit_kg: number;
+  actual_kg: number;
+  pass: boolean;
+}
+
+export interface BridgeReport {
+  groups: Record<string, BridgeGroupReport>;
+  passed: boolean;
+}
+
 export interface FuelStateReport {
   axles: AxleWeightsReport;
   tires: TiresReport;
+  bridge: BridgeReport;
   crosswind: CrosswindReport;
   passed: boolean;
 }
@@ -232,12 +286,14 @@ export interface DriveCycleReport {
 
 export interface VehicleDynamicsReport {
   axle_weights_verified: boolean;
+  bridge: BridgeReport;
   axles: AxleWeightsReport;
   tires: TiresReport;
   fuel_states: {
     departure: FuelStateReport;
     arrival: FuelStateReport;
   };
+  grade?: RoadGradeReport;
   suspension: SuspensionType;
   suspensions: Record<SuspensionType, SuspensionProfileReport>;
   drive_cycle: DriveCycleReport;
@@ -248,6 +304,71 @@ export interface VehicleDynamicsReport {
   crosswind: CrosswindReport;
   violation_type: string | null;
   stress_warning: boolean;
+}
+
+export interface CarbonSavingsReport {
+  label: string;
+  modeled: boolean;
+  lane_km: number;
+  mpg: number;
+  ttw_kg_per_gal: number;
+  wtw_kg_per_gal: number;
+  payload_kg: number;
+  baseline_trucks: number | null;
+  trucks: number;
+  gallons_used: number;
+  intensity_g_co2_per_ton_mile: number;
+  comparison_available: boolean;
+  reason?: string;
+  trucks_saved?: number;
+  baseline_intensity_g_co2_per_ton_mile?: number;
+  gallons_saved?: number;
+  liters_saved?: number;
+  co2_ttw_kg_saved?: number;
+  co2e_wtw_kg_saved?: number;
+}
+
+export interface RealBenchmarkMinerStats {
+  items_packed: number;
+  bins_used: number;
+  verified_bins: number;
+  first_bin_fill_rate: number;
+  max_bins_per_order: number;
+  fill_rate: number;
+  verify_ms_median: number;
+  rejected_proposals: number;
+}
+
+export interface RealBenchmarkDataset {
+  source_url: string;
+  raw_sha256: string;
+  sample_sha256?: string;
+  dataset_sha256: string;
+  citation: string;
+  license: string;
+  license_url: string;
+  container: [number, number, number];
+  kind: string;
+  selection: string;
+  assumptions: string;
+  order_count: number;
+  miners: Record<'A' | 'B' | 'C', RealBenchmarkMinerStats>;
+}
+
+export interface RealBenchmarksReport {
+  datasets: {
+    bed_bpp: RealBenchmarkDataset;
+    wtpack: RealBenchmarkDataset;
+  };
+  method: string;
+}
+
+export interface StandaloneHazmatReceipt {
+  violationType: string;
+  verifyMsMedian: number;
+  maxMs: number;
+  samplesCount: number;
+  offendingBoxIds: string[];
 }
 
 export interface CruiseComparison {
@@ -270,6 +391,13 @@ export interface StandaloneAxleOverloadReceipt {
 }
 
 export interface StandardsCitations {
+  '49 CFR 177.848'?: string;
+  '49 CFR 177.841'?: string;
+  '23 USC 127'?: string;
+  'EPA diesel'?: string;
+  'GLEC methodology'?: string;
+  'Caltrans Donner 3-6%'?: string;
+  'CDOT Eisenhower west descent'?: string;
   '49 CFR 393.102': string;
   '23 CFR 658.17': string;
   '295/75R22.5 G cold pressure'?: string;
@@ -299,6 +427,7 @@ export interface RawBoxSpec {
   stop_seq?: number;
   material?: FrictionMaterial | string;
   lashing_capacity_daN?: number;
+  hazmat_class?: HazmatClass | string;
 }
 
 export interface RawPlacement {
@@ -319,6 +448,7 @@ export interface RawManifest {
   vehicle_profile?: string | boolean;
   suspension?: SuspensionType;
   cab_type?: CabType;
+  grade_profile?: GradeProfileId | string;
   max_payload_kg?: number;
   reefer_max_load_height_mm?: number;
   lashing_capacity_daN?: number;
@@ -347,6 +477,10 @@ export interface RawVerificationResult {
   vehicle_dynamics?: VehicleDynamicsReport;
   direction?: BlockingDirection;
   lashing_daN?: number;
+  grade_profile?: string;
+  slip_margin_daN?: number;
+  min_gap_mm?: number;
+  horizontal_gap_squared_mm2?: number;
   top_mm?: number;
   limit_mm?: number;
   obstruction?: 'rear' | 'above';
@@ -447,6 +581,16 @@ export interface LifoViolation {
   obstruction: 'rear' | 'above';
 }
 
+export interface HazmatViolation {
+  kind:
+    | 'invalid_hazmat_class'
+    | 'hazmat_segregation_prohibited'
+    | 'hazmat_separation_violation';
+  boxIds: string[];
+  minGapMm?: number;
+  horizontalGapSquaredMm2?: number;
+}
+
 export interface SupportEdge {
   upperId: string;
   lowerId: string; // 'FLOOR' if resting on container floor
@@ -463,12 +607,14 @@ export type InvariantKey =
   | 'uniqueness'
   | 'road_securement'
   | 'reefer_airflow'
-  | 'lifo_sequence';
+  | 'lifo_sequence'
+  | 'hazmat_segregation';
 
 export interface InvariantStatus {
   key: InvariantKey;
   label: string;
   standardTag: string;
+  naLabel?: string;
   passed: boolean;
   applicable: boolean;
   detail: string;
@@ -500,6 +646,7 @@ export interface VerificationResult {
   roadViolation: RoadViolation | null;
   reeferViolation: ReeferViolation | null;
   lifoViolation: LifoViolation | null;
+  hazmatViolation: HazmatViolation | null;
   roadSecurement: RoadSecurementReport;
   boundsViolationIds: string[];
   cloneOfUid: string | null;
@@ -600,6 +747,9 @@ export interface PackingScenario {
   sybilInvariance: SybilInvarianceReport | null;
   cruiseComparison: CruiseComparison | null;
   vehicleDynamics: VehicleDynamicsReport | null;
+  carbon: CarbonSavingsReport | null;
+  gradeProfiles: Record<GradeProfileId, GradeComparisonEntry> | null;
+  laws10Status: Record<string, string> | null;
 }
 
 export interface ChainSnapshot {
@@ -623,10 +773,13 @@ export interface PackTensorEpochDataset {
   mode: string;
   syntheticCargo: boolean;
   laws9: string[];
+  laws10: string[];
   standardsCitations: StandardsCitations;
   referenceFreightRates: ReferenceFreightRates;
   chain: ChainSnapshot;
   benchmark: BenchmarkStats;
+  realBenchmarks: RealBenchmarksReport | null;
   standaloneAxleOverload: StandaloneAxleOverloadReceipt | null;
+  standaloneHazmatSegregation: StandaloneHazmatReceipt | null;
   scenarios: Record<ScenarioId, PackingScenario>;
 }

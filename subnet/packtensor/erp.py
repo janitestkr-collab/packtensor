@@ -11,6 +11,13 @@ from .verifier import LAWS, verify
 
 
 STANDARDS = {
+    "49 CFR 177.848": "https://www.law.cornell.edu/cfr/text/49/177.848",
+    "49 CFR 177.841": "https://www.law.cornell.edu/cfr/text/49/177.841",
+    "23 USC 127": "https://www.law.cornell.edu/uscode/text/23/127",
+    "EPA diesel": "https://www.epa.gov/energy/greenhouse-gas-equivalencies-calculator-calculations-and-references",
+    "GLEC methodology": "https://www.smartfreightcentre.org/documents/328/GLEC_FRAMEWORK_v3_UPDATED_02_04_24.pdf",
+    "Caltrans Donner 3-6%": "https://dot.ca.gov/-/media/dot-media/documents/operation-snowflake-flyer-20191224-a11y.pdf",
+    "CDOT Eisenhower west descent": "https://www.codot.gov/safety/traffic-safety/assets/manuals/truck_parking_guide.pdf#page=11",
     "49 CFR 393.102": "https://www.law.cornell.edu/cfr/text/49/393.102",
     "23 CFR 658.17": "https://www.law.cornell.edu/cfr/text/23/658.17",
     "295/75R22.5 G cold pressure": "https://www.doublecointires.com/wp-content/uploads/DC-TBR-LOAD-INFLATION-CHARTS-2025-English.pdf#page=3",
@@ -21,7 +28,9 @@ STANDARDS = {
     "scope": ("Model inputs from REAL_LOGISTICS_SPEC.md include equipment dimensions, load line, "
               "friction and blocking thresholds. Class-8 estimates use REAL_VEHICLE_DYNAMICS_SPEC.md. "
               "Static tire ratings gate acceptance. Check stress_warning for modeled cornering overload "
-              "or wheel lift. No axle-scale, bridge formula, tiedown rating or compliance certification."),
+              "or wheel lift. Bridge calculation assumes equal tandem split. Hazmat pair rules and "
+              "600/1000 mm buffers are conservative project policy. Grade profiles are modeled "
+              "scenarios including an unverified 7.5% stress case. No compliance certification."),
 }
 RATES = {
     "reference_only": True, "unit": "USD/40ft FEU", "live": False,
@@ -44,7 +53,7 @@ def integer(value):
 
 
 def add(boxes, sku, qty, dims, kg, *, limit=0, rotations=2, stop=1,
-        material="carton_on_plywood", kind="carton"):
+        material="carton_on_plywood", kind="carton", hazmat_class="NONE"):
     qty = integer(qty)
     if not 1 <= qty <= 40-len(boxes) or not isinstance(sku, str) or not sku.strip():
         raise ValueError("invalid SKU or quantity")
@@ -57,6 +66,8 @@ def add(boxes, sku, qty, dims, kg, *, limit=0, rotations=2, stop=1,
         boxes.append(dict(id=key, size=list(map(integer, dims)), kg=integer(kg),
                           max_load_kg=integer(limit), rotations=integer(rotations),
                           stop_seq=integer(stop), material=material, item_class=kind))
+        if hazmat_class != "NONE":
+            boxes[-1]["hazmat_class"] = hazmat_class
 
 
 def shipment(name, boxes, cold=False):
@@ -74,7 +85,7 @@ def parse_csv(raw):
         raise ValueError("expected CSV text")
     reader = csv.DictReader(io.StringIO(raw.lstrip("\ufeff"), newline=""), strict=True)
     try:
-        if sorted(reader.fieldnames or []) != sorted(CSV_FIELDS):
+        if sorted(reader.fieldnames or []) not in (sorted(CSV_FIELDS),sorted(CSV_FIELDS+["hazmat_class"])):
             raise ValueError("invalid WMS header")
         boxes = []
         for row in reader:
@@ -82,7 +93,7 @@ def parse_csv(raw):
                 raise ValueError("invalid WMS row")
             add(boxes, row["id"], row["qty"], [row[k] for k in CSV_FIELDS[2:5]], row["kg"],
                 limit=row["max_load_kg"], rotations=row["rotations"], stop=row["stop_seq"],
-                material=row["material"], kind=row["item_class"])
+                material=row["material"], kind=row["item_class"], hazmat_class=row.get("hazmat_class","NONE"))
     except csv.Error as exc:
         raise ValueError("invalid WMS CSV") from exc
     return shipment("WMS shipment", boxes)
@@ -108,7 +119,7 @@ def parse_shopify(raw):
         add(boxes, line["sku"], line["quantity"], line["dimensions_mm"], (grams+999)//1000,
             limit=0 if line.get("fragile") else line.get("max_load_kg", 0),
             stop=line.get("stop_seq", 1), material=line.get("material", "carton_on_plywood"),
-            kind="fragile" if line.get("fragile") else "carton")
+            kind="fragile" if line.get("fragile") else "carton", hazmat_class=line.get("hazmat_class","NONE"))
     return shipment(str(order["order_id"]), boxes)
 
 
@@ -177,9 +188,9 @@ def ingest(data):
         raise ValueError("expected format and one payload")
     m = PARSERS[fmt](data.get("data", data.get("payload")))
     if data.keys() - {"format", "data", "payload", "max_payload_kg", "reefer_max_load_height_mm",
-                      "cab_type", "suspension"}:
+                      "cab_type", "suspension", "grade_profile"}:
         raise ValueError("unexpected overrides")
-    for key in ("cab_type", "suspension"):
+    for key in ("cab_type", "suspension", "grade_profile"):
         if key in data:
             m[key] = data[key]
     for key in ("max_payload_kg", "reefer_max_load_height_mm"):
@@ -234,9 +245,13 @@ def loading_steps(manifest, layout, verdict):
     return steps
 
 
-def law_results(manifest, verdict):
+def law_results(manifest, verdict, *, include_hazmat=False):
     """Call only after successful geometry verification and duplicate settlement."""
     laws = dict.fromkeys(LAWS, "passed")
+    if include_hazmat:
+        active = any(b.get("hazmat_class","NONE") != "NONE" and b["id"] not in verdict["stranded"]
+                     for b in manifest["boxes"])
+        laws["hazmat_segregation"] = "passed" if active else "not_applicable"
     if not verdict["road_securement"]["enabled"]:
         laws["road_securement"] = "not_applicable"
     if "reefer_max_load_height_mm" not in manifest:

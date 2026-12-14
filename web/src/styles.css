@@ -1798,6 +1798,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -1897,6 +1898,95 @@
     font-size: 11px;
     line-height: 1.45;
     color: var(--ink-secondary);
+  }
+
+  /* Compact Semantic Tables (23 U.S.C. §127 Bridge Formula & Real Benchmarks) */
+  .data-table-wrap {
+    width: 100%;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    border-block: 1px solid var(--hairline-soft);
+  }
+
+  .compact-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    color: var(--ink-primary);
+  }
+
+  .compact-table thead th {
+    padding: 4px 8px;
+    text-align: start;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    background-color: var(--surface-subtle);
+    border-block-end: 1px solid var(--hairline);
+    white-space: nowrap;
+  }
+
+  .compact-table tbody th,
+  .compact-table tbody td {
+    padding: 4px 8px;
+    text-align: start;
+    font-weight: 500;
+    border-block-end: 1px solid var(--hairline-soft);
+    white-space: nowrap;
+  }
+
+  .compact-table tbody th {
+    color: var(--ink-secondary);
+  }
+
+  .compact-table tbody tr:last-child th,
+  .compact-table tbody tr:last-child td {
+    border-block-end: 0;
+  }
+
+  .compact-table__val--emerald {
+    color: var(--emerald);
+    font-weight: 600;
+  }
+
+  .compact-table__val--crimson {
+    color: var(--crimson);
+    font-weight: 600;
+  }
+
+  /* Corridor Mountain Grade 4-Button Selector */
+  .vd-grade-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .vd-grade-btn {
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--hairline);
+    background-color: var(--surface-subtle);
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-align: center;
+    line-height: 1.25;
+    transition:
+      border-color var(--dur-fast) var(--ease-studio),
+      background-color var(--dur-fast) var(--ease-studio),
+      color var(--dur-fast) var(--ease-studio);
+  }
+
+  .vd-grade-btn:hover:not([aria-pressed='true']) {
+    border-color: var(--hairline-strong);
+    color: var(--ink-primary);
+  }
+
+  .vd-grade-btn[aria-pressed='true'] {
+    border-color: var(--hairline-active);
+    background-color: var(--surface-island);
+    color: var(--ink-primary);
+    font-weight: 600;
   }
 
   .proof-sheet {
@@ -2579,6 +2669,10 @@
 
     .vd-inertia-grid {
       grid-template-columns: 1fr;
+    }
+
+    .vd-grade-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 

@@ -2,12 +2,17 @@ import type {
   AerodynamicsReport,
   AxleLimitsKg,
   AxleWeightsReport,
+  BridgeGroupReport,
+  BridgeReport,
   CabType,
+  CarbonSavingsReport,
   CrosswindReport,
   DriveCycleReport,
   FloorBearingReport,
   FuelPct,
   FuelStateReport,
+  GradeProfileId,
+  GradeProfileSpec,
   InertiaBoxForces,
   InertiaReport,
   LashingReport,
@@ -23,11 +28,12 @@ import type {
 } from '../data/schema';
 
 /**
- * Exact Python-TS parity port of `subnet/packtensor/vehicle_dynamics.py`.
- * Class-8 screening model: two-beam FHWA 23 CFR §658.17 axles, Double Coin
- * 295/75R22.5 Load Range G tires, ASTM D4169-16 PSD (air-ride vs leaf-spring),
- * ISO 1496-1 floor bearing & lashing rings, parallel-axis inertia tensor,
- * SAE J1252 cruise drag, and 50 mph crosswind SRT screening.
+ * Exact Python-TS parity port of `subnet/packtensor/vehicle_dynamics.py` & `carbon.py`.
+ * Class-8 screening model: two-beam FHWA 23 CFR §658.17 axles, 23 U.S.C. §127 10-group
+ * Federal Bridge Formula B, Interstate mountain corridor grades (0% / 6.0% / 7.0% / 7.5%),
+ * EPA SmartWay & GLEC WTW diesel/CO2 accounting, Double Coin 295/75R22.5 Load Range G tires,
+ * ASTM D4169-16 PSD (air-ride vs leaf-spring), ISO 1496-1 floor bearing & lashing rings,
+ * parallel-axis inertia tensor, SAE J1252 cruise drag, and 50 mph crosswind SRT screening.
  */
 
 export const G = 9.80665;
@@ -75,6 +81,195 @@ const SPEED = 100 / 3.6;
 const DRAG = 0.5 * 1.225 * 0.62 * 10.2 * SPEED * SPEED;
 const WIND = 0.5 * 1.225 * 1.25 * 35.31 * 22.4 * 22.4;
 const WIND_MOMENT = WIND * 2.67;
+
+// Positive downhill slope is rise/run. 7.5% is an additional stress scenario.
+export const GRADES: Record<GradeProfileId, number> = {
+  flat_interstate: 0.0,
+  i80_donner_pass: 6.0,
+  i80_donner_pass_east: 7.5,
+  i70_eisenhower: 7.0,
+};
+
+export const GRADE_ORDER: GradeProfileId[] = [
+  'flat_interstate',
+  'i80_donner_pass',
+  'i70_eisenhower',
+  'i80_donner_pass_east',
+];
+
+function buildGrade(percent: number): GradeProfileSpec {
+  const slope = percent / 100;
+  const normal = 1 / Math.sqrt(1 + slope * slope);
+  return {
+    grade_pct: percent,
+    cos_theta: normal,
+    sin_theta: slope * normal,
+    braking_g: 0.8 + slope * normal,
+  };
+}
+
+export const GRADE_PROFILES: Record<GradeProfileId, GradeProfileSpec> = {
+  flat_interstate: buildGrade(GRADES.flat_interstate),
+  i80_donner_pass: buildGrade(GRADES.i80_donner_pass),
+  i80_donner_pass_east: buildGrade(GRADES.i80_donner_pass_east),
+  i70_eisenhower: buildGrade(GRADES.i70_eisenhower),
+};
+
+export function bridgeLimitLb(lengthFt: number, n: number): number {
+  if (!(lengthFt > 0) || !Number.isInteger(n) || n < 2) {
+    throw new Error('Invalid axle group');
+  }
+  return 500 * (Math.floor((lengthFt * n) / (n - 1) + 0.5) + 12 * n + 36);
+}
+
+interface BridgeGroupGeometry {
+  i: number;
+  end: number;
+  key: string;
+  limits: {
+    L_ft: number;
+    N: number;
+    formula_lb: number;
+    bridge_limit_lb: number;
+    bridge_limit_kg: number;
+  };
+}
+
+function buildBridgeGeometry(): BridgeGroupGeometry[] {
+  // Axle positions in tenths of mm. WB and REAR locate tandem centers.
+  const drive = WB * 10;
+  const trailer = (WB - FIFTH + SPAN) * 10;
+  const half = 6477; // 4.25 ft / 2
+  const positions = [0, drive - half, drive + half, trailer - half, trailer + half];
+  const out: BridgeGroupGeometry[] = [];
+  for (let i = 0; i < 4; i++) {
+    for (let j = i + 1; j < 5; j++) {
+      const length = (positions[j] - positions[i]) / 3048;
+      const n = j - i + 1;
+      const formula = bridgeLimitLb(length, n);
+      let limit = Math.min(formula, 80000);
+      if ((i === 1 && j === 2) || (i === 3 && j === 4)) {
+        limit = 34000;
+      }
+      if (i === 1 && j === 4 && length >= 36) {
+        limit = Math.max(limit, 68000);
+      }
+      out.push({
+        i,
+        end: j + 1,
+        key: `${i + 1}-${j + 1}`,
+        limits: {
+          L_ft: length,
+          N: n,
+          formula_lb: formula,
+          bridge_limit_lb: limit,
+          bridge_limit_kg: (limit * 45359237) / 100000000,
+        },
+      });
+    }
+  }
+  return out;
+}
+
+const BRIDGE_GEOMETRY = buildBridgeGeometry();
+
+export const BRIDGE_GROUP_ORDER: string[] = BRIDGE_GEOMETRY.map((g) => g.key);
+
+export function bridgeGroups(axles: AxleWeightsReport): BridgeReport {
+  const d = axles.drive_tandem_kg / 2;
+  const t = axles.trailer_tandem_kg / 2;
+  const loads = [axles.steer_kg, d, d, t, t];
+  const groups: Record<string, BridgeGroupReport> = {};
+  let passed = true;
+  for (const g of BRIDGE_GEOMETRY) {
+    let kg = 0;
+    for (let k = g.i; k < g.end; k++) {
+      kg += loads[k];
+    }
+    const ok = kg <= g.limits.bridge_limit_kg;
+    if (!ok) passed = false;
+    groups[g.key] = {
+      ...g.limits,
+      actual_kg: kg,
+      pass: ok,
+    };
+  }
+  return { groups, passed };
+}
+
+// EPA SmartWay ULSD Diesel (TTW) + illustrative GLEC-style WTW reference (1.20x)
+export const EPA_TTW_KG_PER_GAL = 10.18;
+export const GLEC_WTW_KG_PER_GAL = 12.216;
+export const CARBON_LABEL =
+  'Modeled from EPA 10.180 kg CO2/US gal and illustrative GLEC-style WTW reference (1.20x). Assumed MPG and distance, not a carrier-audited Scope 3 certificate.';
+
+export function validateCarbonLane(laneKm: number, mpg: number): void {
+  if (
+    typeof laneKm !== 'number' ||
+    typeof mpg !== 'number' ||
+    !Number.isFinite(laneKm) ||
+    !Number.isFinite(mpg) ||
+    laneKm <= 0 ||
+    mpg <= 0
+  ) {
+    throw new Error('Expected positive finite km and MPG');
+  }
+  const gals = laneKm / 1.609344 / mpg;
+  if (!(gals > 0 && gals < 1e290) || mpg < 1e-290) {
+    throw new Error('Unsupported lane scale');
+  }
+}
+
+export function carbonSavings(
+  baselineTrucks: number | null,
+  trucks: number,
+  payloadKg: number,
+  laneKm = 1000,
+  mpg = 7,
+): CarbonSavingsReport {
+  validateCarbonLane(laneKm, mpg);
+  if (
+    !Number.isInteger(trucks) ||
+    trucks < 1 ||
+    (baselineTrucks !== null && (!Number.isInteger(baselineTrucks) || baselineTrucks < 1)) ||
+    typeof payloadKg !== 'number' ||
+    !Number.isFinite(payloadKg) ||
+    payloadKg <= 0
+  ) {
+    throw new Error('Invalid fleet');
+  }
+  const gallons = laneKm / 1.609344 / mpg;
+  const intensity = 10180 / mpg / (payloadKg / 907.18474);
+  const base: CarbonSavingsReport = {
+    label: CARBON_LABEL,
+    modeled: true,
+    lane_km: laneKm,
+    mpg,
+    ttw_kg_per_gal: EPA_TTW_KG_PER_GAL,
+    wtw_kg_per_gal: GLEC_WTW_KG_PER_GAL,
+    payload_kg: payloadKg,
+    baseline_trucks: baselineTrucks,
+    trucks,
+    gallons_used: trucks * gallons,
+    intensity_g_co2_per_ton_mile: trucks * intensity,
+    comparison_available: false,
+  };
+  if (baselineTrucks === null) {
+    return { ...base, comparison_available: false, reason: 'FFD baseline failed verification' };
+  }
+  const delta = baselineTrucks - trucks;
+  const saved = delta * gallons;
+  return {
+    ...base,
+    comparison_available: true,
+    trucks_saved: delta,
+    baseline_intensity_g_co2_per_ton_mile: baselineTrucks * intensity,
+    gallons_saved: saved,
+    liters_saved: saved * 3.785411784,
+    co2_ttw_kg_saved: saved * EPA_TTW_KG_PER_GAL,
+    co2e_wtw_kg_saved: saved * GLEC_WTW_KG_PER_GAL,
+  };
+}
 
 // Double Coin 295/75R22.5 load table, 90..110 psi. Project metric Load Range G endpoints.
 const TIRE_TABLES: Record<1 | 4, readonly number[]> = {
@@ -314,6 +509,7 @@ function evaluateCargo(
   const boxes = new Map(manifest.boxes.map((b) => [b.id, b]));
   const [cx, cy, cz] = verifiedResult.cog_mm ?? [0, 0, 0];
   const units = verifiedResult.road_securement?.units ?? {};
+  const braking = verifiedResult.road_securement?.grade?.braking_g ?? 0.8;
   const length = manifest.container[0];
   const loads =
     verifiedResult.load_kg && typeof verifiedResult.load_kg === 'object'
@@ -378,9 +574,9 @@ function evaluateCargo(
       I_xx: yy + zz,
       I_yy: xx + zz,
       I_zz: xx + yy,
-      F_brake_N: 0.8 * G * kg,
+      F_brake_N: braking * G * kg,
       F_lat_N: 0.5 * G * kg,
-      M_tip_brake_Nm: (0.8 * G * kg * h) / 2000,
+      M_tip_brake_Nm: (braking * G * kg * h) / 2000,
       M_tip_lat_Nm: (0.5 * G * kg * h) / 2000,
     };
   }
@@ -491,11 +687,14 @@ export function evaluateDriveCycle(
       wheel_lift_risk: effective <= 0.5,
     };
 
+    const bridge = bridgeGroups(ax);
+
     return {
       axles: ax,
       tires,
+      bridge,
       crosswind,
-      passed: ax.passed && tires.passed,
+      passed: ax.passed && tires.passed && bridge.passed,
     };
   };
 
@@ -507,8 +706,9 @@ export function evaluateDriveCycle(
   const tires = departure.tires;
   const crosswind = departure.crosswind;
 
-  const transfer = (0.8 * (ax.trailer_kg * DECK + sprungMoment) * 1000) / SPAN;
-  const steerGain = (0.8 * ax.tractor_kg * DECK * 1000) / WB + (transfer * FIFTH) / WB;
+  const demand = verifiedResult.road_securement?.grade?.braking_g ?? 0.8;
+  const transfer = (demand * (ax.trailer_kg * DECK + sprungMoment) * 1000) / SPAN;
+  const steerGain = (demand * ax.tractor_kg * DECK * 1000) / WB + (transfer * FIFTH) / WB;
 
   const braking = {
     pitch_transfer_kg: transfer,
@@ -559,9 +759,11 @@ export function evaluateDriveCycle(
 
   const axleOk = departure.axles.passed && arrival.axles.passed;
   const tireOk = departure.tires.passed && arrival.tires.passed;
+  const bridgeOk = departure.bridge.passed && arrival.bridge.passed;
 
   let violationType: string | null = null;
   if (!axleOk) violationType = 'axle_overload';
+  else if (!bridgeOk) violationType = 'bridge_overload';
   else if (!tireOk) violationType = 'tire_overload';
   else if (!floor.passed) violationType = 'floor_bearing';
   else if (!lashing.passed) violationType = 'lashing_overload';
@@ -576,10 +778,12 @@ export function evaluateDriveCycle(
   );
 
   return {
-    axle_weights_verified: axleOk,
+    axle_weights_verified: axleOk && bridgeOk,
+    bridge: departure.bridge,
     axles: ax,
     tires,
     fuel_states,
+    grade: verifiedResult.road_securement?.grade,
     suspension,
     suspensions: profiles,
     drive_cycle,

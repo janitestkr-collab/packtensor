@@ -30,8 +30,11 @@ def geometry(m, layout):
         a,b,c = p["size"]
         box = boxes[p["id"]]
         attrs = (z,a,b,c,box["item_class"],box["kg"],box["max_load_kg"],box["rotations"])
-        if "material" in box or "stop_seq" in box or "lashing_capacity_daN" in box:
+        if ("material" in box or "stop_seq" in box or "lashing_capacity_daN" in box
+                or box.get("hazmat_class","NONE") != "NONE"):
             attrs += (box.get("stop_seq", 1), box.get("material", ""), box.get("lashing_capacity_daN", -1))
+        if box.get("hazmat_class","NONE") != "NONE":
+            attrs += (box["hazmat_class"],)
         u,v = x-left,y-front
         r,s = right-x-a,back-y-b
         variants[0].append((u,v,attrs))

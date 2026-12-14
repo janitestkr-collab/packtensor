@@ -4,11 +4,14 @@ import {
   BlockingDirection,
   CabType,
   FuelPct,
+  GradeComparisonEntry,
+  GradeProfileId,
   LoadingStep,
   MinerId,
   PackingScenario,
   ReferenceFreightRates,
   StandaloneAxleOverloadReceipt,
+  StandaloneHazmatReceipt,
   VehicleDynamicsReport,
 } from '../data/schema';
 import {
@@ -19,8 +22,17 @@ import {
   parseErpPayload,
   triggerFileDownload,
 } from '../engine/erp';
-import { formatMaterialLabel, verifyRawLayout } from '../engine/verifier';
-import { evaluateDriveCycle } from '../engine/vehicleDynamics';
+import {
+  evaluateGradeProfiles,
+  formatMaterialLabel,
+  verifyRawLayout,
+} from '../engine/verifier';
+import {
+  BRIDGE_GROUP_ORDER,
+  GRADE_ORDER,
+  carbonSavings,
+  evaluateDriveCycle,
+} from '../engine/vehicleDynamics';
 
 export type ErpPlanTab = 'plan' | 'erp' | 'vehicle';
 
@@ -31,9 +43,24 @@ interface ErpPlanDrawerProps {
   activeMiner: MinerId;
   referenceRates: ReferenceFreightRates;
   standaloneAxleOverload: StandaloneAxleOverloadReceipt | null;
+  standaloneHazmat: StandaloneHazmatReceipt | null;
   loadingStepLimit: number | null;
   onLoadingStepLimitChange: (limit: number | null) => void;
 }
+
+const GRADE_LABELS: Record<GradeProfileId, string> = {
+  flat_interstate: 'Flat 0%',
+  i80_donner_pass: 'I-80 Donner 6%',
+  i70_eisenhower: 'I-70 Eisenhower 7%',
+  i80_donner_pass_east: 'I-80 East 7.5%',
+};
+
+const BRIDGE_GROUP_NOTES: Record<string, string> = {
+  '1-5': 'Overall',
+  '2-5': 'Inner',
+  '2-3': 'Drive',
+  '4-5': 'Trailer',
+};
 
 const LANE_LABELS: Record<string, string> = {
   FBX01: 'FBX01 China / USWC',
@@ -51,6 +78,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   activeMiner,
   referenceRates,
   standaloneAxleOverload,
+  standaloneHazmat,
   loadingStepLimit,
   onLoadingStepLimitChange,
 }) => {
@@ -62,6 +90,9 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   const [activeTab, setActiveTab] = useState<ErpPlanTab>('plan');
   const [cabType, setCabType] = useState<CabType>('day_cab');
   const [fuelPct, setFuelPct] = useState<FuelPct>(100);
+  const [gradeProfile, setGradeProfile] = useState<GradeProfileId>('flat_interstate');
+  const [laneKm, setLaneKm] = useState<number>(1000);
+  const [fleetMpg, setFleetMpg] = useState<number>(7);
   const [erpFormat, setErpFormat] = useState<ErpFormatId>('edi204');
   const [erpPayload, setErpPayload] = useState<string>(ERP_SAMPLES.edi204.payload);
 
@@ -107,6 +138,44 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
       ? vehicleReport.fuel_states.departure
       : vehicleReport.fuel_states.arrival
     : null;
+
+  // Live Corridor Grade comparison (SSOT for Winner C, exact Python-parity recompute for A/B)
+  const gradeProfilesMap: Record<GradeProfileId, GradeComparisonEntry> = useMemo(() => {
+    if (effectiveMinerId === 'beam_lns' && scenario.gradeProfiles) {
+      return scenario.gradeProfiles;
+    }
+    return evaluateGradeProfiles(scenario.manifest, activeSubmission.rawLayout);
+  }, [effectiveMinerId, scenario, activeSubmission.rawLayout]);
+
+  const activeGrade = gradeProfilesMap[gradeProfile];
+  const flatGrade = gradeProfilesMap.flat_interstate;
+  const gradeLashDelta = activeGrade.forward_lashing_daN - flatGrade.forward_lashing_daN;
+
+  // Live EPA SmartWay (10.180 kg CO2/gal TTW) & GLEC-style WTW (1.20x) carbon calculator
+  const totalManifestPayloadKg = useMemo(
+    () => scenario.manifest.boxes.reduce((acc, b) => acc + b.kg, 0),
+    [scenario.manifest.boxes],
+  );
+  const carbonReport = useMemo(() => {
+    const safeKm = Number.isFinite(laneKm) && laneKm > 0 ? Math.min(laneKm, 100000) : null;
+    const safeMpg = Number.isFinite(fleetMpg) && fleetMpg > 0 ? Math.min(fleetMpg, 100) : null;
+    if (safeKm === null || safeMpg === null || totalManifestPayloadKg <= 0) {
+      return null;
+    }
+    return carbonSavings(
+      scenario.miners.baseline_ffd.ssotTrucks,
+      scenario.miners.beam_lns.ssotTrucks,
+      totalManifestPayloadKg,
+      safeKm,
+      safeMpg,
+    );
+  }, [
+    laneKm,
+    fleetMpg,
+    totalManifestPayloadKg,
+    scenario.miners.baseline_ffd.ssotTrucks,
+    scenario.miners.beam_lns.ssotTrucks,
+  ]);
 
   // Live strict ERP parser preview matching `subnet/packtensor/erp.py`
   const erpResult = useMemo(() => {
@@ -979,6 +1048,321 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                         estimate, not a rollover certification).
                       </p>
                     </div>
+                  </section>
+
+                  {/* Section 4: 23 U.S.C. §127 10-Group Federal Bridge Formula B */}
+                  <section className="proof-section">
+                    <div className="proof-section__head">
+                      <h3 className="proof-section__title">
+                        Federal Bridge Formula B (23 U.S.C. §127)
+                      </h3>
+                      <span
+                        className={`proof-status mono ${
+                          activeFuelState.bridge.passed
+                            ? 'proof-status--emerald'
+                            : 'proof-status--crimson'
+                        }`}
+                      >
+                        {
+                          BRIDGE_GROUP_ORDER.filter((k) => activeFuelState.bridge.groups[k]?.pass)
+                            .length
+                        }
+                        /{BRIDGE_GROUP_ORDER.length} Groups Pass
+                      </span>
+                    </div>
+
+                    <p className="erp-note">
+                      5-axle Class-8 consecutive axle groups at {fuelPct}% fuel (static equal
+                      tandem split; inner bridge 2-5 and overall 1-5 checked alongside tandems).
+                    </p>
+
+                    <div
+                      className="data-table-wrap"
+                      tabIndex={0}
+                      role="region"
+                      aria-label="23 U.S.C. 127 10-group Federal Bridge Formula table"
+                    >
+                      <table className="compact-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Group</th>
+                            <th scope="col" className="mono">
+                              Span (ft)
+                            </th>
+                            <th scope="col" className="mono">
+                              Actual (kg)
+                            </th>
+                            <th scope="col" className="mono">
+                              Limit (kg)
+                            </th>
+                            <th scope="col">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {BRIDGE_GROUP_ORDER.map((gk) => {
+                            const g = activeFuelState.bridge.groups[gk];
+                            if (!g) return null;
+                            const tag = BRIDGE_GROUP_NOTES[gk];
+                            return (
+                              <tr key={gk}>
+                                <th scope="row" className="mono">
+                                  {gk}
+                                  {tag ? ` (${tag})` : ''}
+                                </th>
+                                <td className="mono">{g.L_ft.toFixed(2)}</td>
+                                <td className="mono">{Math.round(g.actual_kg).toLocaleString()}</td>
+                                <td className="mono">
+                                  {Math.round(g.bridge_limit_kg).toLocaleString()}
+                                </td>
+                                <td
+                                  className={`mono ${
+                                    g.pass
+                                      ? 'compact-table__val--emerald'
+                                      : 'compact-table__val--crimson'
+                                  }`}
+                                >
+                                  {g.pass ? 'Pass' : 'Over'}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+
+                  {/* Section 5: Interstate Corridor Mountain Grade Selector */}
+                  <section className="proof-section">
+                    <div className="proof-section__head">
+                      <h3 className="proof-section__title">
+                        Corridor grade braking &amp; friction
+                      </h3>
+                      <span
+                        className={`proof-status mono ${
+                          activeGrade.valid ? 'proof-status--emerald' : 'proof-status--amber'
+                        }`}
+                      >
+                        {activeGrade.valid
+                          ? `${activeGrade.braking_g.toFixed(3)} g Pass`
+                          : `${activeGrade.braking_g.toFixed(3)} g Advisory`}
+                      </span>
+                    </div>
+
+                    <div
+                      className="vd-grade-grid"
+                      role="group"
+                      aria-label="Interstate corridor grade profile"
+                    >
+                      {GRADE_ORDER.map((gp) => (
+                        <button
+                          key={gp}
+                          type="button"
+                          className="vd-grade-btn"
+                          aria-pressed={gradeProfile === gp}
+                          onClick={() => setGradeProfile(gp)}
+                        >
+                          {GRADE_LABELS[gp]}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="step-focus-summary">
+                      <div className="step-focus-row">
+                        <span className="step-focus-key">
+                          Downhill demand (0.8g + g sin θ) / normal cos θ
+                        </span>
+                        <span className="step-focus-val mono">
+                          {activeGrade.braking_g.toFixed(3)} g / cos θ{' '}
+                          {activeGrade.cos_theta.toFixed(4)}
+                        </span>
+                      </div>
+                      <div className="step-focus-row">
+                        <span className="step-focus-key">Forward lashing demand (unblocked)</span>
+                        <span className="step-focus-val mono">
+                          {activeGrade.forward_lashing_daN.toLocaleString()} daN
+                          {gradeLashDelta > 0 ? ` (+${gradeLashDelta.toLocaleString()} daN vs Flat)` : ''}
+                        </span>
+                      </div>
+                      {activeGrade.min_friction_margin_g !== null && (
+                        <div className="step-focus-row">
+                          <span className="step-focus-key">Minimum friction margin</span>
+                          <span className="step-focus-val mono">
+                            {activeGrade.min_friction_margin_g.toFixed(3)} g
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {!activeGrade.valid && (
+                      <div
+                        className="vd-advisory"
+                        role="note"
+                        aria-label="Downhill corridor tipping advisory"
+                      >
+                        <div className="vd-advisory__head">
+                          <span className="vd-advisory__title">
+                            Downhill Grade Tipping Advisory ({GRADE_LABELS[gradeProfile]})
+                          </span>
+                          <span className="proof-status proof-status--amber mono">
+                            {activeGrade.violation_type ?? 'road_tipping'}
+                          </span>
+                        </div>
+                        <p className="vd-advisory__body">
+                          On {activeGrade.grade_pct.toFixed(1)}% descent, effective forward demand
+                          rises to <strong className="mono">{activeGrade.braking_g.toFixed(3)} g</strong>{' '}
+                          while deck normal drops to{' '}
+                          <strong className="mono">{activeGrade.cos_theta.toFixed(4)}</strong>.
+                          Unblocked unit{' '}
+                          <strong className="mono">
+                            {activeGrade.offending_box_ids.join(', ') || 'unit'}
+                          </strong>{' '}
+                          requires bulkhead blocking or supplemental top-over restraint before
+                          mountain descent (I-80 East 7.5% is an unverified stress case).
+                        </p>
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Section 6: EPA SmartWay & GLEC Diesel / CO2 Savings (Editable, Modeled Reference) */}
+                  <section className="proof-section">
+                    <div className="proof-section__head">
+                      <h3 className="proof-section__title">
+                        EPA SmartWay &amp; GLEC diesel / CO₂ savings
+                      </h3>
+                      <span className="proof-status proof-status--muted">Modeled Reference</span>
+                    </div>
+
+                    <p className="erp-note">
+                      Modeled from EPA 10.180 kg CO₂/US gal (TTW) and illustrative GLEC-style 1.20×
+                      WTW reference (12.216 kg/gal). Editable MPG and lane distance; not a
+                      carrier-audited Scope 3 certificate.
+                    </p>
+
+                    <div className="freight-inputs">
+                      <label className="freight-field" htmlFor="carbon-lane-km">
+                        <span className="freight-field__label">Lane distance (km)</span>
+                        <input
+                          id="carbon-lane-km"
+                          name="lane_km"
+                          type="number"
+                          inputMode="decimal"
+                          min={1}
+                          max={100000}
+                          step={50}
+                          className="freight-input mono"
+                          value={laneKm}
+                          onChange={(e) => setLaneKm(Number(e.target.value))}
+                        />
+                      </label>
+
+                      <label className="freight-field" htmlFor="carbon-mpg">
+                        <span className="freight-field__label">Fleet economy (MPG)</span>
+                        <input
+                          id="carbon-mpg"
+                          name="fleet_mpg"
+                          type="number"
+                          inputMode="decimal"
+                          min={1}
+                          max={100}
+                          step={0.5}
+                          className="freight-input mono"
+                          value={fleetMpg}
+                          onChange={(e) => setFleetMpg(Number(e.target.value))}
+                        />
+                      </label>
+                    </div>
+
+                    {carbonReport && carbonReport.comparison_available ? (
+                      <div className="step-focus-summary">
+                        <div className="step-focus-row">
+                          <span className="step-focus-key">
+                            Diesel avoided ({carbonReport.trucks_saved} truck saved)
+                          </span>
+                          <span className="step-focus-val step-focus-val--emerald mono">
+                            {(carbonReport.liters_saved ?? 0).toFixed(1)} L (
+                            {(carbonReport.gallons_saved ?? 0).toFixed(1)} US gal)
+                          </span>
+                        </div>
+                        <div className="step-focus-row">
+                          <span className="step-focus-key">EPA TTW CO₂ avoided (10.180 kg/gal)</span>
+                          <span className="step-focus-val step-focus-val--emerald mono">
+                            {(carbonReport.co2_ttw_kg_saved ?? 0).toFixed(1)} kg CO₂
+                          </span>
+                        </div>
+                        <div className="step-focus-row">
+                          <span className="step-focus-key">
+                            GLEC-style WTW ref (1.20×, 12.216 kg/gal)
+                          </span>
+                          <span className="step-focus-val mono">
+                            {(carbonReport.co2e_wtw_kg_saved ?? 0).toFixed(1)} kg CO₂e
+                          </span>
+                        </div>
+                        <div className="step-focus-row">
+                          <span className="step-focus-key">
+                            Freight intensity (FFD → Beam + LNS)
+                          </span>
+                          <span className="step-focus-val mono">
+                            {(carbonReport.baseline_intensity_g_co2_per_ton_mile ?? 0).toFixed(1)} →{' '}
+                            {carbonReport.intensity_g_co2_per_ton_mile.toFixed(1)} g CO₂/ton-mi
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="erp-error" role="alert">
+                        Enter positive finite lane distance (km) and fuel economy (MPG).
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Section 7: Law 10 — 49 CFR §177.848 & §177.841(e) Hazmat Segregation */}
+                  <section className="proof-section">
+                    <div className="proof-section__head">
+                      <h3 className="proof-section__title">
+                        Law 10: Hazmat segregation (49 CFR §177.848)
+                      </h3>
+                      <span className="proof-status proof-status--emerald">
+                        {scenario.laws10Status?.hazmat_segregation === 'passed'
+                          ? 'Active Pass'
+                          : 'Guard Armed (No Hazmat)'}
+                      </span>
+                    </div>
+
+                    <div className="step-focus-summary">
+                      <div className="step-focus-row">
+                        <span className="step-focus-key">Active manifest status</span>
+                        <span className="step-focus-val mono">
+                          {scenario.laws10Status?.hazmat_segregation === 'passed'
+                            ? 'All hazmat pairs segregated'
+                            : 'Non-hazmat manifest (Law 10 active)'}
+                        </span>
+                      </div>
+                      <div className="step-focus-row">
+                        <span className="step-focus-key">Policy matrix (conservative project rules)</span>
+                        <span className="step-focus-val mono">
+                          9 X-prohibited pairs, 600 / 1,000 mm O clearance
+                        </span>
+                      </div>
+                    </div>
+
+                    {standaloneHazmat && (
+                      <div className="vd-overload-receipt" role="note">
+                        <div className="vd-overload-receipt__head">
+                          <span className="vd-overload-receipt__title">
+                            Standalone Hazmat Attack (Class {standaloneHazmat.offendingBoxIds.join(' + ')})
+                          </span>
+                          <span className="proof-status proof-status--crimson mono">
+                            Rejected ({standaloneHazmat.violationType})
+                          </span>
+                        </div>
+                        <p className="vd-overload-receipt__body mono">
+                          49 CFR §177.848 / §177.841(e) conservative segregation rejected Class{' '}
+                          {standaloneHazmat.offendingBoxIds.join(' + ')} drums in{' '}
+                          {standaloneHazmat.verifyMsMedian.toFixed(3)} ms median (max{' '}
+                          {standaloneHazmat.maxMs.toFixed(3)} ms, n={standaloneHazmat.samplesCount},
+                          non-guaranteed worst-case).
+                        </p>
+                      </div>
+                    )}
                   </section>
                 </>
               )}

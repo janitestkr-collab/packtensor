@@ -98,7 +98,7 @@ The original native manifest is still supported. For example, in PowerShell:
   IDs must remain unique and at most 40 physical units may be requested.
   Missing product measurements require enrichment before submitting an order.
 
-The response has one `verification`, `laws_9` and `loading_sequence` per truck.
+The response has one `verification`, `laws_9`, `laws_10` and `loading_sequence` per truck.
 The sequence starts at step 1 with the last delivery, orders supports before
 upper units and keeps rear-entry paths open. Positions are minimum corners.
 Blocking flags describe the final loaded truck. The plan does not simulate
@@ -106,6 +106,80 @@ forklift turning, handling clearances or stability during intermediate moves.
 `reference_freight_rates` contains illustrative FBX and WCI ranges in USD per
 FEU from the supplied project specification. Index links identify the series.
 No live rate lookup or cost saving is implied.
+
+### Stage 5.10 profiles and lane estimates
+
+Raw boxes, Shopify lines and the optional WMS column support `hazmat_class`
+with `NONE` (default), `FOOD_PHARMA`, `2.1`, `3`, `5.1`, `6.1_PG1_ZA` or
+`8` (liquid). Classification is supplied by the shipper. The tenth rule
+screens pairs within each verified load. Any Zone A poison pair with
+another listed regulated class or food/pharma fails. Further prohibited
+pairs are 2.1 with 3 or 5.1, and 5.1 with 3 or 8. Class 8 needs 600 mm
+clearance from 2.1 and 3. Food/pharma needs 1,000 mm from 3, 5.1 and 8.
+Clearance uses shortest horizontal footprint distance regardless of height.
+These conservative business rules extend [49 CFR 177.848](https://www.law.cornell.edu/cfr/text/49/177.848)
+and [177.841](https://www.law.cornell.edu/cfr/text/49/177.841).
+For instance, 3 with 5.1 is O in the federal table and X here. Distances
+are policy thresholds. This screen cannot establish spill containment,
+subsidiary hazard compatibility or eligibility for packaging exceptions.
+The top-level replay has a dedicated `attacks.hazmat_segregation` case.
+Its `verify_ms` reports median reveal and settlement time over 100 independent
+inboxes. All timings, including scheduler outliers, appear in `samples_ms`.
+
+Optional top-level `grade_profile` selects `flat_interstate` (default),
+[`i80_donner_pass` at 6%](https://dot.ca.gov/-/media/dot-media/documents/operation-snowflake-flyer-20191224-a11y.pdf),
+[`i70_eisenhower` at 7% west of the tunnel](https://www.codot.gov/safety/traffic-safety/assets/manuals/truck_parking_guide.pdf#page=11)
+or `i80_donner_pass_east` at 7.5% (unverified stress scenario).
+The slope is tan θ. Forward demand is 0.8 + sin θ in g and available
+friction is μ cos θ. Explicit lashing limits apply even at floor level.
+Epoch `grade_profiles` reports potential demand even on tipping failures.
+
+Optional top-level `lane_km` and US `mpg` default to 1,000 and 7. Fleet
+`carbon` compares the selected plan with a verified FFD shipment for the
+same mass. Negative savings are retained. If FFD fails, savings are unavailable.
+Epochs compare A with C. The [EPA diesel factor](https://www.epa.gov/energy/greenhouse-gas-equivalencies-calculator-calculations-and-references)
+is 10.180 kg CO₂ per US gallon. The 12.216 kg CO₂e WTW value assumes
+a project-specific 20% uplift for illustration. [GLEC](https://www.smartfreightcentre.org/documents/328/GLEC_FRAMEWORK_v3_UPDATED_02_04_24.pdf)
+provides methodological context. The project claims no universal GLEC factor,
+SmartWay carrier measurement, ISO 14083 certification or Scope 3 audit.
+
+### Offline real-data replay
+
+From `subnet`, run `python -m packtensor.real_benchmarks --fetch-wtpack`
+once to fetch and SHA-256 check `wtpack1.txt` in ignored `../.cache/`.
+Subsequent runs omit the flag and verify that cached file offline.
+Only aggregate OR-Library metrics and provenance are exported. Selected
+instances and individual layouts stay in memory. To rebuild the checked-in
+BED-BPP sample, put [the original file](https://floriankagerer.github.io/assets/bed-bpp/bed-bpp_v1.json)
+and the [pinned MIT notice](https://raw.githubusercontent.com/floriankagerer/bed-bpp-env/10cc64118707ead95c1116e168e0cf98352d1536/LICENSE)
+in the same cache as `bed-bpp_v1.json` and `LICENSE`. Add `--extract` to
+verify the digests and regenerate only the BED-BPP sample.
+Then run `python -m packtensor.vectors` and
+`python -m packtensor.arena --replay-snapshot exports/epochs.json`.
+
+The [BED-BPP](https://floriankagerer.github.io/dataset/) subset uses 20
+warehouse orders from the 5–40 item Euro-pallet cohort. The modeled 32-ECT
+grocery carton scenario assumes a top load of `max(15, 5 × ceil(mass_kg))`
+kg. BED-BPP supplies no crush ratings and ECT alone cannot determine a
+carton's capacity. Each column respects height, cumulative load and 75%
+support. A orders cartons by footprint. B and C also try three coarser
+sorts and seeded weight/area restarts, retaining 3 of 48 and 8 of 512
+respectively by footprint. C can extend a wall beyond two columns.
+Budgets differ, so this measures end-to-end strategies at those budgets.
+
+[OR-Library wtpack1](https://people.brunel.ac.uk/~mastjjb/jeb/orlib/conloadinfo.html)
+provides five generated instances. For each type, choose the permitted
+upright axis with greatest attainable stack height, breaking ties in favor
+of height then width. Multiply the corresponding rating in kg/cm² by the
+base in cm² and round down. Individual masses round up to kg.
+
+Every solve sees the entire remaining shipment, with no window or chunking.
+The verifier checks each original box after expanding the columns.
+`first_bin_fill_rate` averages first loads over orders. `fill_rate` divides
+total item volume by the capacity of all verified bins including residuals.
+This multi-bin adaptation keeps a 26,480 kg payload cap and differs from
+the original single-container objective. Verification timings cover final
+bins. Only BED-BPP publishes per-order layout digests.
 
 ## Reading a replay
 
@@ -158,9 +232,13 @@ carries an additional 161 kg of fuel at both endpoints. The day cab places
 driver and gear at the LHD seat. The sleeper places 95 kg in the berth.
 `axle_weights_verified` covers modeled group reactions and GVW. The project
 uses a 5,443 kg steering cap, 15,422 kg per tandem and 36,287 kg gross.
-[23 CFR 658.17](https://www.law.cornell.edu/cfr/text/23/658.17) also requires
-bridge and individual axle checks. Scale readings, actual vehicle ratings
-and routing remain outside the simulation.
+For [23 USC 127](https://www.law.cornell.edu/uscode/text/23/127) the model
+splits each tandem equally at 4.25 ft spacing and checks all ten consecutive
+groups at each fuel level. Formula B uses actual spacing and rounds to the
+nearest 500 lb (ties up), with tandem and gross caps applied separately.
+The modeled inner span is under 36 ft, so the two-tandem exception does
+not apply. Scale readings, actual vehicle ratings and routing remain
+outside the simulation.
 
 Acceptance includes static single/dual tire demand, a 4,500 kg/m² project
 floor limit under each loaded base, ten center-assigned bays with two

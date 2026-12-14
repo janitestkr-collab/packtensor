@@ -239,8 +239,8 @@ def wall_beam(m, columns, beam_width):
 
 
 class MinerC_WallBeamLNS:
-    def solve(self, m, beam_width=8, rounds=10):
-        plan = wall_beam(m, stacks(m), beam_width)
+    def solve(self, m, beam_width=8, rounds=10, *, wall_builder=wall_beam):
+        plan = wall_builder(m, stacks(m), beam_width)
         best = expand(m, plan)
         score = merit(m, best)
         rng = Random(m["seed"]+"-repair")
@@ -286,6 +286,10 @@ class MinerD_Cheater:
     def solve(self, m, winner, mode):
         from copy import deepcopy
         result = deepcopy(winner)
+        if mode == "hazmat_segregation":
+            # Force the two restricted articles into the same load.
+            a,b = m["boxes"]
+            return expand(m, [(0,0,*a["size"][:2],[a]),(a["size"][0],0,*b["size"][:2],[b])])
         if mode == "axle_overload":
             for p in result:
                 p["pos"][0] -= 1000

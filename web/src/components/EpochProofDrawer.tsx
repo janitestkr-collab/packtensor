@@ -5,6 +5,8 @@ import {
   BenchmarkStats,
   ChainSnapshot,
   PackingScenario,
+  RealBenchmarksReport,
+  StandaloneHazmatReceipt,
   StandardsCitations,
 } from '../data/schema';
 import { FinneyLiveState, shortHash } from '../engine/finneyRpc';
@@ -20,6 +22,8 @@ interface EpochProofDrawerProps {
   chain: ChainSnapshot;
   benchmark: BenchmarkStats;
   standards: StandardsCitations;
+  realBenchmarks: RealBenchmarksReport | null;
+  standaloneHazmat: StandaloneHazmatReceipt | null;
   finney: FinneyLiveState;
   activeAttack: AttackId;
   onInspectAttack: (attackId: AttackId) => void;
@@ -41,6 +45,8 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
   chain,
   benchmark,
   standards,
+  realBenchmarks,
+  standaloneHazmat,
   finney,
   activeAttack,
   onInspectAttack,
@@ -508,7 +514,141 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
             </section>
           )}
 
-          {/* 4. Interactive Adversarial Cases */}
+          {/* 4. Real-World Published Benchmarks (BED-BPP MIT & OR-Library wtpack1) */}
+          {realBenchmarks && (
+            <section className="proof-section">
+              <div className="proof-section__head">
+                <h3 className="proof-section__title">Real-world published benchmarks</h3>
+                <span className="proof-status proof-status--emerald mono">
+                  {realBenchmarks.datasets.bed_bpp.order_count +
+                    realBenchmarks.datasets.wtpack.order_count}{' '}
+                  Instances Verified
+                </span>
+              </div>
+
+              <p className="erp-note">
+                BED-BPP (20 real German orders, MIT, 1,200×800×2,000 mm, 658 items, 0 rejected) and
+                OR-Library wtpack1 (5 instances, 5,870×2,330×2,200 mm, 736 items, 0 rejected).
+              </p>
+
+              <div
+                className="data-table-wrap"
+                tabIndex={0}
+                role="region"
+                aria-label="Published real-world bin-packing benchmarks"
+              >
+                <table className="compact-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Benchmark Metric</th>
+                      <th scope="col" className="mono">
+                        A (FFD)
+                      </th>
+                      <th scope="col" className="mono">
+                        B (SA+EP)
+                      </th>
+                      <th scope="col" className="mono">
+                        C (Beam+LNS)
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">BED-BPP First-Bin Fill</th>
+                      <td className="mono">
+                        {(realBenchmarks.datasets.bed_bpp.miners.A.first_bin_fill_rate * 100).toFixed(2)}%
+                      </td>
+                      <td className="mono">
+                        {(realBenchmarks.datasets.bed_bpp.miners.B.first_bin_fill_rate * 100).toFixed(2)}%
+                      </td>
+                      <td className="mono compact-table__val--emerald">
+                        {(realBenchmarks.datasets.bed_bpp.miners.C.first_bin_fill_rate * 100).toFixed(2)}%
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">BED-BPP All-Bins Fill</th>
+                      <td className="mono">
+                        {(realBenchmarks.datasets.bed_bpp.miners.A.fill_rate * 100).toFixed(2)}%
+                      </td>
+                      <td className="mono">
+                        {(realBenchmarks.datasets.bed_bpp.miners.B.fill_rate * 100).toFixed(2)}%
+                      </td>
+                      <td className="mono compact-table__val--emerald">
+                        {(realBenchmarks.datasets.bed_bpp.miners.C.fill_rate * 100).toFixed(2)}%
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">BED-BPP Pallets Used</th>
+                      <td className="mono">{realBenchmarks.datasets.bed_bpp.miners.A.bins_used}</td>
+                      <td className="mono">{realBenchmarks.datasets.bed_bpp.miners.B.bins_used}</td>
+                      <td className="mono compact-table__val--emerald">
+                        {realBenchmarks.datasets.bed_bpp.miners.C.bins_used} (38→36→34)
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">wtpack1 First-Bin Fill</th>
+                      <td className="mono">
+                        {(realBenchmarks.datasets.wtpack.miners.A.first_bin_fill_rate * 100).toFixed(2)}%
+                      </td>
+                      <td className="mono">
+                        {(realBenchmarks.datasets.wtpack.miners.B.first_bin_fill_rate * 100).toFixed(2)}%
+                      </td>
+                      <td className="mono compact-table__val--emerald">
+                        {(realBenchmarks.datasets.wtpack.miners.C.first_bin_fill_rate * 100).toFixed(2)}%
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">wtpack1 All-Bins Fill</th>
+                      <td className="mono">
+                        {(realBenchmarks.datasets.wtpack.miners.A.fill_rate * 100).toFixed(2)}%
+                      </td>
+                      <td className="mono">
+                        {(realBenchmarks.datasets.wtpack.miners.B.fill_rate * 100).toFixed(2)}%
+                      </td>
+                      <td className="mono">
+                        {(realBenchmarks.datasets.wtpack.miners.C.fill_rate * 100).toFixed(2)}%
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">wtpack1 Containers</th>
+                      <td className="mono">{realBenchmarks.datasets.wtpack.miners.A.bins_used}</td>
+                      <td className="mono">{realBenchmarks.datasets.wtpack.miners.B.bins_used}</td>
+                      <td className="mono compact-table__val--emerald">
+                        {realBenchmarks.datasets.wtpack.miners.C.bins_used} (11→10→10)
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="provenance-meta mono">
+                <span title={realBenchmarks.datasets.bed_bpp.raw_sha256}>
+                  BED-BPP SHA-256 {shortHash(realBenchmarks.datasets.bed_bpp.raw_sha256, 8, 6)}
+                </span>
+                {realBenchmarks.datasets.bed_bpp.sample_sha256 && (
+                  <span title={realBenchmarks.datasets.bed_bpp.sample_sha256}>
+                    Sample {shortHash(realBenchmarks.datasets.bed_bpp.sample_sha256, 8, 6)}
+                  </span>
+                )}
+                <span title={realBenchmarks.datasets.wtpack.raw_sha256}>
+                  wtpack1 SHA-256 {shortHash(realBenchmarks.datasets.wtpack.raw_sha256, 8, 6)}
+                </span>
+              </div>
+
+              <p className="sybil-footnote">
+                Honesty caveats: BED-BPP (Kagerer et al. 2023, IJRR, MIT) omits crush ratings, so
+                stacking uses a modeled 32-ECT envelope max_load_kg = max(15, 5×ceil(mass_kg))
+                (heuristic, not measured ECT). OR-Library wtpack1 (Ratcliff &amp; Bischoff 1998,
+                aggregate results only) splits loads &gt;26,480 kg across multiple containers.
+                EPA WTW 1.20× and I-80 Donner 7.5% east are modeled reference/stress assumptions.
+                {standaloneHazmat
+                  ? ` Standalone Law 10 hazmat (Class ${standaloneHazmat.offendingBoxIds.join(' + ')}) rejection: ${standaloneHazmat.verifyMsMedian.toFixed(3)} ms median (max ${standaloneHazmat.maxMs.toFixed(3)} ms, n=${standaloneHazmat.samplesCount}, non-guaranteed worst-case).`
+                  : ''}
+              </p>
+            </section>
+          )}
+
+          {/* 5. Interactive Adversarial Cases */}
           <section className="proof-section">
             <div className="proof-section__head">
               <h3 className="proof-section__title">Adversarial rejection vectors</h3>
@@ -568,15 +708,17 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
               </div>
             )}
             <div className="audit-receipt">
-              <span>197/197 Python Engine</span>
-              <span>46/46 Python-TS Parity</span>
+              <span>219/219 Python Engine</span>
+              <span>57+3 Python-TS Parity</span>
               <span className="mono">
                 {benchmark.medianMs.toFixed(2)} ms Median (n={benchmark.n})
               </span>
             </div>
             <p className="sybil-footnote">
-              Standards: 49 CFR 393.102, 23 CFR 658.17, 295/75R22.5 Load Range G, ASTM D4169-16,
-              EN 12195-1:2010, ISO 668:2020, ISO 1496-2:2018. {standards.scope}
+              Standards: 49 CFR 177.848, 49 CFR 177.841(e), 23 U.S.C. 127, EPA SmartWay / GLEC,
+              Caltrans I-80 Donner / CDOT I-70 Eisenhower, 49 CFR 393.102, 23 CFR 658.17,
+              295/75R22.5 Load Range G, ASTM D4169-16, EN 12195-1:2010, ISO 668:2020, ISO
+              1496-2:2018. {standards.scope}
             </p>
           </section>
         </div>

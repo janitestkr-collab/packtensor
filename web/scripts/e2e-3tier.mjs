@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = resolve(__dirname, '..');
-const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-stage59-profile';
-const PORT = 4185;
-const CDP_PORT = 9235;
+const TMP_PROFILE = 'D:\\slave2-work\\tmp\\chrome-e2e-stage510-profile';
+const PORT = 4186;
+const CDP_PORT = 9236;
 const CHROME_EXE = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -288,14 +288,14 @@ try {
   assert(cold1440.headline === '2 Trucks → 1 Truck', `Unexpected initial headline: ${cold1440.headline}`);
   assert(cold1440.minerCount === 4, `Expected 4 miner rows, got ${cold1440.minerCount}`);
   assert(cold1440.diagnosticsInitiallyCollapsed, 'Diagnostics tray should start collapsed');
-  assert(cold1440.diagnosticsToggleText?.includes('9/9 Invariants Pass'), `Unexpected diagnostics toggle: ${cold1440.diagnosticsToggleText}`);
+  assert(cold1440.diagnosticsToggleText?.includes('10/10 Invariants Pass'), `Unexpected diagnostics toggle: ${cold1440.diagnosticsToggleText}`);
   assert(cold1440.erpBtnText === 'ERP / Plan', `Unexpected ERP button text: ${cold1440.erpBtnText}`);
   assert(cold1440.faviconHref?.startsWith('data:image/svg+xml'), 'Favicon data URI missing');
   assert(!cold1440.overflowX, 'Horizontal overflow on 1440px cold load');
   report.pass1_macro.coldLoad = cold1440;
 
-  // Capture 1440px Stage 5.9 main studio workspace screenshot
-  report.screenshots.push(await cdp.screenshot('preview-stage59-1440.png'));
+  // Capture 1440px Stage 5.10 main studio workspace screenshot
+  report.screenshots.push(await cdp.screenshot('preview-stage510-1440.png'));
 
   // Scenario switching (all 3 scenarios) + capture Insulated Pharma Reefer screenshot
   const scenarioReceipts = [];
@@ -358,7 +358,7 @@ try {
   assert(replayRes.winnerPressed === 'true', `Winner Beam + LNS not selected after replay: ${JSON.stringify(replayRes)}`);
   assert(replayRes.headline === '2 Trucks → 1 Truck', `Unexpected winner headline: ${replayRes.headline}`);
 
-  // Proof Sheet open, Stage 5.9 audit, screenshot, and close
+  // Proof Sheet open, Stage 5.10 audit, Real-World Benchmarks check, screenshot, and close
   const drawerOpen = await cdp.eval(`(async () => {
     document.querySelector('.rpc-proof-btn')?.click();
     await new Promise(r => setTimeout(r, 900));
@@ -370,9 +370,20 @@ try {
       hasRecomputed4: txt.includes('Recomputed 4/4'),
       hasSybilSvg: !!dialog?.querySelector('.sybil-chart'),
       hasPytest: txt.includes('python -m pytest -q'),
-      has197: txt.includes('197/197 Python Engine'),
-      has46: txt.includes('46/46 Python-TS Parity'),
-      has094: txt.includes('0.94 ms Median'),
+      has219: txt.includes('219/219 Python Engine'),
+      has57Plus3: txt.includes('57+3 Python-TS Parity'),
+      has118: txt.includes('1.18 ms Median'),
+      hasRealBenchmarks:
+        txt.includes('Real-world published benchmarks') &&
+        txt.includes('BED-BPP First-Bin Fill') &&
+        txt.includes('BED-BPP All-Bins Fill') &&
+        txt.includes('38→36→34') &&
+        txt.includes('OR-Library wtpack1') &&
+        txt.includes('6ecc91d9') &&
+        txt.includes('5113c10c') &&
+        txt.includes('32-ECT') &&
+        txt.includes('26,480 kg') &&
+        txt.includes('non-guaranteed worst-case'),
       hasHonestNetuid: txt.includes('No live NetUID linked yet'),
       attackJumpCount: dialog?.querySelectorAll('.attack-jump-btn').length ?? 0,
     };
@@ -380,10 +391,17 @@ try {
   assert(drawerOpen.isOpen, 'Proof sheet failed to open');
   assert(drawerOpen.hasRecomputed4, 'SHA-256 recompute 4/4 missing');
   assert(drawerOpen.hasSybilSvg, 'Sybil SVG bar chart missing');
-  assert(drawerOpen.hasPytest && drawerOpen.has197 && drawerOpen.has46 && drawerOpen.has094, `Updated Stage 5.9 metrics missing: ${JSON.stringify(drawerOpen)}`);
+  assert(drawerOpen.hasPytest && drawerOpen.has219 && drawerOpen.has57Plus3 && drawerOpen.has118, `Updated Stage 5.10 metrics missing: ${JSON.stringify(drawerOpen)}`);
+  assert(drawerOpen.hasRealBenchmarks, `Real-World Benchmarks section or caveats missing: ${JSON.stringify(drawerOpen)}`);
   assert(drawerOpen.attackJumpCount === 6, `Expected 6 attack jump buttons on 40ft Freight, got ${drawerOpen.attackJumpCount}`);
 
-  report.screenshots.push(await cdp.screenshot('preview-stage59-proof.png'));
+  // Scroll proof sheet body down slightly so Real-World Benchmarks & updated receipts are visible in screenshot
+  await cdp.eval(`(() => {
+    const body = document.querySelector('dialog.proof-dialog:not(.erp-dialog) .proof-sheet__body');
+    if (body) body.scrollTop = body.scrollHeight;
+  })()`);
+  await sleep(220);
+  report.screenshots.push(await cdp.screenshot('preview-stage510-proof.png'));
 
   const drawerClosed = await cdp.eval(`(async () => {
     document.querySelector('dialog.proof-dialog:not(.erp-dialog) .proof-close-btn')?.click();
@@ -507,7 +525,7 @@ try {
     }
     return { invariantRows, vectors };
   })()`);
-  assert(cheaterVectors.invariantRows === 9, `Expected 9 invariant rows, got ${cheaterVectors.invariantRows}`);
+  assert(cheaterVectors.invariantRows === 10, `Expected 10 invariant rows, got ${cheaterVectors.invariantRows}`);
   assert(cheaterVectors.vectors.length === 6, `Expected 6 attack vectors on 40ft Freight, got ${cheaterVectors.vectors.length}`);
   for (const v of cheaterVectors.vectors) {
     assert(v.pressed === 'true' && v.failedCount >= 1, `Attack ${v.label} failed check`);
@@ -606,18 +624,65 @@ try {
     await new Promise(r => setTimeout(r, 180));
     const sleeper10Gvw = getGvwText();
 
-    // Restore Day Cab + 100% Fuel for clean Stage 5.9 Vehicle & Drive screenshot
+    // Restore Day Cab + 100% Fuel
     dayBtn?.click();
     fullBtn?.click();
     await new Promise(r => setTimeout(r, 180));
 
+    // Stage 5.10 checks: 10-group Bridge Formula table, Corridor Grade selector, EPA/GLEC CO2 inputs, Law 10 Hazmat
+    const bridgeRows = vdPanel?.querySelectorAll('table.compact-table tbody tr').length ?? 0;
+
+    const gradeBtns = [...(vdPanel?.querySelectorAll('.vd-grade-btn') ?? [])];
+    const gradeReceipts = [];
+    for (const gb of gradeBtns) {
+      gb.click();
+      await new Promise(r => setTimeout(r, 120));
+      const panelText = vdPanel?.textContent ?? '';
+      gradeReceipts.push({
+        label: gb.textContent?.trim(),
+        pressed: gb.getAttribute('aria-pressed'),
+        hasTippingAdvisory: panelText.includes('Downhill Grade Tipping Advisory'),
+      });
+    }
+    // Leave I-70 Eisenhower 7% selected for Stage 5.10 visual verification
+    const i70Btn = gradeBtns.find((b) => b.textContent?.includes('I-70 Eisenhower'));
+    i70Btn?.click();
+    await new Promise(r => setTimeout(r, 120));
+
+    // Editable EPA/GLEC CO2 & Diesel inputs (default 1000km/7MPG -> custom 500km/10MPG -> invalid 0 -> restore)
+    const setNumInput = (el, val) => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      setter.call(el, String(val));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    const kmInput = vdPanel?.querySelector('#carbon-lane-km');
+    const mpgInput = vdPanel?.querySelector('#carbon-mpg');
+    const defaultCo2Has903 = (vdPanel?.textContent ?? '').includes('903.7 kg CO₂');
+    setNumInput(kmInput, '500');
+    setNumInput(mpgInput, '10');
+    await new Promise(r => setTimeout(r, 120));
+    const customCo2Has316 = (vdPanel?.textContent ?? '').includes('316.3 kg CO₂');
+    setNumInput(mpgInput, '0');
+    await new Promise(r => setTimeout(r, 120));
+    const invalidCo2ShowsAlert = !!vdPanel?.querySelector('.erp-error[role="alert"]');
+    setNumInput(kmInput, '1000');
+    setNumInput(mpgInput, '7');
+    await new Promise(r => setTimeout(r, 150));
+
     const vdText = vdPanel?.textContent ?? '';
     const vehicleCheck = {
       axleBars: vdPanel?.querySelectorAll('.axle-bar-item').length ?? 0,
+      bridgeRows,
       day100Gvw,
       sleeper100Gvw,
       sleeper10Gvw,
+      gradeReceipts,
+      defaultCo2Has903,
+      customCo2Has316,
+      invalidCo2ShowsAlert,
       hasOverloadReceipt: vdText.includes('17,311.82') && vdText.includes('15,422'),
+      hasBridgeFormula10: vdText.includes('Federal Bridge Formula B') && vdText.includes('10/10 Groups Pass') && vdText.includes('2-5 (Inner)'),
       hasTire295: vdText.includes('295/75R22.5') && vdText.includes('110 PSI'),
       hasSuspensionCompare: vdText.includes('Air-Ride 1.5 Hz') && vdText.includes('Leaf-Spring 3.5 Hz'),
       hasFloorAndLashing: vdText.includes('ISO 1496-1 floor bearing') && vdText.includes('ISO 1496-1 lashing'),
@@ -626,6 +691,14 @@ try {
         vdText.includes('50 mph Crosswind Rollover Advisory') &&
         vdText.includes('Speed Advisory') &&
         !vdText.toLowerCase().includes('certified safe'),
+      hasCarbonModeledDisclaimer:
+        vdText.includes('Modeled Reference') &&
+        vdText.includes('10.180 kg CO₂/US gal') &&
+        vdText.includes('not a carrier-audited Scope 3 certificate'),
+      hasLaw10Hazmat:
+        vdText.includes('Law 10: Hazmat segregation (49 CFR §177.848)') &&
+        vdText.includes('hazmat_segregation_prohibited') &&
+        vdText.includes('non-guaranteed worst-case'),
     };
     return { isOpen: dialog?.open ?? false, stepBadge, stepRows, exportBtns, sampleResults, freightNote, vehicleCheck };
   })()`);
@@ -640,19 +713,43 @@ try {
   assert(erpPlanTest.freightNote, 'Illustrative-only freight label missing');
   assert(
     erpPlanTest.vehicleCheck.axleBars === 4 &&
+      erpPlanTest.vehicleCheck.bridgeRows === 10 &&
       erpPlanTest.vehicleCheck.day100Gvw !== erpPlanTest.vehicleCheck.sleeper100Gvw &&
       erpPlanTest.vehicleCheck.sleeper100Gvw !== erpPlanTest.vehicleCheck.sleeper10Gvw &&
+      erpPlanTest.vehicleCheck.gradeReceipts.length === 4 &&
+      erpPlanTest.vehicleCheck.gradeReceipts[0].hasTippingAdvisory === false &&
+      erpPlanTest.vehicleCheck.gradeReceipts[1].hasTippingAdvisory === true &&
+      erpPlanTest.vehicleCheck.gradeReceipts[2].hasTippingAdvisory === true &&
+      erpPlanTest.vehicleCheck.gradeReceipts[3].hasTippingAdvisory === true &&
+      erpPlanTest.vehicleCheck.defaultCo2Has903 &&
+      erpPlanTest.vehicleCheck.customCo2Has316 &&
+      erpPlanTest.vehicleCheck.invalidCo2ShowsAlert &&
       erpPlanTest.vehicleCheck.hasOverloadReceipt &&
+      erpPlanTest.vehicleCheck.hasBridgeFormula10 &&
       erpPlanTest.vehicleCheck.hasTire295 &&
       erpPlanTest.vehicleCheck.hasSuspensionCompare &&
       erpPlanTest.vehicleCheck.hasFloorAndLashing &&
       erpPlanTest.vehicleCheck.hasInertiaAndAero &&
-      erpPlanTest.vehicleCheck.hasHonestCrosswindAdvisory,
+      erpPlanTest.vehicleCheck.hasHonestCrosswindAdvisory &&
+      erpPlanTest.vehicleCheck.hasCarbonModeledDisclaimer &&
+      erpPlanTest.vehicleCheck.hasLaw10Hazmat,
     `Vehicle & Drive tab check failed: ${JSON.stringify(erpPlanTest.vehicleCheck)}`,
   );
 
-  // Capture Vehicle & Drive tab screenshot while open!
-  report.screenshots.push(await cdp.screenshot('preview-stage59-vehicle.png'));
+  // Scroll Vehicle & Drive tab to Stage 5.10 Bridge / Grade / CO2 / Hazmat sections and capture screenshot
+  await cdp.eval(`(() => {
+    const body = document.querySelector('dialog.erp-dialog .proof-sheet__body');
+    if (body) body.scrollTop = body.scrollHeight * 0.56;
+  })()`);
+  await sleep(220);
+  report.screenshots.push(await cdp.screenshot('preview-stage510-vehicle.png'));
+
+  await cdp.eval(`(() => {
+    const body = document.querySelector('dialog.erp-dialog .proof-sheet__body');
+    if (body) body.scrollTop = body.scrollHeight;
+  })()`);
+  await sleep(220);
+  report.screenshots.push(await cdp.screenshot('preview-stage510-vehicle-bottom.png'));
 
   const erpClosed = await cdp.eval(`(async () => {
     document.querySelector('dialog.erp-dialog .proof-close-btn')?.click();
@@ -837,8 +934,8 @@ try {
   const viewportAudits = {};
   const viewports = [
     { name: '1440x900', width: 1440, height: 900, dpr: 1, mobile: false, shot: null },
-    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-stage59-390.png' },
-    { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: 'preview-stage59-360.png' },
+    { name: '390x844', width: 390, height: 844, dpr: 2, mobile: true, shot: 'preview-stage510-390.png' },
+    { name: '360x800', width: 360, height: 800, dpr: 2, mobile: true, shot: 'preview-stage510-360.png' },
   ];
 
   for (const vp of viewports) {

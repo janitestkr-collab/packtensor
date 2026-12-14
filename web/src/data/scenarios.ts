@@ -2,10 +2,13 @@ import rawEpochsJson from './epochs.json';
 import {
   AttackId,
   BlockingDirection,
+  CarbonSavingsReport,
   CargoClass,
   CheaterAttackSubmission,
   ContainerSpec,
   CruiseComparison,
+  GradeComparisonEntry,
+  GradeProfileId,
   LoadingStep,
   MinerId,
   MinerSubmission,
@@ -15,10 +18,12 @@ import {
   RawBoxSpec,
   RawManifest,
   RawPlacement,
+  RealBenchmarksReport,
   ReferenceFreightRates,
   RoadSecurementReport,
   ScenarioId,
   StandaloneAxleOverloadReceipt,
+  StandaloneHazmatReceipt,
   StandardsCitations,
   SybilInvarianceReport,
   VehicleDynamicsReport,
@@ -86,6 +91,9 @@ interface RawEpoch {
   attacks: Partial<Record<AttackId, RawAttackResult>>;
   local_uids: string[];
   yuma: number[];
+  carbon?: CarbonSavingsReport;
+  grade_profiles?: Record<GradeProfileId, GradeComparisonEntry>;
+  laws_10?: Record<string, string>;
   cruise_comparison?: CruiseComparison;
   vehicle_dynamics?: VehicleDynamicsReport;
   weights_plan: {
@@ -107,10 +115,20 @@ interface RawStandaloneAxleOverload {
   vehicle_dynamics?: VehicleDynamicsReport;
 }
 
+interface RawStandaloneHazmat {
+  valid: boolean;
+  violation_type: string;
+  offending_box_ids: string[];
+  verify_ms: number;
+  max_ms?: number;
+  n?: number;
+}
+
 interface RawEpochsExport {
   schema_version: number;
   units: string;
   laws_9?: string[];
+  laws_10?: string[];
   standards_citations: StandardsCitations;
   reference_freight_rates: ReferenceFreightRates;
   chain: {
@@ -129,8 +147,10 @@ interface RawEpochsExport {
   synthetic_cargo: boolean;
   mode: string;
   epochs: RawEpoch[];
+  real_benchmarks?: RealBenchmarksReport;
   attacks?: {
     axle_overload?: RawStandaloneAxleOverload;
+    hazmat_segregation?: RawStandaloneHazmat;
   };
   sybil_invariance?: RawSybilInvariance[];
 }
@@ -528,6 +548,9 @@ function buildScenario(
     sybilInvariance,
     cruiseComparison: raw.cruise_comparison ?? null,
     vehicleDynamics: raw.vehicle_dynamics ?? raw.miners.C.vehicle_dynamics ?? null,
+    carbon: raw.carbon ?? null,
+    gradeProfiles: raw.grade_profiles ?? null,
+    laws10Status: raw.laws_10 ?? null,
   };
 }
 
@@ -565,12 +588,25 @@ function buildStandaloneAxleOverload(): StandaloneAxleOverloadReceipt | null {
   };
 }
 
+function buildStandaloneHazmat(): StandaloneHazmatReceipt | null {
+  const atk = RAW_DATA.attacks?.hazmat_segregation;
+  if (!atk) return null;
+  return {
+    violationType: atk.violation_type,
+    verifyMsMedian: Number(atk.verify_ms.toFixed(3)),
+    maxMs: Number((atk.max_ms ?? atk.verify_ms).toFixed(3)),
+    samplesCount: atk.n ?? 1,
+    offendingBoxIds: atk.offending_box_ids,
+  };
+}
+
 export const DEFAULT_DATASET: PackTensorEpochDataset = {
   schemaVersion: RAW_DATA.schema_version,
   units: RAW_DATA.units,
   mode: RAW_DATA.mode,
   syntheticCargo: RAW_DATA.synthetic_cargo,
   laws9: RAW_DATA.laws_9 ?? [],
+  laws10: RAW_DATA.laws_10 ?? [],
   standardsCitations: RAW_DATA.standards_citations,
   referenceFreightRates: RAW_DATA.reference_freight_rates,
   chain: {
@@ -587,7 +623,9 @@ export const DEFAULT_DATASET: PackTensorEpochDataset = {
     p95Ms: Number(RAW_DATA.benchmark.p95_ms.toFixed(2)),
     maxMs: Number(RAW_DATA.benchmark.max_ms.toFixed(2)),
   },
+  realBenchmarks: RAW_DATA.real_benchmarks ?? null,
   standaloneAxleOverload: buildStandaloneAxleOverload(),
+  standaloneHazmatSegregation: buildStandaloneHazmat(),
   scenarios: {
     freight_40ft: buildScenario(RAW_DATA.epochs[0], 0, RAW_DATA.sybil_invariance?.[0]),
     ecommerce_mixed: buildScenario(RAW_DATA.epochs[1], 1, RAW_DATA.sybil_invariance?.[1]),
