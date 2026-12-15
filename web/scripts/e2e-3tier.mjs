@@ -1517,6 +1517,234 @@ try {
     editCleanup,
   };
 
+  // 5D. Stage 6 R2 Reproducer: Default WMS CSV -> Pack & Verify in 3D -> Drag CASE-DRY-001 onto EUR-RETAIL-001 (24 / 0 kg max)
+  // Verify Cruise + Bump / Curb under both Air 1.5Hz and Leaf 3.5Hz display N/A · 24 kg / 0 kg max (ZERO 207% / 378%)!
+  const wmsPackRes = await cdp.eval(`(async () => {
+    document.querySelector('.erp-plan-btn')?.click();
+    await new Promise(r => setTimeout(r, 350));
+    const dlg = document.querySelector('dialog.erp-dialog');
+    dlg?.querySelector('#tab-erp-sandbox')?.click();
+    await new Promise(r => setTimeout(r, 200));
+    const csvBtn = [...(dlg?.querySelectorAll('.erp-sample-pill') ?? [])].find(
+      (b) => b.textContent?.trim() === 'WMS CSV',
+    );
+    csvBtn?.click();
+    await new Promise(r => setTimeout(r, 200));
+    const hcBtn = [...(dlg?.querySelectorAll('.container-size-btn') ?? [])].find(
+      (b) => b.textContent?.trim() === '40ft HC',
+    );
+    if (hcBtn && hcBtn.getAttribute('aria-pressed') !== 'true') {
+      hcBtn.click();
+      await new Promise(r => setTimeout(r, 150));
+    }
+    dlg?.querySelector('.sandbox-pack-btn')?.click();
+    await new Promise(r => setTimeout(r, 750));
+
+    // Switch to Top view and open Edit mode for unobstructed 3D mouse drag of CASE-DRY-001 onto EUR-RETAIL-001
+    const topBtn = [...document.querySelectorAll('.cad-pill-btn')].find((b) => b.textContent?.trim() === 'Top');
+    topBtn?.click();
+    await new Promise(r => setTimeout(r, 750));
+    const editBtn = [...document.querySelectorAll('.cad-pill-btn')].find((b) => b.textContent?.trim() === 'Edit');
+    editBtn?.click();
+    await new Promise(r => setTimeout(r, 350));
+
+    return {
+      headline: document.querySelector('.inspector-card__headline')?.textContent?.trim(),
+      banner: document.querySelector('.sandbox-banner__label')?.textContent?.trim(),
+      editActive: editBtn?.getAttribute('aria-pressed') === 'true',
+    };
+  })()`);
+  assert(
+    wmsPackRes.headline === 'Sandbox Verified' && wmsPackRes.editActive,
+    `Stage 6 WMS CSV sandbox pack failed: ${JSON.stringify(wmsPackRes)}`,
+  );
+
+  // Locate CASE-DRY-001 and EUR-RETAIL-001 centroids directly via real canvas clicks in Top view
+  const caseDryHits = [];
+  const eurRetailHits = [];
+  for (let px = 620; px <= 920; px += 20) {
+    for (let py = 340; py <= 520; py += 20) {
+      await cdp.clickAt(px, py);
+      await sleep(55);
+      const sku = await cdp.eval(
+        `document.querySelector('.box-inspector__sku')?.textContent?.trim() ?? null`,
+      );
+      if (sku === 'CASE-DRY-001') caseDryHits.push({ x: px, y: py });
+      if (sku === 'EUR-RETAIL-001') eurRetailHits.push({ x: px, y: py });
+    }
+  }
+  const avgPt = (pts) =>
+    pts.length > 0
+      ? {
+          x: Math.round(pts.reduce((a, p) => a + p.x, 0) / pts.length),
+          y: Math.round(pts.reduce((a, p) => a + p.y, 0) / pts.length),
+        }
+      : null;
+  const caseDryPt = avgPt(caseDryHits);
+  const eurRetailPt = avgPt(eurRetailHits);
+  assert(
+    caseDryPt && eurRetailPt,
+    `Could not locate CASE-DRY-001 (${caseDryHits.length} hits) or EUR-RETAIL-001 (${eurRetailHits.length} hits) in Top view`,
+  );
+
+  // Real 3D mouse drag: CASE-DRY-001 (24 kg) onto EUR-RETAIL-001 (max_load_kg = 0)
+  await cdp.drag(caseDryPt.x, caseDryPt.y, eurRetailPt.x, eurRetailPt.y, 16);
+  await sleep(450);
+
+  const afterZeroLoadDrag = await cdp.eval(`(async () => {
+    const pos = document.querySelector('.box-inspector__pos')?.textContent?.trim() ?? '';
+    const headline = document.querySelector('.inspector-card__headline')?.textContent?.trim() ?? '';
+    const sub = document.querySelector('.inspector-card__sub')?.textContent?.trim() ?? '';
+    const editCallouts = [...document.querySelectorAll('.scene-callout')].map((el) => el.textContent?.trim() ?? '');
+
+    // Return to ISO camera before opening Drive Sim
+    const isoBtn = [...document.querySelectorAll('.cad-pill-btn')].find((b) => b.textContent?.trim() === 'ISO');
+    isoBtn?.click();
+    await new Promise(r => setTimeout(r, 700));
+
+    // Enter Drive Sim (starts on Cruise + Air 1.5Hz)
+    const driveBtn = [...document.querySelectorAll('.cad-pill-btn')].find((b) => b.textContent?.trim() === 'Drive Sim');
+    driveBtn?.click();
+    await new Promise(r => setTimeout(r, 650));
+
+    const readState = () => {
+      const pop = document.querySelector('.drivesim-popover');
+      const cargoBtn = [...(pop?.querySelectorAll('.safety-zone-btn') ?? [])].find((b) =>
+        b.textContent?.includes('Cargo'),
+      );
+      return {
+        suspLabel: pop?.querySelector('.drivesim-susp-btn')?.textContent?.trim() ?? '',
+        cargoAria: cargoBtn?.getAttribute('aria-label') ?? '',
+        cargoTitle: cargoBtn?.getAttribute('title') ?? '',
+        cargoDotClass: cargoBtn?.querySelector('.safety-dot')?.className ?? '',
+        readout: pop?.querySelector('.drivesim-readout')?.textContent?.trim() ?? '',
+        callouts: [...document.querySelectorAll('.scene-callout')].map((el) => el.textContent?.trim() ?? ''),
+      };
+    };
+
+    // Ensure Air 1.5Hz first on Cruise
+    const suspBtn = document.querySelector('.drivesim-susp-btn');
+    if (suspBtn?.textContent?.includes('Leaf')) {
+      suspBtn.click();
+      await new Promise(r => setTimeout(r, 300));
+    }
+    const cruiseAir = readState();
+
+    // Switch to Leaf 3.5Hz on Cruise
+    document.querySelector('.drivesim-susp-btn')?.click();
+    await new Promise(r => setTimeout(r, 420));
+    const cruiseLeaf = readState();
+
+    // Switch to Bump / Curb on Leaf 3.5Hz (capture screenshot next!)
+    const bumpBtn = [...document.querySelectorAll('.drivesim-pill-btn')].find((b) =>
+      b.textContent?.includes('Bump / Curb'),
+    );
+    bumpBtn?.click();
+    await new Promise(r => setTimeout(r, 650));
+    const bumpLeaf = readState();
+
+    return { pos, headline, sub, editCallouts, cruiseAir, cruiseLeaf, bumpLeaf };
+  })()`);
+
+  // Capture Live Chrome screenshot of Bump / Curb + Leaf 3.5Hz with N/A · 24 kg / 0 kg max (zero 378%!)
+  report.screenshots.push(await cdp.screenshot('preview-stage6-zero-maxload.png'));
+
+  const bumpAirAndCleanup = await cdp.eval(`(async () => {
+    // Switch to Air 1.5Hz on Bump / Curb
+    document.querySelector('.drivesim-susp-btn')?.click();
+    await new Promise(r => setTimeout(r, 650));
+    const pop = document.querySelector('.drivesim-popover');
+    const cargoBtn = [...(pop?.querySelectorAll('.safety-zone-btn') ?? [])].find((b) =>
+      b.textContent?.includes('Cargo'),
+    );
+    const bumpAir = {
+      suspLabel: pop?.querySelector('.drivesim-susp-btn')?.textContent?.trim() ?? '',
+      cargoAria: cargoBtn?.getAttribute('aria-label') ?? '',
+      cargoTitle: cargoBtn?.getAttribute('title') ?? '',
+      cargoDotClass: cargoBtn?.querySelector('.safety-dot')?.className ?? '',
+      readout: pop?.querySelector('.drivesim-readout')?.textContent?.trim() ?? '',
+      callouts: [...document.querySelectorAll('.scene-callout')].map((el) => el.textContent?.trim() ?? ''),
+    };
+
+    // Cleanly reset Cruise -> close Drive Sim -> Return to Verified Epoch
+    const cruiseBtn = [...document.querySelectorAll('.drivesim-pill-btn')].find(
+      (b) => b.textContent?.trim() === 'Cruise',
+    );
+    cruiseBtn?.click();
+    await new Promise(r => setTimeout(r, 150));
+    const driveBtn = [...document.querySelectorAll('.cad-pill-btn')].find(
+      (b) => b.textContent?.trim() === 'Drive Sim',
+    );
+    driveBtn?.click();
+    await new Promise(r => setTimeout(r, 450));
+    document.querySelector('.sandbox-return-btn')?.click();
+    await new Promise(r => setTimeout(r, 550));
+    const tray = document.querySelector('#verifier-diagnostics-tray');
+    if (tray) {
+      document.querySelector('.diagnostics-toggle')?.click();
+      await new Promise(r => setTimeout(r, 150));
+    }
+    return {
+      bumpAir,
+      restoredHeadline: document.querySelector('.inspector-card__headline')?.textContent?.trim(),
+    };
+  })()`);
+
+  const zeroStates = [
+    ['cruiseAir', afterZeroLoadDrag.cruiseAir],
+    ['cruiseLeaf', afterZeroLoadDrag.cruiseLeaf],
+    ['bumpLeaf', afterZeroLoadDrag.bumpLeaf],
+    ['bumpAir', bumpAirAndCleanup.bumpAir],
+  ];
+  assert(
+    afterZeroLoadDrag.headline === 'Layout Violation' &&
+      afterZeroLoadDrag.pos.includes('960 mm') &&
+      afterZeroLoadDrag.editCallouts.some((c) => c.includes('EUR-RETAIL-001 Crush Violation') && c.includes('24 kg / 0 kg max')),
+    `Zero-max-load drag did not trigger expected 24 kg / 0 kg crush violation: ${JSON.stringify(afterZeroLoadDrag)}`,
+  );
+  for (const [label, st] of zeroStates) {
+    const joined = `${st.cargoAria} | ${st.cargoTitle} | ${st.readout} | ${st.callouts.join(' || ')}`;
+    assert(
+      st.cargoDotClass.includes('safety-dot--crimson') &&
+        st.cargoAria.includes('Critical') &&
+        st.cargoAria.includes('N/A · 24 kg / 0 kg max') &&
+        st.readout.includes('N/A · 24 kg / 0 kg max') &&
+        !/207%|378%|150%/.test(joined),
+      `Zero-max-load Drive Sim check failed on ${label}: ${JSON.stringify(st)}`,
+    );
+  }
+  assert(
+    afterZeroLoadDrag.bumpLeaf.callouts.some(
+      (c) =>
+        c.includes('Bump Shock · Leaf 3.5Hz') &&
+        c.includes('EUR-RETAIL-001 N/A · 24 kg / 0 kg max') &&
+        c.includes('2.52×') &&
+        !/207%|378%|150%/.test(c),
+    ),
+    `Bump Leaf callout missing expected N/A · 24 kg / 0 kg max: ${JSON.stringify(afterZeroLoadDrag.bumpLeaf)}`,
+  );
+  assert(
+    bumpAirAndCleanup.bumpAir.callouts.some(
+      (c) =>
+        c.includes('Bump Damped · Air 1.5Hz') &&
+        c.includes('EUR-RETAIL-001 N/A · 24 kg / 0 kg max') &&
+        c.includes('1.38×') &&
+        !/207%|378%|150%/.test(c),
+    ),
+    `Bump Air callout missing expected N/A · 24 kg / 0 kg max: ${JSON.stringify(bumpAirAndCleanup.bumpAir)}`,
+  );
+  assert(
+    bumpAirAndCleanup.restoredHeadline === '2 Trucks → 1 Truck',
+    `Failed to restore verified epoch after zero-max-load E2E: ${JSON.stringify(bumpAirAndCleanup)}`,
+  );
+  report.pass2_meso.stage6ZeroMaxLoadReproducer = {
+    wmsPackRes,
+    caseDryPt,
+    eurRetailPt,
+    afterZeroLoadDrag,
+    bumpAir: bumpAirAndCleanup.bumpAir,
+  };
+
   // 6. Interactive crate click on 3D canvas + road_securement friction/blocking/lashing + close
   let cratePicked = null;
   const probePoints = [

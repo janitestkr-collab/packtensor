@@ -7,9 +7,17 @@ import {
   bridgeLimitLb,
   carbonSavings,
   computeManeuverAxleLoads,
+  SUSPENSION_SPECTRA,
 } from '../src/engine/vehicleDynamics.ts';
 import { applyContainerPresetToManifest } from '../src/engine/containerPresets.ts';
-import { snapAndSeatCrate } from '../src/engine/cadEdit.ts';
+import { buildPlacedBoxesFromRaw, snapAndSeatCrate } from '../src/engine/cadEdit.ts';
+import { ERP_SAMPLES, parseErpPayload } from '../src/engine/erp.ts';
+import { packSandboxManifest } from '../src/engine/sandboxPacker.ts';
+import {
+  evaluateCargoSafety,
+  formatBumpShockCallout,
+  formatCargoBadgeDetail,
+} from '../src/engine/cargoSafety.ts';
 import { recomputeCommitHash, recomputeCanonicalGeometryHash } from '../src/engine/cryptoProof.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -429,7 +437,208 @@ let stage6Failed = 0;
   if (ok) stage6Passed++;
   else stage6Failed++;
 }
-console.log(`Stage 6 Regression Checks (Equipment Switch, Axle Conservation, CAD Snap): ${stage6Passed}/${stage6Passed + stage6Failed} PASS`);
+{
+  // 4. Zero-max-load & crush/alert separation across both Air-Ride (1.5Hz) and Leaf-Spring (3.5Hz)
+  const parsedCsv = parseErpPayload('csv', ERP_SAMPLES.csv.payload);
+  const packedCsv = packSandboxManifest(parsedCsv, parsedCsv.boxes, '40ft_hc');
+  const eur001 = packedCsv.rawLayout.find((p) => p.id === 'EUR-RETAIL-001');
+  const case001 = packedCsv.rawLayout.find((p) => p.id === 'CASE-DRY-001');
+  const snappedCase = snapAndSeatCrate(
+    'CASE-DRY-001',
+    eur001.pos[0],
+    eur001.pos[1],
+    case001.size,
+    packedCsv.rawLayout,
+    packedCsv.manifest.container,
+    true,
+  );
+  const draggedLayout = packedCsv.rawLayout.map((p) =>
+    p.id === 'CASE-DRY-001' ? { ...p, pos: snappedCase.pos } : p,
+  );
+  const draggedVer = verifyPacking(packedCsv.container, packedCsv.manifest, draggedLayout);
+  const draggedBoxes = buildPlacedBoxesFromRaw(
+    draggedLayout,
+    packedCsv.manifest,
+    packedCsv.container,
+    packedCsv.placements,
+  );
+
+  // Positive-limit scenario: 100 kg stacked on 200 kg max (static 0.50 -> 69% Air / 126% Leaf), valid 10/10 layout
+  const posManifest = {
+    name: 'pos_limit_test',
+    container: [12032, 2352, 2698],
+    max_payload_kg: 26480,
+    boxes: [
+      { id: 'BASE-200', size: [1200, 800, 500], kg: 300, max_load_kg: 200, rotations: 2, stop_seq: 1, material: 'anti_slip_mat', item_class: 'pallet' },
+      { id: 'TOP-100', size: [1000, 700, 300], kg: 100, max_load_kg: 50, rotations: 2, stop_seq: 1, material: 'anti_slip_mat', item_class: 'crate' },
+    ],
+  };
+  const posContainer = packedCsv.container;
+  const posLayout = [
+    { id: 'BASE-200', pos: [5416, 776, 0], size: [1200, 800, 500] },
+    { id: 'TOP-100', pos: [5516, 826, 500], size: [1000, 700, 300] },
+  ];
+  const posVer = verifyPacking(posContainer, posManifest, posLayout);
+  const posBoxes = buildPlacedBoxesFromRaw(posLayout, posManifest, posContainer);
+
+  // Zero-load hazmat-only violation: Class 3 + Class 5.1 side-by-side on floor (0 kg stacked load)
+  const hazManifest = {
+    name: 'hazmat_only_test',
+    container: [12032, 2352, 2698],
+    max_payload_kg: 26480,
+    boxes: [
+      { id: 'HAZ-3', size: [1200, 1000, 900], kg: 200, max_load_kg: 0, rotations: 2, stop_seq: 1, material: 'wood_on_wood', item_class: 'pallet', hazmat_class: '3' },
+      { id: 'HAZ-51', size: [1200, 1000, 900], kg: 200, max_load_kg: 0, rotations: 2, stop_seq: 1, material: 'wood_on_wood', item_class: 'pallet', hazmat_class: '5.1' },
+    ],
+  };
+  const hazLayout = [
+    { id: 'HAZ-3', pos: [0, 0, 0], size: [1200, 1000, 900] },
+    { id: 'HAZ-51', pos: [1200, 0, 0], size: [1200, 1000, 900] },
+  ];
+  const hazVer = verifyPacking(posContainer, hazManifest, hazLayout);
+  const hazBoxes = buildPlacedBoxesFromRaw(hazLayout, hazManifest, posContainer);
+
+  // Compound case: BOTH a 50/100 kg finite stack AND a 24/0 kg zero-max-load violation
+  const compoundManifest = {
+    name: 'compound_zero_and_finite',
+    container: [12032, 2352, 2698],
+    max_payload_kg: 26480,
+    boxes: [
+      { id: 'FIN-100', size: [1200, 800, 800], kg: 200, max_load_kg: 100, rotations: 2, stop_seq: 1, material: 'wood_on_wood', item_class: 'pallet' },
+      { id: 'FIN-TOP-50', size: [600, 400, 400], kg: 50, max_load_kg: 50, rotations: 2, stop_seq: 1, material: 'wood_on_wood', item_class: 'crate' },
+      { id: 'ZERO-0', size: [1200, 800, 960], kg: 275, max_load_kg: 0, rotations: 2, stop_seq: 1, material: 'metal_on_wood', item_class: 'crate' },
+      { id: 'ZERO-TOP-24', size: [600, 400, 380], kg: 24, max_load_kg: 40, rotations: 2, stop_seq: 1, material: 'carton_on_plywood', item_class: 'carton' },
+    ],
+  };
+  const compoundLayout = [
+    { id: 'FIN-100', pos: [0, 0, 0], size: [1200, 800, 800] },
+    { id: 'FIN-TOP-50', pos: [0, 0, 800], size: [600, 400, 400] },
+    { id: 'ZERO-0', pos: [2000, 0, 0], size: [1200, 800, 960] },
+    { id: 'ZERO-TOP-24', pos: [2000, 0, 960], size: [600, 400, 380] },
+  ];
+  const compoundVer = verifyPacking(posContainer, compoundManifest, compoundLayout);
+  const compoundBoxes = buildPlacedBoxesFromRaw(compoundLayout, compoundManifest, posContainer);
+
+  let ok = true;
+  ok = assertEq('wms_24_on_0_verifier', 'passed', draggedVer.passed, false) && ok;
+  ok = assertEq('wms_24_on_0_verifier', 'violationType', draggedVer.violationType, 'crush_fragile') && ok;
+  ok = assertEq('wms_24_on_0_verifier', 'crushRatio', draggedVer.crushes[0]?.crushRatio, null) && ok;
+  ok = assertEq('wms_24_on_0_verifier', 'appliedLoadKg', draggedVer.crushes[0]?.appliedLoadKg, 24) && ok;
+  ok = assertEq('wms_24_on_0_verifier', 'maxLoadKg', draggedVer.crushes[0]?.maxLoadKg, 0) && ok;
+
+  for (const susp of ['air_ride', 'leaf_spring']) {
+    const kDyn = SUSPENSION_SPECTRA[susp].k_dyn_vertical;
+    const isLeaf = susp === 'leaf_spring';
+    const evalCase = (boxes, ver) =>
+      evaluateCargoSafety({
+        boxes,
+        verification: ver,
+        offendingSet: new Set(ver.offendingBoxIds),
+        gradeAdvisorySet: new Set(),
+        stressActiveMode: true,
+        isBrakeManeuver: false,
+        isCornerManeuver: false,
+        inertiaLayerOn: true,
+        contHeightMm: posContainer.heightMm,
+        getKDynEff: () => kDyn,
+      });
+
+    // Case 1: 0 / 0 kg (default valid WMS CSV has EUR-RETAIL with max_load_kg=0 and loadAbove=0)
+    const s00 = evalCase(packedCsv.placements, packedCsv.verification);
+    const badge00 = formatCargoBadgeDetail({
+      tier: s00.maxCargoAlertTier,
+      reason: s00.maxCargoAlertReason,
+      cargoRatio: s00.cargoRatio,
+      isZeroMaxLoadViolation: s00.isZeroMaxLoadViolation,
+      appliedKg: s00.cargoAppliedKg,
+      maxLoadKg: s00.cargoMaxLoadKg,
+    });
+    const bump00 = formatBumpShockCallout({
+      isLeafSusp: isLeaf,
+      kDynVertical: kDyn,
+      maxFinitePhysicalCrush: s00.maxFinitePhysicalCrush,
+      worstFiniteCrushCrateId: s00.worstFiniteCrushCrateId,
+      zeroMaxLoadViolation: s00.zeroMaxLoadViolation,
+    });
+    ok = assertEq(`zero_maxload_0_0.${susp}`, 'isZeroMaxLoadViolation', s00.isZeroMaxLoadViolation, false) && ok;
+    ok = assertEq(`zero_maxload_0_0.${susp}`, 'cargoRatio', s00.cargoRatio, 0) && ok;
+    ok = assertEq(`zero_maxload_0_0.${susp}`, 'tier', s00.maxCargoAlertTier, 'pass') && ok;
+    ok = assertEq(`zero_maxload_0_0.${susp}`, 'badge', badge00, 'Pass · 0% crush') && ok;
+    ok = assertEq(`zero_maxload_0_0.${susp}`, 'bump_tone', bump00.tone, 'emerald') && ok;
+
+    // Case 2: 24 / 0 kg (CASE-DRY-001 on EUR-RETAIL-001) — NEVER 207% / 378% / 150%!
+    const s24 = evalCase(draggedBoxes, draggedVer);
+    const badge24 = formatCargoBadgeDetail({
+      tier: s24.maxCargoAlertTier,
+      reason: s24.maxCargoAlertReason,
+      cargoRatio: s24.cargoRatio,
+      isZeroMaxLoadViolation: s24.isZeroMaxLoadViolation,
+      appliedKg: s24.cargoAppliedKg,
+      maxLoadKg: s24.cargoMaxLoadKg,
+    });
+    const bump24 = formatBumpShockCallout({
+      isLeafSusp: isLeaf,
+      kDynVertical: kDyn,
+      maxFinitePhysicalCrush: s24.maxFinitePhysicalCrush,
+      worstFiniteCrushCrateId: s24.worstFiniteCrushCrateId,
+      zeroMaxLoadViolation: s24.zeroMaxLoadViolation,
+    });
+    ok = assertEq(`zero_maxload_24_0.${susp}`, 'isZeroMaxLoadViolation', s24.isZeroMaxLoadViolation, true) && ok;
+    ok = assertEq(`zero_maxload_24_0.${susp}`, 'cargoRatio', s24.cargoRatio, null) && ok;
+    ok = assertEq(`zero_maxload_24_0.${susp}`, 'maxFinitePhysicalCrush', s24.maxFinitePhysicalCrush, 0) && ok;
+    ok = assertEq(`zero_maxload_24_0.${susp}`, 'cargoAppliedKg', s24.cargoAppliedKg, 24) && ok;
+    ok = assertEq(`zero_maxload_24_0.${susp}`, 'cargoMaxLoadKg', s24.cargoMaxLoadKg, 0) && ok;
+    ok = assertEq(`zero_maxload_24_0.${susp}`, 'tier', s24.maxCargoAlertTier, 'critical') && ok;
+    ok = assertEq(`zero_maxload_24_0.${susp}`, 'worstCrateId', s24.worstCrateId, 'EUR-RETAIL-001') && ok;
+    ok = assertEq(`zero_maxload_24_0.${susp}`, 'badge_has_na_24_0', badge24.includes('N/A · 24 kg / 0 kg max') && !/207%|378%|150%/.test(badge24), true) && ok;
+    ok = assertEq(`zero_maxload_24_0.${susp}`, 'bump_has_na_24_0', bump24.detail.includes('EUR-RETAIL-001 N/A · 24 kg / 0 kg max') && !/207%|378%|150%/.test(bump24.detail), true) && ok;
+    ok = assertEq(`zero_maxload_24_0.${susp}`, 'bump_tone', bump24.tone, 'crimson') && ok;
+
+    // Case 3: Positive limit (100 / 200 kg -> 0.5 * kDyn)
+    const sPos = evalCase(posBoxes, posVer);
+    const expectedPosRatio = 0.5 * kDyn;
+    const expectedPosPct = Math.round(expectedPosRatio * 100);
+    const badgePos = formatCargoBadgeDetail({
+      tier: sPos.maxCargoAlertTier,
+      reason: sPos.maxCargoAlertReason,
+      cargoRatio: sPos.cargoRatio,
+      isZeroMaxLoadViolation: sPos.isZeroMaxLoadViolation,
+      appliedKg: sPos.cargoAppliedKg,
+      maxLoadKg: sPos.cargoMaxLoadKg,
+    });
+    ok = assertEq(`positive_limit.${susp}`, 'isZeroMaxLoadViolation', sPos.isZeroMaxLoadViolation, false) && ok;
+    ok = assertApprox(`positive_limit.${susp}`, 'cargoRatio', sPos.cargoRatio, expectedPosRatio, 1e-9) && ok;
+    ok = assertEq(`positive_limit.${susp}`, 'tier', sPos.maxCargoAlertTier, isLeaf ? 'critical' : 'pass') && ok;
+    ok = assertEq(`positive_limit.${susp}`, 'badge_has_pct', badgePos.includes(`${expectedPosPct}% crush`), true) && ok;
+
+    // Case 4: Zero-load hazmat-only violation (critical + 0% physical load)
+    const sHaz = evalCase(hazBoxes, hazVer);
+    const badgeHaz = formatCargoBadgeDetail({
+      tier: sHaz.maxCargoAlertTier,
+      reason: sHaz.maxCargoAlertReason,
+      cargoRatio: sHaz.cargoRatio,
+      isZeroMaxLoadViolation: sHaz.isZeroMaxLoadViolation,
+      appliedKg: sHaz.cargoAppliedKg,
+      maxLoadKg: sHaz.cargoMaxLoadKg,
+    });
+    ok = assertEq(`hazmat_only.${susp}`, 'isZeroMaxLoadViolation', sHaz.isZeroMaxLoadViolation, false) && ok;
+    ok = assertEq(`hazmat_only.${susp}`, 'cargoRatio', sHaz.cargoRatio, 0) && ok;
+    ok = assertEq(`hazmat_only.${susp}`, 'tier', sHaz.maxCargoAlertTier, 'critical') && ok;
+    ok = assertEq(`hazmat_only.${susp}`, 'badge', badgeHaz, 'Critical (3PL Hazmat Policy) · 0% crush') && ok;
+
+    // Case 5 (Compound): Finite 50/100 kg + Zero-max-load 24/0 kg -> maxFinite stays 0.5*kDyn, cargoRatio is null
+    const sComp = evalCase(compoundBoxes, compoundVer);
+    ok = assertEq(`compound_zero_finite.${susp}`, 'isZeroMaxLoadViolation', sComp.isZeroMaxLoadViolation, true) && ok;
+    ok = assertEq(`compound_zero_finite.${susp}`, 'cargoRatio', sComp.cargoRatio, null) && ok;
+    ok = assertApprox(`compound_zero_finite.${susp}`, 'maxFinitePhysicalCrush', sComp.maxFinitePhysicalCrush, 0.5 * kDyn, 1e-9) && ok;
+    ok = assertEq(`compound_zero_finite.${susp}`, 'cargoAppliedKg', sComp.cargoAppliedKg, 24) && ok;
+    ok = assertEq(`compound_zero_finite.${susp}`, 'cargoMaxLoadKg', sComp.cargoMaxLoadKg, 0) && ok;
+  }
+
+  if (ok) stage6Passed++;
+  else stage6Failed++;
+}
+console.log(`Stage 6 Regression Checks (Equipment Switch, Axle Conservation, CAD Snap, Zero-MaxLoad Crush): ${stage6Passed}/${stage6Passed + stage6Failed} PASS`);
 
 // Verify floor-load conservation + road securement + vehicle dynamics + SHA-256 commit/geometry hash across all 3 epochs & attacks
 let epochChecksPassed = 0;

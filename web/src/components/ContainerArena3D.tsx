@@ -21,6 +21,12 @@ import {
 } from '../engine/boxTextures';
 import { formatCrushRatio, formatLoadKg, FRICTION_MU } from '../engine/verifier';
 import {
+  evaluateCargoSafety,
+  formatBumpShockCallout,
+  SAFETY_ALERT_RANK,
+  SafetyAlertTier,
+} from '../engine/cargoSafety';
+import {
   AxleForceSnapshot,
   createTruckRig3D,
   DriveLayerFlags,
@@ -30,16 +36,24 @@ import {
 
 export type { AxleForceSnapshot, DriveLayerFlags };
 export type { StructuralStressSnapshot };
+export type { SafetyAlertTier };
 
 export type CameraPreset = 'iso' | 'side' | 'top' | 'dock';
 export type SafetyFocusZone = 'frame' | 'axles' | 'cargo';
-export type SafetyAlertTier = 'pass' | 'caution' | 'danger' | 'critical';
 
 export interface LiveSafetyTelemetry {
   frameRatio: number;
   axleRatio: number;
-  /** Physical dynamic load/crush ratio (load_above * k_dyn / max_load_kg). Strictly 0 for 0-kg violations. */
-  cargoRatio: number;
+  /** Physical dynamic load/crush ratio (load_above * k_dyn / max_load_kg), or null when a 0-kg maxLoadKg violation occurs. */
+  cargoRatio: number | null;
+  /** Highest finite physical dynamic crush ratio across crates with maxLoadKg > 0 (never polluted by 0-kg violations). */
+  maxFiniteCargoRatio: number;
+  /** True when any crate with maxLoadKg <= 0 carries positive supported load (> 0 kg). */
+  isZeroMaxLoadViolation: boolean;
+  /** Static supported load (kg) on the governing cargo crush crate. */
+  cargoAppliedKg: number | null;
+  /** Allowed maxLoadKg on the governing cargo crush crate. */
+  cargoMaxLoadKg: number | null;
   /** Separate regulatory/visual alert tier (Pass / Caution / Danger / Critical). */
   cargoAlertTier: SafetyAlertTier;
   cargoAlertReason: string | null;
@@ -481,7 +495,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   const crateClearanceRef = useRef<Map<string, CrateClearance>>(new Map());
   const worstCrateRef = useRef<{
     id: string | null;
-    ratio: number;
+    ratio: number | null;
     pos: THREE.Vector3;
   }>({ id: null, ratio: 0, pos: new THREE.Vector3(0, 0.9, 0) });
   const boxMapRef = useRef<Map<string, BoxAnimState>>(new Map());
@@ -1843,115 +1857,64 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       const contHeightMm = Math.max(1, containerRef.current.heightMm);
       const clearances = crateClearanceRef.current;
 
-      const ALERT_RANK: Record<SafetyAlertTier, number> = {
-        pass: 0,
-        caution: 1,
-        danger: 2,
-        critical: 3,
-      };
-      const cratePhysicalCrushMap = new Map<string, number>();
-      const crateAlertTierMap = new Map<string, SafetyAlertTier>();
-      let maxPhysicalCrush = 0;
-      let maxCargoAlertTier: SafetyAlertTier = 'pass';
-      let maxCargoAlertReason: string | null = null;
-      let worstCrateId: string | null = null;
-      let worstCrateCenter: THREE.Vector3 | null = null;
-      let worstCrushCrateId: string | null = null;
-      let worstCrushCrateCenter: THREE.Vector3 | null = null;
+      const ALERT_RANK = SAFETY_ALERT_RANK;
       const stressActiveMode = dSim.active || editModeRef.current || activeMinerRef.current === 'cheater';
+      const activeBoxList: PlacedBox[] = [];
+      for (const st of boxMapRef.current.values()) {
+        activeBoxList.push(st.data);
+      }
 
-      for (const [id, st] of boxMapRef.current.entries()) {
-        if (st.data.stranded) {
-          cratePhysicalCrushMap.set(id, 0);
-          crateAlertTierMap.set(id, 'pass');
-          continue;
-        }
-        const loadAbove = ver.loadAboveKg[id] ?? 0;
-        const staticCrush =
-          st.data.maxLoadKg > 0 ? loadAbove / st.data.maxLoadKg : loadAbove > 0 ? 1.5 : 0;
-
-        // Unify bump dynamic factor with exact ASTM D4169-16 PSD k_dyn_vertical (1.38x Air / 2.52x Leaf)
-        let kDynEff = 1.0;
-        if (dSim.active) {
+      const cargoSafety = evaluateCargoSafety({
+        boxes: activeBoxList,
+        verification: ver,
+        offendingSet,
+        gradeAdvisorySet,
+        stressActiveMode,
+        isBrakeManeuver,
+        isCornerManeuver,
+        inertiaLayerOn: dSim.layers.inertia,
+        contHeightMm,
+        getKDynEff: (box) => {
+          if (!dSim.active) return 1.0;
           if (isBumpManeuver) {
-            const dxBump = bumpXWorld - st.targetPos.x;
+            const st = boxMapRef.current.get(box.id);
+            const targetX = st ? st.targetPos.x : 0;
+            const dxBump = bumpXWorld - targetX;
             if (dxBump >= -0.6 && dxBump <= 6.8) {
               const tAfter = Math.max(0, (dxBump + 0.6) / bumpSpeedWorld);
               const env = Math.exp(-zetaSusp * omegaSusp * tAfter);
               const wave = reduced ? 1.0 : 0.55 + 0.45 * Math.abs(Math.cos(omegaSusp * tAfter));
-              kDynEff = 1.0 + (dSim.kDynVertical - 1.0) * env * wave;
-            } else {
-              kDynEff = 1.0 + (dSim.kDynVertical - 1.0) * 0.35;
+              return 1.0 + (dSim.kDynVertical - 1.0) * env * wave;
             }
-          } else {
-            kDynEff = dSim.kDynVertical;
+            return 1.0 + (dSim.kDynVertical - 1.0) * 0.35;
           }
-        }
+          return dSim.kDynVertical;
+        },
+        getLateralClearance: (boxId) => clearances.get(boxId),
+      });
 
-        const physicalCrushRatio = stressActiveMode ? staticCrush * kDynEff : 0;
-        let tier: SafetyAlertTier =
-          physicalCrushRatio >= 1.2
-            ? 'critical'
-            : physicalCrushRatio >= 1.0
-              ? 'danger'
-              : physicalCrushRatio >= 0.8
-                ? 'caution'
-                : 'pass';
-        let reason: string | null = physicalCrushRatio >= 0.8 ? 'Crush Load' : null;
-
-        if (ver.hazmatViolation && ver.hazmatViolation.boxIds.includes(id)) {
-          tier = 'critical';
-          reason = '3PL Hazmat Policy';
-        } else if (offendingSet.has(id)) {
-          tier = 'critical';
-          reason = ver.violationType ? ver.violationType.replace(/_/g, ' ') : 'Verifier Rule';
-        } else if (gradeAdvisorySet.has(id)) {
-          const gradeTier: SafetyAlertTier = isBrakeManeuver ? 'critical' : 'danger';
-          if (ALERT_RANK[gradeTier] > ALERT_RANK[tier]) {
-            tier = gradeTier;
-            reason = isBrakeManeuver ? 'Forward Shift' : 'Grade Advisory';
-          }
-        } else if (isCornerManeuver && dSim.layers.inertia) {
-          const unit = ver.roadSecurement.units[id];
-          const cl = clearances.get(id);
-          const openLat = unit ? !unit.blocking['+y'] : (cl?.latPlusGapMm ?? 0) > 50;
-          const hFrac = (st.data.y + st.data.ly * 0.5) / contHeightMm;
-          if (openLat && hFrac > 0.42 && (cl?.mu ?? 0.3) < 0.46) {
-            if (ALERT_RANK.caution > ALERT_RANK[tier]) {
-              tier = 'caution';
-              reason = 'Lateral Tipping Risk';
-            }
-          }
-        }
-
-        cratePhysicalCrushMap.set(id, physicalCrushRatio);
-        crateAlertTierMap.set(id, tier);
-
-        if (physicalCrushRatio > maxPhysicalCrush) {
-          maxPhysicalCrush = physicalCrushRatio;
-          worstCrushCrateId = id;
-          worstCrushCrateCenter = st.currentPos;
-        }
-        if (
-          ALERT_RANK[tier] > ALERT_RANK[maxCargoAlertTier] ||
-          (ALERT_RANK[tier] === ALERT_RANK[maxCargoAlertTier] &&
-            physicalCrushRatio >= maxPhysicalCrush &&
-            tier !== 'pass')
-        ) {
-          maxCargoAlertTier = tier;
-          maxCargoAlertReason = reason;
-          worstCrateId = id;
-          worstCrateCenter = st.currentPos;
-        }
+      const crateAlertTierMap = new Map<string, SafetyAlertTier>();
+      for (const [id, ev] of cargoSafety.byBoxId.entries()) {
+        crateAlertTierMap.set(id, ev.tier);
       }
 
-      if (!worstCrateId && worstCrushCrateId) {
-        worstCrateId = worstCrushCrateId;
-        worstCrateCenter = worstCrushCrateCenter;
-      }
+      const maxFinitePhysicalCrush = cargoSafety.maxFinitePhysicalCrush;
+      const maxCargoAlertTier = cargoSafety.maxCargoAlertTier;
+      const maxCargoAlertReason = cargoSafety.maxCargoAlertReason;
+      const worstCrateId = cargoSafety.worstCrateId;
+      const worstCrateCenter = worstCrateId
+        ? (boxMapRef.current.get(worstCrateId)?.currentPos ?? null)
+        : null;
+      const worstCrushCrateId = cargoSafety.worstFiniteCrushCrateId;
+      const worstCrushCrateCenter = worstCrushCrateId
+        ? (boxMapRef.current.get(worstCrushCrateId)?.currentPos ?? null)
+        : null;
+      const zeroMaxLoadCenter = cargoSafety.zeroMaxLoadViolation
+        ? (boxMapRef.current.get(cargoSafety.zeroMaxLoadViolation.boxId)?.currentPos ?? null)
+        : null;
 
       worstCrateRef.current.id = worstCrateId;
-      worstCrateRef.current.ratio = maxPhysicalCrush;
+      worstCrateRef.current.ratio = cargoSafety.cargoRatio;
       if (worstCrateCenter) {
         worstCrateRef.current.pos.copy(worstCrateCenter);
       }
@@ -2336,7 +2299,11 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           onSafetyTelemetryRef.current({
             frameRatio: rigFrameRatio,
             axleRatio: rigAxleRatio,
-            cargoRatio: maxPhysicalCrush,
+            cargoRatio: cargoSafety.cargoRatio,
+            maxFiniteCargoRatio: cargoSafety.maxFinitePhysicalCrush,
+            isZeroMaxLoadViolation: cargoSafety.isZeroMaxLoadViolation,
+            cargoAppliedKg: cargoSafety.cargoAppliedKg,
+            cargoMaxLoadKg: cargoSafety.cargoMaxLoadKg,
             cargoAlertTier: maxCargoAlertTier,
             cargoAlertReason: maxCargoAlertReason,
             worstCrateId,
@@ -2676,20 +2643,22 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           }
         } else if (activeSim.active && activeSim.maneuver === 'rough_road' && miner !== 'cheater') {
           // Micro-Pin #1: Bump / Curb Shockwave pin on #1 physically stressed crate or bump contact zone
-          const bumpAnchorPos = worstCrushCrateCenter ?? worstCrateCenter;
+          const bumpAnchorPos = zeroMaxLoadCenter ?? worstCrushCrateCenter ?? worstCrateCenter;
           const anchor = bumpAnchorPos
             ? projectPoint(bumpAnchorPos.x, bumpAnchorPos.y + 0.72, bumpAnchorPos.z, true, true, true)
             : projectPoint(bumpXWorld, 1.35, 0, true, true, true);
-          const crushPct = Math.round(maxPhysicalCrush * 100);
-          const kDynLabel = `${activeSim.kDynVertical.toFixed(2)}×`;
+          const bumpCallout = formatBumpShockCallout({
+            isLeafSusp,
+            kDynVertical: activeSim.kDynVertical,
+            maxFinitePhysicalCrush,
+            worstFiniteCrushCrateId: worstCrushCrateId,
+            zeroMaxLoadViolation: cargoSafety.zeroMaxLoadViolation,
+          });
           nextCallouts.push({
             id: 'drive-bump-shock',
-            title: isLeafSusp ? 'Bump Shock · Leaf 3.5Hz' : 'Bump Damped · Air 1.5Hz',
-            detail:
-              worstCrushCrateId && crushPct >= 80
-                ? `${worstCrushCrateId} ${crushPct}% crush · K_dyn ${kDynLabel}`
-                : `K_dyn ${kDynLabel} · ${crushPct}% crush`,
-            tone: maxPhysicalCrush >= 1.0 ? 'crimson' : maxPhysicalCrush >= 0.8 ? 'amber' : 'emerald',
+            title: bumpCallout.title,
+            detail: bumpCallout.detail,
+            tone: bumpCallout.tone,
             ...anchor,
           });
         } else if (activeSim.active && activeSim.maneuver === 'uphill' && miner !== 'cheater') {

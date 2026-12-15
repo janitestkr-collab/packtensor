@@ -1522,6 +1522,11 @@
     color: var(--emerald);
   }
 
+  .drivesim-readout__chip--crimson {
+    background-color: var(--crimson-soft);
+    color: var(--crimson);
+  }
+
   .explode-popover__label {
     display: inline-flex;
     align-items: center;

@@ -1,5 +1,5 @@
 import type { LoadingStep, RawBoxSpec } from '../data/schema';
-import { FRICTION_MU } from './verifier';
+import { FRICTION_MU } from './verifier.ts';
 
 export type ErpFormatId = 'edi204' | 'shopify' | 'csv';
 

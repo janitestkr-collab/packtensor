@@ -93,6 +93,10 @@ import {
   rotateCrate90,
   snapAndSeatCrate,
 } from './engine/cadEdit';
+import {
+  formatCargoBadgeDetail,
+  formatZeroMaxLoadTag,
+} from './engine/cargoSafety';
 
 const DISPLAY_MINER_ORDER: MinerId[] = [
   'beam_lns',
@@ -130,13 +134,6 @@ function alertTierToTrafficTone(tier: SafetyAlertTier): TrafficTone {
   return 'emerald';
 }
 
-function formatAlertTierLabel(tier: SafetyAlertTier): string {
-  if (tier === 'critical') return 'Critical';
-  if (tier === 'danger') return 'Danger';
-  if (tier === 'caution') return 'Caution';
-  return 'Pass';
-}
-
 const DRIVE_LAYERS: Array<{ id: keyof DriveLayerFlags; label: string }> = [
   { id: 'rig', label: 'Rig' },
   { id: 'aeroWind', label: 'Aero & Wind' },
@@ -168,7 +165,11 @@ export const App: React.FC = () => {
     axleTone: TrafficTone;
     axlePct: number;
     cargoTone: TrafficTone;
-    cargoPct: number;
+    cargoRatio: number | null;
+    cargoPct: number | null;
+    cargoIsZeroMaxLoad: boolean;
+    cargoAppliedKg: number | null;
+    cargoMaxLoadKg: number | null;
     cargoTier: SafetyAlertTier;
     cargoReason: string | null;
   }>({
@@ -177,7 +178,11 @@ export const App: React.FC = () => {
     axleTone: 'emerald',
     axlePct: 68,
     cargoTone: 'emerald',
+    cargoRatio: 0.5,
     cargoPct: 50,
+    cargoIsZeroMaxLoad: false,
+    cargoAppliedKg: null,
+    cargoMaxLoadKg: null,
     cargoTier: 'pass',
     cargoReason: null,
   });
@@ -713,20 +718,27 @@ export const App: React.FC = () => {
   const handleSafetyTelemetry = useCallback((t: LiveSafetyTelemetry) => {
     const fPct = Math.round(t.frameRatio * 100);
     const aPct = Math.round(t.axleRatio * 100);
-    const cPct = Math.round(t.cargoRatio * 100);
+    const cPct = t.cargoRatio === null ? null : Math.round(t.cargoRatio * 100);
     const fTone = ratioToTrafficTone(t.frameRatio);
     const aTone = ratioToTrafficTone(t.axleRatio);
     const cTone = alertTierToTrafficTone(t.cargoAlertTier);
     setSafetyZones((prev) => {
+      const sameCargoPct =
+        prev.cargoPct === null && cPct === null
+          ? true
+          : prev.cargoPct !== null && cPct !== null && Math.abs(prev.cargoPct - cPct) < 4;
       if (
         prev.frameTone === fTone &&
         prev.axleTone === aTone &&
         prev.cargoTone === cTone &&
         prev.cargoTier === t.cargoAlertTier &&
         prev.cargoReason === t.cargoAlertReason &&
+        prev.cargoIsZeroMaxLoad === t.isZeroMaxLoadViolation &&
+        prev.cargoAppliedKg === t.cargoAppliedKg &&
+        prev.cargoMaxLoadKg === t.cargoMaxLoadKg &&
         Math.abs(prev.framePct - fPct) < 4 &&
         Math.abs(prev.axlePct - aPct) < 4 &&
-        Math.abs(prev.cargoPct - cPct) < 4
+        sameCargoPct
       ) {
         return prev;
       }
@@ -736,7 +748,11 @@ export const App: React.FC = () => {
         axleTone: aTone,
         axlePct: aPct,
         cargoTone: cTone,
+        cargoRatio: t.cargoRatio,
         cargoPct: cPct,
+        cargoIsZeroMaxLoad: t.isZeroMaxLoadViolation,
+        cargoAppliedKg: t.cargoAppliedKg,
+        cargoMaxLoadKg: t.cargoMaxLoadKg,
         cargoTier: t.cargoAlertTier,
         cargoReason: t.cargoAlertReason,
       };
@@ -1058,25 +1074,46 @@ export const App: React.FC = () => {
       };
     }
     if (driveManeuver === 'rough_road') {
+      const zeroLoadTag = safetyZones.cargoIsZeroMaxLoad
+        ? formatZeroMaxLoadTag(safetyZones.cargoAppliedKg ?? 0, safetyZones.cargoMaxLoadKg ?? 0)
+        : null;
       return {
         gText: `${activeSuspensionReport.grms_sprung.toFixed(3)}g rms`,
         angleText: `${kDynStr} ${suspensionType === 'air_ride' ? 'Damped' : 'Harsh'}`,
         suspText: `${suspName} (${kDynStr})`,
         mpgText: mpgStr,
         advisoryText:
-          suspensionType === 'air_ride' ? 'Bump Damped' : 'Bottom-Crate Shock',
-        advisoryTone: suspensionType === 'air_ride' ? ('emerald' as const) : ('amber' as const),
+          zeroLoadTag ??
+          (suspensionType === 'air_ride' ? 'Bump Damped' : 'Bottom-Crate Shock'),
+        advisoryTone: zeroLoadTag
+          ? ('crimson' as const)
+          : suspensionType === 'air_ride'
+            ? ('emerald' as const)
+            : ('amber' as const),
       };
     }
+    const zeroLoadCruiseTag = safetyZones.cargoIsZeroMaxLoad
+      ? formatZeroMaxLoadTag(safetyZones.cargoAppliedKg ?? 0, safetyZones.cargoMaxLoadKg ?? 0)
+      : null;
     return {
       gText: '100 km/h cruise',
       angleText: `${(vehicleReport?.aerodynamics.P_drag_kW ?? 83.02).toFixed(1)} kW Aero`,
       suspText: `${suspName} (${kDynStr})`,
       mpgText: mpgStr,
-      advisoryText: `${Math.round(driveSimConfig.gvwKg).toLocaleString()} kg GVW`,
-      advisoryTone: 'emerald' as const,
+      advisoryText: zeroLoadCruiseTag ?? `${Math.round(driveSimConfig.gvwKg).toLocaleString()} kg GVW`,
+      advisoryTone: zeroLoadCruiseTag ? ('crimson' as const) : ('emerald' as const),
     };
-  }, [driveManeuver, driveSimConfig, suspensionType, activeSuspensionReport, vehicleReport, driveFuelEconomy]);
+  }, [
+    driveManeuver,
+    driveSimConfig,
+    suspensionType,
+    activeSuspensionReport,
+    vehicleReport,
+    driveFuelEconomy,
+    safetyZones.cargoIsZeroMaxLoad,
+    safetyZones.cargoAppliedKg,
+    safetyZones.cargoMaxLoadKg,
+  ]);
 
   // Step-by-step Forklift Loading Sequence build-up in 3D when stepper is active
   const { visiblePlacements, activeStepBoxId } = useMemo(() => {
@@ -1850,7 +1887,14 @@ export const App: React.FC = () => {
                       zone: 'cargo' as SafetyFocusZone,
                       label: 'Cargo',
                       tone: safetyZones.cargoTone,
-                      detail: `${formatAlertTierLabel(safetyZones.cargoTier)}${safetyZones.cargoReason ? ` (${safetyZones.cargoReason})` : ''} · ${safetyZones.cargoPct}% crush`,
+                      detail: formatCargoBadgeDetail({
+                        tier: safetyZones.cargoTier,
+                        reason: safetyZones.cargoReason,
+                        cargoRatio: safetyZones.cargoRatio,
+                        isZeroMaxLoadViolation: safetyZones.cargoIsZeroMaxLoad,
+                        appliedKg: safetyZones.cargoAppliedKg,
+                        maxLoadKg: safetyZones.cargoMaxLoadKg,
+                      }),
                     },
                   ] as const
                 ).map((item) => (
