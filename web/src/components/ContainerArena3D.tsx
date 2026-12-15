@@ -35,7 +35,7 @@ import {
 
 export type { AxleForceSnapshot, DriveLayerFlags };
 export type { StructuralStressSnapshot };
-export type SafetyAlertTier = 'safe' | 'caution' | 'danger' | 'critical';
+export type SafetyAlertTier = 'pass' | 'caution' | 'danger' | 'critical';
 
 export type CameraPreset = 'iso' | 'side' | 'top' | 'dock';
 export type SafetyFocusZone = 'frame' | 'axles' | 'cargo';
