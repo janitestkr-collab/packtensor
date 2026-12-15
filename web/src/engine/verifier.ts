@@ -28,6 +28,8 @@ import {
   GRADE_ORDER,
   GRADE_PROFILES,
   evaluateDriveCycle,
+  loadLine,
+  payloadLimit,
   vehicleEnabled,
 } from './vehicleDynamics.ts';
 
@@ -47,7 +49,6 @@ import {
 export const MIN_SUPPORT_RATIO = 0.75;
 export const BLOCKING_GAP_MM = 50;
 const MAX_COORD_MM = 1_000_000;
-const DEFAULT_MAX_PAYLOAD_KG = 26480;
 
 const POISON_CLASS = '6.1_PG1_ZA';
 export const HAZMAT_CLASSES = new Set<string>([
@@ -75,6 +76,8 @@ const PROHIBITED_HAZMAT = new Set<string>([
   hazmatPairKey('8', POISON_CLASS),
   hazmatPairKey(POISON_CLASS, 'FOOD_PHARMA'),
 ]);
+
+const FEDERAL_O_UPGRADED_TO_X_PAIR = hazmatPairKey('3', '5.1');
 
 const SEPARATION_HAZMAT = new Map<string, number>([
   [hazmatPairKey('2.1', '8'), 600],
@@ -269,11 +272,17 @@ function checkHazmatSegregation(
     for (const prev of active) {
       const pair = hazmatPairKey(kind, prev.kind);
       if (PROHIBITED_HAZMAT.has(pair)) {
+        const isFedOUpgrade = pair === FEDERAL_O_UPGRADED_TO_X_PAIR;
+        const details: Partial<RawVerificationResult> = isFedOUpgrade
+          ? { policy: 'PackTensor 3PL', federal_symbol: 'O', project_symbol: 'X' }
+          : { policy: 'PackTensor 3PL' };
         return {
-          raw: rejectRaw('hazmat_segregation_prohibited', [ids[prev.idx], ids[i]]),
+          raw: rejectRaw('hazmat_segregation_prohibited', [ids[prev.idx], ids[i]], details),
           ui: {
             kind: 'hazmat_segregation_prohibited',
             boxIds: [ids[prev.idx], ids[i]],
+            policy: 'PackTensor 3PL',
+            ...(isFedOUpgrade ? { federalSymbol: 'O', projectSymbol: 'X' } : {}),
           },
         };
       }
@@ -299,6 +308,7 @@ function checkHazmatSegregation(
           const sqNum = Number(squared);
           return {
             raw: rejectRaw('hazmat_separation_violation', [ids[prev.idx], ids[i]], {
+              policy: 'PackTensor 3PL',
               min_gap_mm: gap,
               horizontal_gap_squared_mm2: sqNum,
             }),
@@ -307,6 +317,7 @@ function checkHazmatSegregation(
               boxIds: [ids[prev.idx], ids[i]],
               minGapMm: gap,
               horizontalGapSquaredMm2: sqNum,
+              policy: 'PackTensor 3PL',
             },
           };
         }
@@ -495,7 +506,7 @@ function evaluateInternal(
   }
 
   const container = manifest.container;
-  const maxPayloadKg = manifest.max_payload_kg ?? DEFAULT_MAX_PAYLOAD_KG;
+  const maxPayloadKg = payloadLimit(manifest);
   const emptyCog: [number, number, number] = [container[0] * 0.5, container[1] * 0.5, 0];
   const emptyRoad: RoadSecurementReport = {
     enabled:
@@ -1046,8 +1057,8 @@ function evaluateInternal(
   }
 
   // Law 8: Reefer airflow red load line (ISO 1496-2)
-  const redLine = manifest.reefer_max_load_height_mm;
-  if (redLine !== undefined && redLine !== null) {
+  const redLine = loadLine(manifest);
+  if (redLine !== null) {
     for (let i = 0; i < n; i++) {
       if (hi[i][2] > redLine) {
         return {
@@ -1280,7 +1291,8 @@ export function verifyPacking(
     raw.violation_type !== 'road_sliding' &&
     raw.violation_type !== 'lashing_overload' &&
     diag.roadViolation === null;
-  const reeferApplicable = manifest.reefer_max_load_height_mm != null;
+  const effRedLine = loadLine(manifest);
+  const reeferApplicable = effRedLine !== null;
   const reeferPassed =
     raw.violation_type !== 'reefer_airflow' && diag.reeferViolation === null;
   const uniqueStops = new Set(manifest.boxes.map((b) => b.stop_seq ?? 1));
@@ -1401,8 +1413,8 @@ export function verifyPacking(
       detail: !reeferPassed
         ? `${diag.reeferViolation?.boxId} reaches ${diag.reeferViolation?.topMm.toLocaleString()} mm (> ${diag.reeferViolation?.limitMm.toLocaleString()} mm Red Load Line)`
         : reeferApplicable
-          ? `All units ≤ ${manifest.reefer_max_load_height_mm?.toLocaleString()} mm Red Load Line (plenum clear)`
-          : 'Dry 40ft container (no reefer air plenum line)',
+          ? `All units ≤ ${effRedLine?.toLocaleString()} mm Red Load Line (plenum clear)`
+          : 'Dry container (no reefer air plenum line)',
     },
     {
       key: 'lifo_sequence',
@@ -1420,18 +1432,20 @@ export function verifyPacking(
     {
       key: 'hazmat_segregation',
       label: 'Hazmat Segregation',
-      standardTag: '49 CFR 177.848',
+      standardTag: '3PL Policy / 49 CFR',
       naLabel: 'No Hazmat',
       passed: hazmatPassed,
       applicable: hazmatApplicable,
       detail: !hazmatPassed
         ? diag.hazmatViolation?.kind === 'hazmat_segregation_prohibited'
-          ? `Prohibited hazmat pair (${diag.hazmatViolation.boxIds.join(' & ')}) in same container`
+          ? diag.hazmatViolation.federalSymbol === 'O' && diag.hazmatViolation.projectSymbol === 'X'
+            ? `PackTensor 3PL policy prohibits pair (${diag.hazmatViolation.boxIds.join(' & ')}); 49 CFR §177.848(d) Table O upgraded to project X`
+            : `PackTensor 3PL policy prohibits pair (${diag.hazmatViolation.boxIds.join(' & ')}) in same container`
           : diag.hazmatViolation?.kind === 'hazmat_separation_violation'
-            ? `Hazmat horizontal clearance < ${diag.hazmatViolation.minGapMm ?? 600} mm (${diag.hazmatViolation.boxIds.join(' & ')})`
+            ? `PackTensor 3PL buffer < ${diag.hazmatViolation.minGapMm ?? 600} mm (${diag.hazmatViolation.boxIds.join(' & ')}; project policy, not federal containment proof)`
             : `Unsupported hazmat class on ${diag.hazmatViolation?.boxIds[0] ?? 'unit'}`
         : hazmatApplicable
-          ? '49 CFR §177.848 & §177.841(e) X/O segregation satisfied'
+          ? 'PackTensor 3PL screening passed (49 CFR §177.848 ref; 3+5.1 upgraded O→X; 600/1,000 mm & FOOD_PHARMA = project policy, not compliance cert)'
           : 'No hazardous or food/pharma restricted classes in manifest',
     },
   ];

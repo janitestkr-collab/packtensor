@@ -9,6 +9,7 @@ import {
   CruiseComparison,
   GradeComparisonEntry,
   GradeProfileId,
+  HazmatPolicyMeta,
   LoadingStep,
   MinerId,
   MinerSubmission,
@@ -82,6 +83,9 @@ interface RawSybilInvariance {
   cluster_sizes: number[];
   normalized_cluster_rewards: number[];
   max_shift_mm: number;
+  relative_shift_mm?: number;
+  wall_count?: number;
+  guarantee_scope?: string;
   tolerance: number;
   passed: boolean;
 }
@@ -131,6 +135,7 @@ interface RawEpochsExport {
   units: string;
   laws_9?: string[];
   laws_10?: string[];
+  hazmat_policy?: HazmatPolicyMeta;
   standards_citations: StandardsCitations;
   reference_freight_rates: ReferenceFreightRates;
   chain: {
@@ -518,6 +523,9 @@ function buildScenario(
         clusterSizes: rawSybil.cluster_sizes,
         normalizedClusterRewards: rawSybil.normalized_cluster_rewards,
         maxShiftMm: rawSybil.max_shift_mm,
+        relativeShiftMm: rawSybil.relative_shift_mm,
+        wallCount: rawSybil.wall_count,
+        guaranteeScope: rawSybil.guarantee_scope,
         tolerance: rawSybil.tolerance,
         passed: rawSybil.passed,
       }
@@ -610,6 +618,7 @@ export const DEFAULT_DATASET: PackTensorEpochDataset = {
   onchainLive: RAW_DATA.onchain_live ?? null,
   laws9: RAW_DATA.laws_9 ?? [],
   laws10: RAW_DATA.laws_10 ?? [],
+  hazmatPolicy: RAW_DATA.hazmat_policy ?? null,
   standardsCitations: RAW_DATA.standards_citations,
   referenceFreightRates: RAW_DATA.reference_freight_rates,
   chain: {

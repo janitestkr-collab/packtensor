@@ -11,11 +11,11 @@ import type {
 } from '../data/schema';
 import {
   CONTAINER_PRESETS,
-  ContainerPresetId,
-} from './containerPresets';
+  type ContainerPresetId,
+} from './containerPresets.ts';
 import type { ParsedErpManifest } from './erp';
-import { verifyPacking, verifyRawLayout } from './verifier';
-import { evaluateDriveCycle } from './vehicleDynamics';
+import { verifyPacking, verifyRawLayout } from './verifier.ts';
+import { evaluateDriveCycle } from './vehicleDynamics.ts';
 
 export interface SandboxPackOutput {
   name: string;

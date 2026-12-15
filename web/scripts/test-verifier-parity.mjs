@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyRawLayout, verifyPacking, evaluateGradeProfiles } from '../src/engine/verifier.ts';
-import { carbonSavings } from '../src/engine/vehicleDynamics.ts';
+import {
+  bridgeLimitLb,
+  carbonSavings,
+  computeManeuverAxleLoads,
+} from '../src/engine/vehicleDynamics.ts';
+import { applyContainerPresetToManifest } from '../src/engine/containerPresets.ts';
+import { snapAndSeatCrate } from '../src/engine/cadEdit.ts';
 import { recomputeCommitHash, recomputeCanonicalGeometryHash } from '../src/engine/cryptoProof.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -199,6 +205,15 @@ for (const tc of vectors.cases) {
     if (exp.max_payload_kg !== undefined) {
       ok = assertEq(tc.name, 'max_payload_kg', actual.max_payload_kg, exp.max_payload_kg) && ok;
     }
+    if (exp.policy !== undefined) {
+      ok = assertEq(tc.name, 'policy', actual.policy, exp.policy) && ok;
+    }
+    if (exp.federal_symbol !== undefined) {
+      ok = assertEq(tc.name, 'federal_symbol', actual.federal_symbol, exp.federal_symbol) && ok;
+    }
+    if (exp.project_symbol !== undefined) {
+      ok = assertEq(tc.name, 'project_symbol', actual.project_symbol, exp.project_symbol) && ok;
+    }
   } else {
     ok = assertApprox(tc.name, 'score', actual.score, exp.score, 1e-9) && ok;
     ok = assertEq(tc.name, 'volume_mm3', actual.volume_mm3, exp.volume_mm3) && ok;
@@ -303,6 +318,118 @@ for (const cc of vectors.carbon_cases ?? []) {
   else carbonFailed++;
 }
 console.log(`Carbon Vectors: ${carbonPassed}/${(vectors.carbon_cases ?? []).length} PASS (Total ${passed + carbonPassed}/${vectors.cases.length + (vectors.carbon_cases ?? []).length})`);
+
+// Bridge Formula B boundary rounding checks (FHWA Table p.4 rounds exact halves DOWN)
+let bridgePassed = 0;
+let bridgeFailed = 0;
+for (const bc of vectors.bridge_cases ?? []) {
+  const actual = bridgeLimitLb(bc.inputs.length_ft, bc.inputs.n);
+  if (assertEq(bc.name, 'bridgeLimitLb', actual, bc.expected)) {
+    bridgePassed++;
+  } else {
+    bridgeFailed++;
+  }
+}
+console.log(`Bridge Formula Boundary Checks: ${bridgePassed}/${(vectors.bridge_cases ?? []).length} PASS`);
+
+// Stage 6 Regression Checks: Reefer->Dry Preset Switch + Uphill 5-Axle Mass Conservation + CAD Snap
+let stage6Passed = 0;
+let stage6Failed = 0;
+{
+  // 1. insulated_pharma -> 20ft_std clears is_reefer & 161 kg reefer diesel (GVW = 14,250 kg)
+  const pharmaBase = {
+    name: 'pharma_switch_test',
+    seed: 'x',
+    scenario_id: 'insulated_pharma',
+    vehicle_profile: 'class8_40ft',
+    container: [11583, 2286, 2544],
+    reefer_max_load_height_mm: 2420,
+    max_payload_kg: 26480,
+    boxes: [
+      {
+        id: 'a',
+        item_class: 'crate',
+        rotations: 2,
+        kg: 1000,
+        max_load_kg: 50,
+        material: 'anti_slip_mat',
+        size: [5800, 2200, 500],
+      },
+    ],
+  };
+  const switched = applyContainerPresetToManifest(pharmaBase, '20ft_std');
+  const res = verifyRawLayout(switched, [{ id: 'a', pos: [49, 76, 0], size: [5800, 2200, 500] }]);
+  let ok = true;
+  ok = assertEq('preset_pharma_to_20ft', 'is_reefer', switched.is_reefer, false) && ok;
+  ok = assertEq('preset_pharma_to_20ft', 'equipment_preset', switched.equipment_preset, '20ft_std') && ok;
+  ok = assertEq('preset_pharma_to_20ft', 'valid', res.valid, true) && ok;
+  ok = assertEq('preset_pharma_to_20ft', 'reefer_diesel_kg', res.vehicle_dynamics?.axles.reefer_diesel_kg, 0) && ok;
+  ok = assertApprox('preset_pharma_to_20ft', 'gvw_kg', res.vehicle_dynamics?.axles.gvw_kg, 14250, 1e-6) && ok;
+  if (ok) stage6Passed++;
+  else stage6Failed++;
+}
+{
+  // 2. Uphill +6% & downhill -7% 5-axle mass conservation (zero phantom mass gain)
+  const ep0Ax = epochs.epochs[0].miners.C.vehicle_dynamics.axles;
+  const ep0Brk = epochs.epochs[0].miners.C.vehicle_dynamics.drive_cycle.emergency_brake_08g;
+  const uphill = computeManeuverAxleLoads({
+    staticSteerKg: ep0Ax.steer_kg,
+    staticDriveTandemKg: ep0Ax.drive_tandem_kg,
+    staticTrailerTandemKg: ep0Ax.trailer_tandem_kg,
+    maneuver: 'uphill',
+    pitchTransferKg: ep0Brk.pitch_transfer_kg,
+    steerTransferKg: ep0Brk.steer_transfer_kg,
+    gradePct: 6,
+  });
+  const uphillSum =
+    uphill.steerKg + uphill.driveFrontKg + uphill.driveRearKg + uphill.trailerFrontKg + uphill.trailerRearKg;
+  const expectedCos6 = 1 / Math.sqrt(1 + 0.06 * 0.06);
+  const downhill = computeManeuverAxleLoads({
+    staticSteerKg: ep0Ax.steer_kg,
+    staticDriveTandemKg: ep0Ax.drive_tandem_kg,
+    staticTrailerTandemKg: ep0Ax.trailer_tandem_kg,
+    maneuver: 'brake_downhill',
+    pitchTransferKg: ep0Brk.pitch_transfer_kg,
+    steerTransferKg: ep0Brk.steer_transfer_kg,
+    brakingG: 0.87,
+    baseBrakingG: 0.8,
+    gradePct: 7,
+  });
+  const downhillSum =
+    downhill.steerKg + downhill.driveFrontKg + downhill.driveRearKg + downhill.trailerFrontKg + downhill.trailerRearKg;
+  let ok = true;
+  ok = assertApprox('uphill_conservation', 'sum_5_axles', uphillSum, ep0Ax.gvw_kg, 1e-9) && ok;
+  ok = assertApprox('uphill_conservation', 'normal_force_kgf', uphill.normalForceKgf, ep0Ax.gvw_kg * expectedCos6, 1e-6) && ok;
+  ok = assertApprox('downhill_conservation', 'sum_5_axles', downhillSum, ep0Ax.gvw_kg, 1e-9) && ok;
+  if (ok) stage6Passed++;
+  else stage6Failed++;
+}
+{
+  // 3. CAD snap: zero-movement preserves z=0; dragging bottom box never jumps onto upper box b
+  const container = [500, 500, 300];
+  const stack = [
+    { id: 'a', pos: [100, 100, 0], size: [100, 100, 100] },
+    { id: 'b', pos: [100, 100, 100], size: [100, 100, 100] },
+    { id: 'c', pos: [300, 300, 0], size: [100, 100, 100] },
+  ];
+  const zeroMove = snapAndSeatCrate('a', 100, 100, [100, 100, 100], stack, container, true);
+  const partialSlide = snapAndSeatCrate('a', 120, 100, [100, 100, 100], stack, container, true);
+  const wallSnap = snapAndSeatCrate('a', 40, 100, [100, 100, 100], stack, container, true);
+  const wallNoSnap = snapAndSeatCrate('a', 41, 100, [100, 100, 100], stack, container, true);
+  const seatOnOther = snapAndSeatCrate('a', 300, 300, [100, 100, 100], stack, container, true);
+  let ok = true;
+  ok = assertEq('cad_snap_zero_move', 'pos', zeroMove.pos, [100, 100, 0]) && ok;
+  ok = assertEq('cad_snap_zero_move', 'seatedOnBoxId', zeroMove.seatedOnBoxId, null) && ok;
+  ok = assertEq('cad_snap_bottom_slide', 'pos[2]', partialSlide.pos[2], 0) && ok;
+  ok = assertEq('cad_snap_bottom_slide', 'seatedOnBoxId', partialSlide.seatedOnBoxId, null) && ok;
+  ok = assertEq('cad_snap_wall_40', 'pos[0]', wallSnap.pos[0], 0) && ok;
+  ok = assertEq('cad_snap_wall_41', 'pos[0]', wallNoSnap.pos[0], 41) && ok;
+  ok = assertEq('cad_snap_seat_other', 'pos', seatOnOther.pos, [300, 300, 100]) && ok;
+  ok = assertEq('cad_snap_seat_other', 'seatedOnBoxId', seatOnOther.seatedOnBoxId, 'c') && ok;
+  if (ok) stage6Passed++;
+  else stage6Failed++;
+}
+console.log(`Stage 6 Regression Checks (Equipment Switch, Axle Conservation, CAD Snap): ${stage6Passed}/${stage6Passed + stage6Failed} PASS`);
 
 // Verify floor-load conservation + road securement + vehicle dynamics + SHA-256 commit/geometry hash across all 3 epochs & attacks
 let epochChecksPassed = 0;
@@ -436,6 +563,6 @@ if (epochs.attacks?.hazmat_segregation) {
 
 console.log(`Epoch Floor-DAG, Road/Grade, Bridge, Carbon, Hazmat, Attack & SHA-256 Checks: ${epochChecksPassed}/${epochChecksPassed + epochChecksFailed} PASS`);
 
-if (failed > 0 || carbonFailed > 0 || epochChecksFailed > 0) {
+if (failed > 0 || carbonFailed > 0 || bridgeFailed > 0 || stage6Failed > 0 || epochChecksFailed > 0) {
   process.exit(1);
 }

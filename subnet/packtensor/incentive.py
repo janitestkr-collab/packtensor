@@ -1,7 +1,7 @@
 """Local commit inbox, deterministic settlement and miner-side Yuma ranks."""
 from hashlib import sha256
 import json
-from math import isfinite, prod
+from math import fsum, isfinite, prod
 from time import perf_counter_ns
 
 from .solvers import MinerA_FFD
@@ -56,24 +56,14 @@ def geometry_hash(m, variants):
     return digest("geometry-v1", m["seed"], rows)
 
 
-def same_family(anchor, variants):
-    """Match attributes and relative positions, independently of translations or mirrors.
+def family_key(variant):
+    """Multiset of oriented cargo attributes, independent of every coordinate.
 
-    Cluster against the first member only so a chain of small shifts cannot
-    join two distant layouts. This is additional to the exact hash check.
+    geometry rows are (x, y, (z, dx, dy, dz, ...)). Dropping x, y and z
+    makes this an equivalence relation with no jitter or chaining boundary.
+    Exact replay priority still uses the full geometry hash.
     """
-    for candidate in variants:
-        if len(anchor) != len(candidate):
-            continue
-        deltas = []
-        for (x,y,a),(u,v,b) in zip(anchor,candidate):
-            if a != b:
-                break
-            deltas.append((u-x,v-y))
-        else:
-            if all(max(d)-min(d) <= 4 for d in zip(*deltas)):
-                return True
-    return False
+    return tuple(sorted(attrs[1:] for _, _, attrs in variant))
 
 
 def reward(utilization, baseline, complete):
@@ -94,7 +84,7 @@ class Epoch:
         self.base_volume = base["volume_mm3"]
         self.seals = {}
         self.reveals = {}
-        self.shapes = {}
+        self.families = {}
         self.phase = "commit"
 
     def commit(self, uid, seal):
@@ -118,7 +108,7 @@ class Epoch:
             else:
                 variants = geometry(self.m,layout)
                 result["layout_hash"] = geometry_hash(self.m,variants)
-                self.shapes[uid] = [sorted(v,key=lambda p:(p[2],p[0],p[1])) for v in variants]
+                self.families[uid] = family_key(variants[0])
                 result["score"] = 0.0  # Only settlement can allocate a tier.
         result["verify_ms"] = (perf_counter_ns()-start)/1e6
         self.reveals[uid] = result
@@ -147,14 +137,8 @@ class Epoch:
                     if gain > 0:
                         band = (gain * 2000 + capacity - 1) // capacity
                         trucks = 2 if r["stranded"] else 1
-                        families = tiers.setdefault((trucks, band), [])
-                        shape = self.shapes[uid]
-                        for anchor, members in families:
-                            if same_family(anchor, shape):
-                                members.append(r)
-                                break
-                        else:
-                            families.append((shape[0],[r]))
+                        families = tiers.setdefault((trucks, band), {})
+                        families.setdefault(self.families[uid], []).append(r)
             r["verify_ms"] = r.get("verify_ms",0) + (perf_counter_ns()-start)/1e6
             results[uid] = r
         for (trucks, band), families in tiers.items():
@@ -162,7 +146,7 @@ class Epoch:
             # competitor's share. Divide that fixed pool into equal family
             # subtiers first, then split equally among their eligible UIDs.
             pool = reward(band / 2000, 0, trucks == 1) / len(families)
-            for _,members in families:
+            for members in families.values():
                 for member in members:
                     member["score"] = pool / len(members)
         return results
@@ -171,7 +155,7 @@ class Epoch:
 def normalize(row):
     if not row or any(not isfinite(x) or x < 0 for x in row):
         raise ValueError("Invalid weights")
-    total = sum(row)
+    total = fsum(row)
     return [x / total if total else 0.0 for x in row]
 
 

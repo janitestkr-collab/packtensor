@@ -33,11 +33,16 @@ export type { StructuralStressSnapshot };
 
 export type CameraPreset = 'iso' | 'side' | 'top' | 'dock';
 export type SafetyFocusZone = 'frame' | 'axles' | 'cargo';
+export type SafetyAlertTier = 'pass' | 'caution' | 'danger' | 'critical';
 
 export interface LiveSafetyTelemetry {
   frameRatio: number;
   axleRatio: number;
+  /** Physical dynamic load/crush ratio (load_above * k_dyn / max_load_kg). Strictly 0 for 0-kg violations. */
   cargoRatio: number;
+  /** Separate regulatory/visual alert tier (Pass / Caution / Danger / Critical). */
+  cargoAlertTier: SafetyAlertTier;
+  cargoAlertReason: string | null;
   worstCrateId: string | null;
 }
 
@@ -1774,6 +1779,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
             fuelPct: dSim.fuelPct,
             suspension: dSim.suspension,
             suspensionFnHz: dSim.suspensionFnHz,
+            kDynVertical: dSim.kDynVertical,
             heaveY: pose.heaveY,
             bodyPitchZ: pose.bodyPitchZ,
             layers: dSim.layers,
@@ -1824,7 +1830,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         dSim.gradeOffendingBoxIds.length > 0;
       const gradeAdvisorySet = new Set(gradeAdvisoryActive ? dSim.gradeOffendingBoxIds : []);
 
-      // Pass A: Compute live per-crate 3-tier dynamic stress ratio (Crush / Tipping / Hazmat / Bump Shockwave)
+      // Pass A: Separate physical dynamic crush ratio (%) from visual/regulatory alert tier (Pass/Caution/Danger/Critical)
       const isLeafSusp = dSim.suspension === 'leaf_spring';
       const isBumpManeuver = dSim.active && dSim.maneuver === 'rough_road';
       const isBrakeManeuver = dSim.active && dSim.maneuver === 'brake_downhill';
@@ -1837,21 +1843,34 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
       const contHeightMm = Math.max(1, containerRef.current.heightMm);
       const clearances = crateClearanceRef.current;
 
-      const crateStressMap = new Map<string, number>();
-      let maxCargoStress = 0;
+      const ALERT_RANK: Record<SafetyAlertTier, number> = {
+        pass: 0,
+        caution: 1,
+        danger: 2,
+        critical: 3,
+      };
+      const cratePhysicalCrushMap = new Map<string, number>();
+      const crateAlertTierMap = new Map<string, SafetyAlertTier>();
+      let maxPhysicalCrush = 0;
+      let maxCargoAlertTier: SafetyAlertTier = 'pass';
+      let maxCargoAlertReason: string | null = null;
       let worstCrateId: string | null = null;
       let worstCrateCenter: THREE.Vector3 | null = null;
+      let worstCrushCrateId: string | null = null;
+      let worstCrushCrateCenter: THREE.Vector3 | null = null;
       const stressActiveMode = dSim.active || editModeRef.current || activeMinerRef.current === 'cheater';
 
       for (const [id, st] of boxMapRef.current.entries()) {
         if (st.data.stranded) {
-          crateStressMap.set(id, 0);
+          cratePhysicalCrushMap.set(id, 0);
+          crateAlertTierMap.set(id, 'pass');
           continue;
         }
         const loadAbove = ver.loadAboveKg[id] ?? 0;
         const staticCrush =
           st.data.maxLoadKg > 0 ? loadAbove / st.data.maxLoadKg : loadAbove > 0 ? 1.5 : 0;
 
+        // Unify bump dynamic factor with exact ASTM D4169-16 PSD k_dyn_vertical (1.38x Air / 2.52x Leaf)
         let kDynEff = 1.0;
         if (dSim.active) {
           if (isBumpManeuver) {
@@ -1860,52 +1879,84 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
               const tAfter = Math.max(0, (dxBump + 0.6) / bumpSpeedWorld);
               const env = Math.exp(-zetaSusp * omegaSusp * tAfter);
               const wave = reduced ? 1.0 : 0.55 + 0.45 * Math.abs(Math.cos(omegaSusp * tAfter));
-              // Air-Ride damped ~1.62x vs Leaf-Spring harsh ~3.05x bottom-crate shock
-              const peakKDyn = isLeafSusp ? 3.12 : 1.62;
-              kDynEff = dSim.kDynVertical + (peakKDyn - dSim.kDynVertical) * env * wave;
+              kDynEff = 1.0 + (dSim.kDynVertical - 1.0) * env * wave;
             } else {
-              kDynEff = dSim.kDynVertical;
+              kDynEff = 1.0 + (dSim.kDynVertical - 1.0) * 0.35;
             }
           } else {
             kDynEff = dSim.kDynVertical;
           }
         }
 
-        let ratio = stressActiveMode ? staticCrush * kDynEff : 0;
-        if (offendingSet.has(id)) {
-          ratio = Math.max(ratio, 1.28);
-        }
-        if (gradeAdvisorySet.has(id)) {
-          ratio = Math.max(ratio, isBrakeManeuver ? 1.22 : 1.06);
-        }
+        const physicalCrushRatio = stressActiveMode ? staticCrush * kDynEff : 0;
+        let tier: SafetyAlertTier =
+          physicalCrushRatio >= 1.2
+            ? 'critical'
+            : physicalCrushRatio >= 1.0
+              ? 'danger'
+              : physicalCrushRatio >= 0.8
+                ? 'caution'
+                : 'pass';
+        let reason: string | null = physicalCrushRatio >= 0.8 ? 'Crush Load' : null;
+
         if (ver.hazmatViolation && ver.hazmatViolation.boxIds.includes(id)) {
-          ratio = Math.max(ratio, 1.32);
-        }
-        if (isCornerManeuver && dSim.layers.inertia) {
+          tier = 'critical';
+          reason = '3PL Hazmat Policy';
+        } else if (offendingSet.has(id)) {
+          tier = 'critical';
+          reason = ver.violationType ? ver.violationType.replace(/_/g, ' ') : 'Verifier Rule';
+        } else if (gradeAdvisorySet.has(id)) {
+          const gradeTier: SafetyAlertTier = isBrakeManeuver ? 'critical' : 'danger';
+          if (ALERT_RANK[gradeTier] > ALERT_RANK[tier]) {
+            tier = gradeTier;
+            reason = isBrakeManeuver ? 'Forward Shift' : 'Grade Advisory';
+          }
+        } else if (isCornerManeuver && dSim.layers.inertia) {
           const unit = ver.roadSecurement.units[id];
           const cl = clearances.get(id);
           const openLat = unit ? !unit.blocking['+y'] : (cl?.latPlusGapMm ?? 0) > 50;
           const hFrac = (st.data.y + st.data.ly * 0.5) / contHeightMm;
           if (openLat && hFrac > 0.42 && (cl?.mu ?? 0.3) < 0.46) {
-            ratio = Math.max(ratio, 0.84 + hFrac * 0.14);
+            if (ALERT_RANK.caution > ALERT_RANK[tier]) {
+              tier = 'caution';
+              reason = 'Lateral Tipping Risk';
+            }
           }
         }
 
-        crateStressMap.set(id, ratio);
-        if (ratio > maxCargoStress) {
-          maxCargoStress = ratio;
+        cratePhysicalCrushMap.set(id, physicalCrushRatio);
+        crateAlertTierMap.set(id, tier);
+
+        if (physicalCrushRatio > maxPhysicalCrush) {
+          maxPhysicalCrush = physicalCrushRatio;
+          worstCrushCrateId = id;
+          worstCrushCrateCenter = st.currentPos;
+        }
+        if (
+          ALERT_RANK[tier] > ALERT_RANK[maxCargoAlertTier] ||
+          (ALERT_RANK[tier] === ALERT_RANK[maxCargoAlertTier] &&
+            physicalCrushRatio >= maxPhysicalCrush &&
+            tier !== 'pass')
+        ) {
+          maxCargoAlertTier = tier;
+          maxCargoAlertReason = reason;
           worstCrateId = id;
           worstCrateCenter = st.currentPos;
         }
       }
 
+      if (!worstCrateId && worstCrushCrateId) {
+        worstCrateId = worstCrushCrateId;
+        worstCrateCenter = worstCrushCrateCenter;
+      }
+
       worstCrateRef.current.id = worstCrateId;
-      worstCrateRef.current.ratio = maxCargoStress;
+      worstCrateRef.current.ratio = maxPhysicalCrush;
       if (worstCrateCenter) {
         worstCrateRef.current.pos.copy(worstCrateCenter);
       }
 
-      // Safe-Ghost Spotlight activates in Drive Sim or Edit whenever any crate or structural part hits Danger (>=100%)
+      // Safe-Ghost Spotlight activates in Drive Sim or Edit whenever any crate or structural part hits Danger/Critical
       const rigFrameRatio = rigTelemetry?.frameRatio ?? 0;
       const rigBulkheadRatio = rigTelemetry?.bulkheadRatio ?? 0;
       const rigAxleRatio = rigTelemetry?.maxAxleRatio ?? 0;
@@ -1913,7 +1964,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         (dSim.active || editModeRef.current) &&
         !isXray &&
         !isCheaterSpotlight &&
-        (maxCargoStress >= 1.0 ||
+        (ALERT_RANK[maxCargoAlertTier] >= ALERT_RANK.danger ||
           rigBulkheadRatio >= 1.0 ||
           rigFrameRatio >= 1.0 ||
           rigAxleRatio >= 1.0 ||
@@ -1949,7 +2000,8 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const isGradeAdvisory = gradeAdvisorySet.has(id);
         const isHovered = hoveredIdRef.current === id;
         const isSelected = selectedIdRef.current === id || activeStepIdRef.current === id;
-        const stressRatio = crateStressMap.get(id) ?? 0;
+        const alertTier: SafetyAlertTier = crateAlertTierMap.get(id) ?? 'pass';
+        const isElevatedAlert = alertTier !== 'pass';
 
         // Individual Per-Crate Physical Motion Wave (60fps, respects prefers-reduced-motion, exact SSOT reset on pause/exit)
         let targetShiftX = 0;
@@ -2051,7 +2103,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           !isStranded &&
           !isSelected &&
           !isHovered &&
-          stressRatio < 0.8;
+          !isElevatedAlert;
 
         const targetOpacity = isOffending
           ? 0.56
@@ -2073,9 +2125,9 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           : st.material.opacity + (targetOpacity - st.material.opacity) * 0.22;
         st.material.depthWrite = !wantTransparent || isStranded || isSelected;
         st.mesh.renderOrder =
-          isOffending || isGradeAdvisory || stressRatio >= 0.8 ? 5 : ghostMode || isSafeGhosted ? 1 : 2;
+          isOffending || isGradeAdvisory || isElevatedAlert ? 5 : ghostMode || isSafeGhosted ? 1 : 2;
 
-        // 3-Tier Structural & Cargo Damage Highlight (Safe <80% | Caution 80-99% #d97706 | Danger 100-119% #dc2626 | Critical >=120% pulsing #ef4444)
+        // Visual Alert Tier Highlight (Pass | Caution #d97706 | Danger #dc2626 | Critical pulsing #ef4444)
         if (isOffending) {
           st.material.color.setHex(0xef4444);
           st.material.emissive.setHex(0xef4444);
@@ -2083,19 +2135,19 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
             activeAttackRef.current === 'clone_replay' ? 0.18 : criticalPulseIntensity;
           st.edgeMaterial.color.setHex(0xdc2626);
           st.edgeMaterial.opacity = 0.98;
-        } else if (stressActiveMode && stressRatio >= 1.2) {
+        } else if (stressActiveMode && alertTier === 'critical') {
           st.material.color.setHex(0xfee2e2);
           st.material.emissive.setHex(0xef4444);
           st.material.emissiveIntensity = criticalPulseIntensity;
           st.edgeMaterial.color.setHex(0xef4444);
           st.edgeMaterial.opacity = 1.0;
-        } else if (stressActiveMode && stressRatio >= 1.0) {
+        } else if (stressActiveMode && alertTier === 'danger') {
           st.material.color.setHex(0xfee2e2);
           st.material.emissive.setHex(0xdc2626);
           st.material.emissiveIntensity = 0.34;
           st.edgeMaterial.color.setHex(0xdc2626);
           st.edgeMaterial.opacity = 0.96;
-        } else if (stressActiveMode && stressRatio >= 0.8) {
+        } else if (stressActiveMode && alertTier === 'caution') {
           st.material.color.setHex(0xfef3c7);
           st.material.emissive.setHex(0xd97706);
           st.material.emissiveIntensity = 0.24;
@@ -2140,7 +2192,9 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const showRipple =
           (dSim.active || editModeRef.current) &&
           !cmpActive &&
-          (maxCargoStress >= 0.8 || rigBulkheadRatio >= 1.0 || (editModeRef.current && !ver.passed));
+          (ALERT_RANK[maxCargoAlertTier] >= ALERT_RANK.caution ||
+            rigBulkheadRatio >= 1.0 ||
+            (editModeRef.current && !ver.passed));
         rippleGroup.visible = showRipple;
         if (showRipple) {
           const contLHalf = containerRef.current.lengthMm * MM * 0.5;
@@ -2158,7 +2212,12 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
               worstCrateCenter.z + 0.55,
             );
             rippleGroup.rotation.set(0, 0, 0);
-            rippleHex = maxCargoStress >= 1.2 ? 0xef4444 : maxCargoStress >= 1.0 ? 0xdc2626 : 0xd97706;
+            rippleHex =
+              maxCargoAlertTier === 'critical'
+                ? 0xef4444
+                : maxCargoAlertTier === 'danger'
+                  ? 0xdc2626
+                  : 0xd97706;
           }
 
           const inner = rippleGroup.getObjectByName('rippleInner') as THREE.Mesh | undefined;
@@ -2277,7 +2336,9 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           onSafetyTelemetryRef.current({
             frameRatio: rigFrameRatio,
             axleRatio: rigAxleRatio,
-            cargoRatio: maxCargoStress,
+            cargoRatio: maxPhysicalCrush,
+            cargoAlertTier: maxCargoAlertTier,
+            cargoAlertReason: maxCargoAlertReason,
             worstCrateId,
           });
         }
@@ -2291,7 +2352,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const miner = activeMinerRef.current;
 
         const isNarrow = rect.width <= 768;
-        const padX = isNarrow ? 116 : 152;
+        const padX = isNarrow ? 136 : 210;
         const minY = isNarrow ? 54 : 108;
         const bottomReserve = isNarrow
           ? 24
@@ -2303,7 +2364,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         const inspectorOcc = rect.width <= 960 ? 284 : 316;
         const openMaxRight = isNarrow
           ? Math.max(padX, rect.width - padX)
-          : Math.max(padX, rect.width - inspectorOcc - 160);
+          : Math.max(padX, rect.width - inspectorOcc - 216);
         const sheetMaxRight = isNarrow
           ? Math.max(padX, rect.width - padX)
           : Math.max(padX, rect.width - 636);
@@ -2614,19 +2675,21 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
             });
           }
         } else if (activeSim.active && activeSim.maneuver === 'rough_road' && miner !== 'cheater') {
-          // Micro-Pin #1: Bump / Curb Shockwave pin on #1 stressed crate or bump contact zone
-          const anchor = worstCrateCenter
-            ? projectPoint(worstCrateCenter.x, worstCrateCenter.y + 0.72, worstCrateCenter.z, true, true, true)
+          // Micro-Pin #1: Bump / Curb Shockwave pin on #1 physically stressed crate or bump contact zone
+          const bumpAnchorPos = worstCrushCrateCenter ?? worstCrateCenter;
+          const anchor = bumpAnchorPos
+            ? projectPoint(bumpAnchorPos.x, bumpAnchorPos.y + 0.72, bumpAnchorPos.z, true, true, true)
             : projectPoint(bumpXWorld, 1.35, 0, true, true, true);
-          const crushPct = Math.round(maxCargoStress * 100);
+          const crushPct = Math.round(maxPhysicalCrush * 100);
+          const kDynLabel = `${activeSim.kDynVertical.toFixed(2)}×`;
           nextCallouts.push({
             id: 'drive-bump-shock',
             title: isLeafSusp ? 'Bump Shock · Leaf 3.5Hz' : 'Bump Damped · Air 1.5Hz',
             detail:
-              worstCrateId && crushPct >= 80
-                ? `${worstCrateId} ${crushPct}% · ${isLeafSusp ? '2.8×' : '1.6×'}`
-                : `${isLeafSusp ? '2.8× Harsh' : '1.6× Damped'} · ${crushPct}%`,
-            tone: maxCargoStress >= 1.0 ? 'crimson' : maxCargoStress >= 0.8 ? 'amber' : 'emerald',
+              worstCrushCrateId && crushPct >= 80
+                ? `${worstCrushCrateId} ${crushPct}% crush · K_dyn ${kDynLabel}`
+                : `K_dyn ${kDynLabel} · ${crushPct}% crush`,
+            tone: maxPhysicalCrush >= 1.0 ? 'crimson' : maxPhysicalCrush >= 0.8 ? 'amber' : 'emerald',
             ...anchor,
           });
         } else if (activeSim.active && activeSim.maneuver === 'uphill' && miner !== 'cheater') {
@@ -2661,7 +2724,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           });
         }
 
-        // Law 10 49 CFR §177.848 Hazmat segregation violation callout (live in Sandbox or any manifest)
+        // Law 10 PackTensor 3PL Hazmat policy violation callout (distinguishes federal 49 CFR §177.848 vs project policy)
         if (ver.hazmatViolation) {
           const hv = ver.hazmatViolation;
           const hBoxA = curPlacements.find((b) => b.id === hv.boxIds[0]);
@@ -2685,13 +2748,16 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
                 ? (hBoxA.z + hBoxA.lz * 0.5) * MM - halfWid
                 : 0;
           const pt = projectPoint(anchorX, anchorY, anchorZ, true, false, true);
+          const isFedOUpgrade = hv.federalSymbol === 'O' && hv.projectSymbol === 'X';
           nextCallouts.push({
             id: 'hazmat-violation',
-            title: '49 CFR §177.848 Hazmat Rejected',
+            title: isFedOUpgrade
+              ? '3PL Hazmat Policy (Fed O→X)'
+              : '3PL Hazmat Policy Rejected',
             detail:
               hv.kind === 'hazmat_segregation_prohibited'
-                ? `Prohibited pair (${hv.boxIds.join(' & ')}), Rejected ${ver.verifyTimeMs.toFixed(2)} ms`
-                : `Min ${hv.minGapMm ?? 600} mm separation required (${hv.boxIds.join(' & ')})`,
+                ? `${hv.boxIds.join(' + ')} · ${ver.verifyTimeMs.toFixed(2)} ms`
+                : `Buffer < ${hv.minGapMm ?? 600} mm (${hv.boxIds.join(' + ')})`,
             tone: 'crimson',
             ...pt,
           });

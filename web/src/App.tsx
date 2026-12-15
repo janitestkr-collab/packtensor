@@ -53,6 +53,7 @@ import {
 } from './engine/verifier';
 import {
   AXLE_LIMITS_KG,
+  computeManeuverAxleLoads,
   computeWeightDependentFuelEconomy,
   evaluateDriveCycle,
   SUSPENSION_SPECTRA,
@@ -67,6 +68,7 @@ import {
   DriveManeuverId,
   DriveSimConfig,
   LiveSafetyTelemetry,
+  SafetyAlertTier,
   SafetyFocusZone,
   StructuralStressSnapshot,
 } from './components/ContainerArena3D';
@@ -122,6 +124,19 @@ function ratioToTrafficTone(ratio: number): TrafficTone {
   return 'emerald';
 }
 
+function alertTierToTrafficTone(tier: SafetyAlertTier): TrafficTone {
+  if (tier === 'critical' || tier === 'danger') return 'crimson';
+  if (tier === 'caution') return 'amber';
+  return 'emerald';
+}
+
+function formatAlertTierLabel(tier: SafetyAlertTier): string {
+  if (tier === 'critical') return 'Critical';
+  if (tier === 'danger') return 'Danger';
+  if (tier === 'caution') return 'Caution';
+  return 'Pass';
+}
+
 const DRIVE_LAYERS: Array<{ id: keyof DriveLayerFlags; label: string }> = [
   { id: 'rig', label: 'Rig' },
   { id: 'aeroWind', label: 'Aero & Wind' },
@@ -154,6 +169,8 @@ export const App: React.FC = () => {
     axlePct: number;
     cargoTone: TrafficTone;
     cargoPct: number;
+    cargoTier: SafetyAlertTier;
+    cargoReason: string | null;
   }>({
     frameTone: 'emerald',
     framePct: 35,
@@ -161,6 +178,8 @@ export const App: React.FC = () => {
     axlePct: 68,
     cargoTone: 'emerald',
     cargoPct: 50,
+    cargoTier: 'pass',
+    cargoReason: null,
   });
   const [selectedBox, setSelectedBox] = useState<PlacedBox | null>(null);
   const [hoveredBox, setHoveredBox] = useState<PlacedBox | null>(null);
@@ -428,40 +447,34 @@ export const App: React.FC = () => {
     const brakeState = vehicleReport?.drive_cycle.emergency_brake_08g;
     const baseAx = activeFuelState?.axles ?? vehicleReport?.axles;
 
-    // Live 5-axle load calculation directly from vehicleDynamics.ts (static + dynamic maneuver weight transfer)
+    // Live 5-axle load calculation directly from vehicleDynamics.ts (strictly mass-conserving transfer)
     const staticSteer = baseAx?.steer_kg ?? 4650;
-    const staticDriveHalf = (baseAx?.drive_tandem_kg ?? 13200) * 0.5;
-    const staticTrailerHalf = (baseAx?.trailer_tandem_kg ?? 13360) * 0.5;
+    const staticDriveTotal = baseAx?.drive_tandem_kg ?? 13200;
+    const staticTrailerTotal = baseAx?.trailer_tandem_kg ?? 13360;
 
     let steerKg = staticSteer;
-    let driveFrontKg = staticDriveHalf;
-    let driveRearKg = staticDriveHalf;
-    let trailerFrontKg = staticTrailerHalf;
-    let trailerRearKg = staticTrailerHalf;
+    let driveFrontKg = staticDriveTotal * 0.5;
+    let driveRearKg = staticDriveTotal * 0.5;
+    let trailerFrontKg = staticTrailerTotal * 0.5;
+    let trailerRearKg = staticTrailerTotal * 0.5;
 
-    if (driveSimActive && driveManeuver === 'brake_downhill') {
-      const gScale = brakeGradeEntry.braking_g / 0.8;
-      const transfer = (brakeState?.pitch_transfer_kg ?? 3200) * gScale;
-      const steerGain = (brakeState?.steer_transfer_kg ?? 820) * gScale;
-      steerKg = Math.max(800, staticSteer + steerGain);
-      const driveTotal = Math.max(2000, staticDriveHalf * 2 + transfer - steerGain);
-      // Forward pitch puts slightly higher reaction on front drive axle (axle 2) vs rear drive axle (axle 3)
-      driveFrontKg = driveTotal * 0.525;
-      driveRearKg = driveTotal * 0.475;
-      const trailerTotal = Math.max(2000, staticTrailerHalf * 2 - transfer);
-      trailerFrontKg = trailerTotal * 0.52;
-      trailerRearKg = trailerTotal * 0.48;
-    } else if (driveSimActive && driveManeuver === 'uphill') {
-      // +6% climb + rearward squat transfers load off steer onto drive & trailer tandems
-      const climbShift = (brakeState?.pitch_transfer_kg ?? 3200) * 0.42;
-      const steerRelief = (brakeState?.steer_transfer_kg ?? 820) * 0.42;
-      steerKg = Math.max(1200, staticSteer - steerRelief);
-      const driveTotal = staticDriveHalf * 2 - climbShift * 0.35 + steerRelief;
-      driveFrontKg = driveTotal * 0.48;
-      driveRearKg = driveTotal * 0.52;
-      const trailerTotal = staticTrailerHalf * 2 + climbShift * 0.65;
-      trailerFrontKg = trailerTotal * 0.48;
-      trailerRearKg = trailerTotal * 0.52;
+    if (driveSimActive && (driveManeuver === 'brake_downhill' || driveManeuver === 'uphill')) {
+      const conserved = computeManeuverAxleLoads({
+        staticSteerKg: staticSteer,
+        staticDriveTandemKg: staticDriveTotal,
+        staticTrailerTandemKg: staticTrailerTotal,
+        maneuver: driveManeuver,
+        pitchTransferKg: brakeState?.pitch_transfer_kg ?? 3200,
+        steerTransferKg: brakeState?.steer_transfer_kg ?? 820,
+        brakingG: brakeGradeEntry.braking_g,
+        baseBrakingG: vehicleReport?.grade?.braking_g ?? 0.8,
+        gradePct: driveManeuver === 'uphill' ? 6 : brakeGradeEntry.grade_pct,
+      });
+      steerKg = conserved.steerKg;
+      driveFrontKg = conserved.driveFrontKg;
+      driveRearKg = conserved.driveRearKg;
+      trailerFrontKg = conserved.trailerFrontKg;
+      trailerRearKg = conserved.trailerRearKg;
     } else if (driveSimActive && driveManeuver === 'corner_wind') {
       // Map actual outer-tire crosswind utilization (outer_crosswind_kg / rating_kg) from vehicleDynamics.ts
       const tires = activeFuelState?.tires ?? vehicleReport?.tires;
@@ -703,12 +716,14 @@ export const App: React.FC = () => {
     const cPct = Math.round(t.cargoRatio * 100);
     const fTone = ratioToTrafficTone(t.frameRatio);
     const aTone = ratioToTrafficTone(t.axleRatio);
-    const cTone = ratioToTrafficTone(t.cargoRatio);
+    const cTone = alertTierToTrafficTone(t.cargoAlertTier);
     setSafetyZones((prev) => {
       if (
         prev.frameTone === fTone &&
         prev.axleTone === aTone &&
         prev.cargoTone === cTone &&
+        prev.cargoTier === t.cargoAlertTier &&
+        prev.cargoReason === t.cargoAlertReason &&
         Math.abs(prev.framePct - fPct) < 4 &&
         Math.abs(prev.axlePct - aPct) < 4 &&
         Math.abs(prev.cargoPct - cPct) < 4
@@ -722,6 +737,8 @@ export const App: React.FC = () => {
         axlePct: aPct,
         cargoTone: cTone,
         cargoPct: cPct,
+        cargoTier: t.cargoAlertTier,
+        cargoReason: t.cargoAlertReason,
       };
     });
   }, []);
@@ -1017,9 +1034,11 @@ export const App: React.FC = () => {
       };
     }
     if (driveManeuver === 'uphill') {
+      const cos6 = 1 / Math.sqrt(1 + 0.06 * 0.06);
+      const normalKgf = Math.round(driveSimConfig.gvwKg * cos6);
       return {
-        gText: '-0.35g climb',
-        angleText: '+3.4° pitch',
+        gText: `+6% climb · cosθ ${cos6.toFixed(3)}`,
+        angleText: `+3.4° · ${normalKgf.toLocaleString()} kgf N`,
         suspText: `${suspName} (${kDynStr})`,
         mpgText: mpgStr,
         advisoryText: `+${Math.round(driveFuelEconomy.p_grade_kw)} kW Grade Load`,
@@ -1041,7 +1060,7 @@ export const App: React.FC = () => {
     if (driveManeuver === 'rough_road') {
       return {
         gText: `${activeSuspensionReport.grms_sprung.toFixed(3)}g rms`,
-        angleText: suspensionType === 'air_ride' ? '~1.6× Damped' : '~2.8× Harsh',
+        angleText: `${kDynStr} ${suspensionType === 'air_ride' ? 'Damped' : 'Harsh'}`,
         suspText: `${suspName} (${kDynStr})`,
         mpgText: mpgStr,
         advisoryText:
@@ -1444,7 +1463,7 @@ export const App: React.FC = () => {
               isSlashed ? (
                 <span className="mono inspector-card__sub-danger">
                   {activeVerification.hazmatViolation
-                    ? `49 CFR §177.848 Hazmat (${activeVerification.hazmatViolation.boxIds.join(' & ')})`
+                    ? `Law 10 3PL Hazmat (${activeVerification.hazmatViolation.boxIds.join(' & ')})`
                     : `${failedInvariants[0]?.label ?? activeVerification.violationType ?? 'Violation'} (${activeVerification.verifyTimeMs.toFixed(2)} ms)`}
                 </span>
               ) : (
@@ -1819,19 +1838,19 @@ export const App: React.FC = () => {
                       zone: 'frame' as SafetyFocusZone,
                       label: 'Frame',
                       tone: safetyZones.frameTone,
-                      pct: safetyZones.framePct,
+                      detail: `${safetyZones.framePct}% load`,
                     },
                     {
                       zone: 'axles' as SafetyFocusZone,
                       label: 'Axles',
                       tone: safetyZones.axleTone,
-                      pct: safetyZones.axlePct,
+                      detail: `${safetyZones.axlePct}% load`,
                     },
                     {
                       zone: 'cargo' as SafetyFocusZone,
                       label: 'Cargo',
                       tone: safetyZones.cargoTone,
-                      pct: safetyZones.cargoPct,
+                      detail: `${formatAlertTierLabel(safetyZones.cargoTier)}${safetyZones.cargoReason ? ` (${safetyZones.cargoReason})` : ''} · ${safetyZones.cargoPct}% crush`,
                     },
                   ] as const
                 ).map((item) => (
@@ -1840,8 +1859,8 @@ export const App: React.FC = () => {
                     type="button"
                     className="safety-zone-btn"
                     aria-pressed={cameraFocusZone === item.zone}
-                    aria-label={`Zoom camera to ${item.label} zone (${item.pct}% load)`}
-                    title={`Click to glide camera to ${item.label} (${item.pct}% live stress)`}
+                    aria-label={`Zoom camera to ${item.label} zone (${item.detail})`}
+                    title={`Click to glide camera to ${item.label} (${item.detail})`}
                     onClick={() => handleFocusSafetyZone(item.zone)}
                   >
                     <span>{item.label}</span>

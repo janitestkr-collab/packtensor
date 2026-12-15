@@ -361,8 +361,8 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
             </div>
 
             <div className="proof-kpi-row" aria-label="Verification test summary">
-              <span className="proof-kpi-pill mono">219 Tests</span>
-              <span className="proof-kpi-pill mono">60/60 Parity</span>
+              <span className="proof-kpi-pill mono">10-Law Suite</span>
+              <span className="proof-kpi-pill mono">75/75 Parity</span>
               <span className="proof-kpi-pill mono">{benchmark.medianMs.toFixed(2)} ms</span>
             </div>
           </section>
@@ -528,6 +528,19 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                     );
                   })}
                 </svg>
+              </div>
+              <div className="sybil-scope-note" role="note">
+                <div className="sybil-scope-note__head">
+                  <span>Guarantee Scope (Coordinate-Independent Cargo-Attribute Family Grouping)</span>
+                  <span className="mono">
+                    ±{sybil.maxShiftMm} mm / {sybil.relativeShiftMm ?? sybil.maxShiftMm * 2} mm rel (
+                    {sybil.wallCount ?? 9} walls)
+                  </span>
+                </div>
+                <p className="sybil-scope-note__body">
+                  {sybil.guaranteeScope ??
+                    'Within a fixed positive 5 bp gain band and truck tier, each distinct multiset of oriented dimensions and cargo attributes earns pool/F for F families, regardless of coordinate shifts or submission order.'}
+                </p>
               </div>
             </section>
           )}
@@ -815,9 +828,11 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
 
                 {sybil && (
                   <p className="sybil-footnote">
-                    Up to ±{sybil.maxShiftMm} mm wall shift across 1→5→100 Sybil UIDs preserves
-                    cluster payout (tolerance {sybil.tolerance.toExponential(0)}). Unsigned local
-                    weights plan: cr_v{wp.commitRevealVersion}, uids=[{wp.uids.join(', ')}], u16=[
+                    Coordinate-independent oriented cargo-attribute grouping across 1→5→100 Sybil
+                    UIDs (tested ±{sybil.maxShiftMm} mm per wall / {sybil.relativeShiftMm ?? 8} mm
+                    relative across {sybil.wallCount ?? 9} walls, tolerance{' '}
+                    {sybil.tolerance.toExponential(0)}). Unsigned local weights plan: cr_v
+                    {wp.commitRevealVersion}, uids=[{wp.uids.join(', ')}], u16=[
                     {wp.weights.join(', ')}], broadcast={String(wp.broadcast)}.
                   </p>
                 )}
@@ -999,8 +1014,8 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                   </div>
                 )}
                 <div className="audit-receipt">
-                  <span>219/219 Python Engine</span>
-                  <span>57+3 Python-TS Parity</span>
+                  <span>10-Law Python Engine</span>
+                  <span>69+3+3 Python-TS Parity</span>
                   <span className="mono">
                     {benchmark.medianMs.toFixed(2)} ms Median (n={benchmark.n})
                   </span>

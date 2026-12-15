@@ -32,6 +32,27 @@ export type BlockingDirection = '-x' | '+x' | '-y' | '+y';
 
 export type BlockingFlags = Record<BlockingDirection, boolean>;
 
+export type EquipmentPresetId =
+  | '20ft_std'
+  | '40ft_std'
+  | '40ft_hc'
+  | '40ft_reefer'
+  | '53ft_van';
+
+export interface HazmatPolicyMeta {
+  scope: string;
+  federal_reference: string;
+  source: string;
+  pair: [string, string];
+  federal_symbol: string;
+  federal_condition: string;
+  project_symbol: string;
+  project_rule: string;
+  project_gaps_mm: number[];
+  project_category: string;
+  gap_scope: string;
+}
+
 export type HazmatClass =
   | 'NONE'
   | 'FOOD_PHARMA'
@@ -450,8 +471,11 @@ export interface RawManifest {
   cab_type?: CabType;
   grade_profile?: GradeProfileId | string;
   max_payload_kg?: number;
+  equipment_preset?: EquipmentPresetId;
   container_tare_kg?: number;
+  trailer_axle_x_mm?: number;
   trailer_rear_mm?: number;
+  is_reefer?: boolean;
   reefer_max_load_height_mm?: number;
   lashing_capacity_daN?: number;
 }
@@ -486,6 +510,9 @@ export interface RawVerificationResult {
   top_mm?: number;
   limit_mm?: number;
   obstruction?: 'rear' | 'above';
+  policy?: string;
+  federal_symbol?: string;
+  project_symbol?: string;
 }
 
 export interface ContainerSpec {
@@ -593,6 +620,9 @@ export interface HazmatViolation {
   boxIds: string[];
   minGapMm?: number;
   horizontalGapSquaredMm2?: number;
+  policy?: string;
+  federalSymbol?: string;
+  projectSymbol?: string;
 }
 
 export interface SupportEdge {
@@ -727,6 +757,9 @@ export interface SybilInvarianceReport {
   clusterSizes: number[];
   normalizedClusterRewards: number[];
   maxShiftMm: number;
+  relativeShiftMm?: number;
+  wallCount?: number;
+  guaranteeScope?: string;
   tolerance: number;
   passed: boolean;
 }
@@ -789,6 +822,7 @@ export interface PackTensorEpochDataset {
   onchainLive: OnchainLiveProof | null;
   laws9: string[];
   laws10: string[];
+  hazmatPolicy?: HazmatPolicyMeta | null;
   standardsCitations: StandardsCitations;
   referenceFreightRates: ReferenceFreightRates;
   chain: ChainSnapshot;

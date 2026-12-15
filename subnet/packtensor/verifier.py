@@ -46,7 +46,20 @@ LAWS = ("bounds_inventory", "no_overlap", "base_support", "crush_dag",
 LAWS_10 = (*LAWS, "hazmat_segregation")
 POISON = "6.1_PG1_ZA"
 HAZMAT = ("NONE", "FOOD_PHARMA", "2.1", "3", "5.1", POISON, "8")
-# PackTensor conservative policy, not a transcription of 49 CFR 177.848.
+# Only the cited pair is annotated. No federal verdict is inferred for other pairs.
+HAZMAT_POLICY = {
+    "scope": "PackTensor 3PL screening only. No legal compliance or containment determination.",
+    "federal_reference": "49 CFR §177.848(d), (e)(3)",
+    "source": "https://www.law.cornell.edu/cfr/text/49/177.848",
+    "pair": ["3", "5.1"],
+    "federal_symbol": "O",
+    "federal_condition": "Separate to prevent mixing if packages leak during normal transportation.",
+    "project_symbol": "X",
+    "project_rule": "PackTensor prohibits this pair in one load.",
+    "project_gaps_mm": [600, 1000],
+    "project_category": "FOOD_PHARMA",
+    "gap_scope": "Both distances and FOOD_PHARMA are project policies. Gaps alone do not prove containment.",
+}
 PROHIBITED = {frozenset(p) for p in (
     ("2.1","3"), ("2.1","5.1"), ("2.1",POISON), ("3","5.1"), ("3",POISON),
     ("5.1","8"), ("5.1",POISON), ("8",POISON), (POISON,"FOOD_PHARMA"))}
@@ -66,7 +79,10 @@ def segregation(items, positions, sizes):
         for j,other in active:
             pair = frozenset((kind,other))
             if pair in PROHIBITED:
-                return reject("hazmat_segregation_prohibited",items[j]["id"],box["id"])
+                details = {"policy": "PackTensor 3PL"}
+                if pair == frozenset(HAZMAT_POLICY["pair"]):
+                    details.update(federal_symbol="O", project_symbol="X")
+                return reject("hazmat_segregation_prohibited",items[j]["id"],box["id"], **details)
             gap = SEPARATION.get(pair)
             if gap:
                 # Minimum Euclidean distance between footprints, regardless of z.
@@ -74,7 +90,7 @@ def segregation(items, positions, sizes):
                                   positions[j][k]-positions[i][k]-sizes[i][k])**2 for k in (0,1))
                 if squared < gap*gap:
                     return reject("hazmat_separation_violation",items[j]["id"],box["id"],
-                                  min_gap_mm=gap, horizontal_gap_squared_mm2=squared)
+                                  policy="PackTensor 3PL", min_gap_mm=gap, horizontal_gap_squared_mm2=squared)
         active.append((i,kind))
 MU = {"wood_on_wood": 45, "metal_on_wood": 45, "carton_on_plywood": 30,
       "steel_on_steel": 20, "anti_slip_mat": 60}
@@ -225,7 +241,7 @@ def verify(manifest, layout):
                     loads[j] += force * Fraction(int(area[i,j]), int(support[i]))
 
     mass = sum(masses)
-    cap = manifest.get("max_payload_kg", 26480)
+    cap = vehicle.payload_limit(manifest)
     if mass > cap:
         return reject("max_payload", *ids, payload_kg=mass, max_payload_kg=cap)
     moments = (mx,my,mz)
@@ -238,7 +254,7 @@ def verify(manifest, layout):
     road = road_check(manifest, items, positions, sizes, flags)
     if "violation_type" in road:
         return road
-    red_line = manifest.get("reefer_max_load_height_mm")
+    red_line = vehicle.load_line(manifest)
     if red_line is not None:
         high = np.flatnonzero(hi[:, 2] > red_line)
         if high.size:

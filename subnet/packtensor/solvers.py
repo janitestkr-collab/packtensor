@@ -5,7 +5,8 @@ from math import ceil, exp, prod
 from random import Random
 
 from .verifier import verify
-from .vehicle_dynamics import FIFTH, LIMITS, SPAN, WB, axle_weights, enabled, stack_factor
+from .vehicle_dynamics import (FIFTH, LIMITS, WB, axle_weights, effective_span, enabled,
+                               load_line, payload_limit, stack_factor, vehicle_inputs)
 
 
 def stop(column):
@@ -13,8 +14,8 @@ def stop(column):
 
 
 def stacks(manifest):
-    max_height = manifest.get("reefer_max_load_height_mm", manifest["container"][2])
-    cap = manifest.get("max_payload_kg", 26480)
+    max_height = load_line(manifest) or manifest["container"][2]
+    cap = payload_limit(manifest)
     factor = stack_factor(manifest)
     groups = defaultdict(list)
     for b in manifest["boxes"]:
@@ -51,7 +52,7 @@ def expand(m, plan):
     if not plan:
         return []
     # Truncate by whole columns when the payload binds. Residuals get a new truck.
-    cap = m.get("max_payload_kg", 26480)
+    cap = payload_limit(m)
     if sum(b["kg"] for *_, col in plan for b in col) > cap:
         kept = []
         for row in plan:
@@ -71,11 +72,12 @@ def expand(m, plan):
         target = round((length - moment / mass) / 2)
         if k == 0 and enabled(m):
             # Translate the whole plan rearward if centering overloads the drive.
-            ax = axle_weights(mass, moment/(2*mass), length,
-                              "reefer_max_load_height_mm" in m or m.get("scenario_id") == "insulated_pharma",
-                              cab_type=m.get("cab_type","day_cab"))
+            cold, tare, rear = vehicle_inputs(m)
+            ax = axle_weights(mass, moment/(2*mass), length, cold,
+                              cab_type=m.get("cab_type","day_cab"),
+                              container_tare_kg=tare, trailer_axle_x_mm=rear)
             excess = ax["drive_tandem_kg"] - LIMITS["drive_tandem_kg"]
-            target = max(target, ceil(excess * SPAN * WB / ((WB-FIFTH)*mass)))
+            target = max(target, ceil(excess * effective_span(rear) * WB / ((WB-FIFTH)*mass)))
         shift.append(max(0, min(length - end, target)))
     layout = []
     for x, y, a, b, column in plan:

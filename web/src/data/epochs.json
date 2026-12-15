@@ -1,6 +1,5 @@
 {
   "schema_version": 1,
-  "onchain_live": null,
   "units": "mm, kg, ms",
   "chain": {
     "source": "test.finney",
@@ -10,110 +9,110 @@
   },
   "benchmark": {
     "n": 100,
-    "median_ms": 1.182,
-    "p95_ms": 6.8141,
-    "max_ms": 13.0616,
+    "median_ms": 0.9592,
+    "p95_ms": 13.8328,
+    "max_ms": 73.2457,
     "samples_ms": [
-      5.7706,
-      1.1699,
-      1.5679,
-      0.9526,
-      1.3314,
-      6.6974,
-      1.1238,
-      1.4313,
-      0.9564,
-      0.9701,
-      7.2545,
-      1.3502,
+      73.2457,
+      4.4364,
+      35.179,
+      27.2879,
+      65.3454,
+      4.1484,
+      13.8328,
+      0.9419,
+      19.5424,
+      0.908,
+      0.9425,
+      1.0694,
+      0.9114,
+      0.8075,
+      3.8852,
+      1.4624,
+      1.136,
+      1.0196,
+      0.9273,
+      0.8938,
+      1.0825,
+      0.9004,
+      0.9078,
+      0.8978,
+      1.4277,
+      0.9566,
+      0.9968,
+      0.9187,
       0.8724,
-      0.791,
-      1.9031,
-      1.9009,
-      1.0303,
-      0.9318,
-      1.5217,
-      5.7773,
-      1.4643,
-      4.7726,
-      0.9453,
-      0.8977,
-      1.2232,
-      2.1884,
-      1.1571,
-      2.0106,
-      1.2497,
-      0.9241,
-      0.945,
-      0.8851,
-      1.2013,
-      1.308,
-      0.9332,
-      1.0375,
-      1.2661,
-      1.0067,
-      1.0161,
-      1.1833,
-      1.1407,
-      1.1032,
-      0.9598,
-      1.1367,
-      0.9892,
-      1.0054,
-      1.2158,
-      0.9939,
-      0.9229,
-      0.8837,
-      1.1431,
-      0.9643,
-      2.3532,
-      2.0274,
-      2.864,
-      1.1807,
-      3.0609,
-      1.3802,
+      0.9594,
+      0.9039,
+      0.8164,
       1.7159,
-      1.0811,
-      1.2623,
-      1.1071,
-      1.0646,
-      2.7708,
+      0.8908,
+      0.8672,
+      0.7876,
+      3.0723,
+      0.9611,
+      0.9013,
+      0.8833,
+      0.9036,
+      0.8953,
+      1.0321,
+      0.8746,
+      1.0222,
+      0.8377,
+      4.0379,
+      4.2695,
+      0.9788,
+      0.8847,
+      0.8824,
+      1.097,
+      4.5179,
+      1.0798,
+      1.0091,
+      0.9726,
+      0.846,
+      0.8126,
+      1.8601,
+      1.8936,
+      2.1124,
+      0.8542,
+      0.8722,
+      0.8674,
+      0.9171,
+      0.8084,
+      0.8634,
+      0.8031,
+      0.959,
+      1.7608,
+      1.7343,
+      1.7392,
+      0.9036,
+      0.9257,
+      0.9773,
       0.925,
-      0.8937,
-      1.014,
-      0.7668,
-      1.9301,
-      1.2429,
-      1.546,
-      1.0401,
-      0.9747,
-      0.9048,
-      0.9643,
-      0.9186,
-      2.1543,
-      1.7906,
-      1.3854,
-      0.8566,
-      3.3302,
-      0.9804,
-      0.9261,
-      0.8313,
-      1.7616,
-      12.4677,
-      0.9565,
-      1.8409,
-      6.8141,
-      1.2222,
-      10.6935,
-      0.9971,
-      13.0616,
-      2.4244,
-      1.2226,
-      11.3972,
-      1.043,
-      1.1917,
-      4.3647,
-      1.7749
+      0.8877,
+      0.8289,
+      1.0137,
+      1.0367,
+      0.9295,
+      1.8254,
+      1.1813,
+      0.9448,
+      1.0057,
+      0.8319,
+      0.9064,
+      0.8809,
+      1.1174,
+      1.0232,
+      1.1309,
+      6.0273,
+      1.0578,
+      0.9882,
+      0.8859,
+      0.8584,
+      1.1214,
+      0.8841,
+      0.8878,
+      1.0139
     ]
   },
   "laws_9": [
@@ -131,6 +130,7 @@
     "49 CFR 177.848": "https://www.law.cornell.edu/cfr/text/49/177.848",
     "49 CFR 177.841": "https://www.law.cornell.edu/cfr/text/49/177.841",
     "23 USC 127": "https://www.law.cornell.edu/uscode/text/23/127",
+    "FHWA Bridge Formula Table": "https://ops.fhwa.dot.gov/freight/publications/brdg_frm_wghts/bridge_formula_all.pdf#page=4",
     "EPA diesel": "https://www.epa.gov/energy/greenhouse-gas-equivalencies-calculator-calculations-and-references",
     "GLEC methodology": "https://www.smartfreightcentre.org/documents/328/GLEC_FRAMEWORK_v3_UPDATED_02_04_24.pdf",
     "Caltrans Donner 3-6%": "https://dot.ca.gov/-/media/dot-media/documents/operation-snowflake-flyer-20191224-a11y.pdf",
@@ -142,7 +142,7 @@
     "EN 12195-1:2010": "https://accord-checkout.bsigroup.com/products/load-restraining-on-road-vehicles-safety-calculation-of-securing-forces",
     "ISO 668:2020": "https://www.iso.org/standard/76912.html",
     "ISO 1496-2:2018": "https://www.iso.org/standard/67458.html",
-    "scope": "Model inputs from REAL_LOGISTICS_SPEC.md include equipment dimensions, load line, friction and blocking thresholds. Class-8 estimates use REAL_VEHICLE_DYNAMICS_SPEC.md. Static tire ratings gate acceptance. Check stress_warning for modeled cornering overload or wheel lift. Bridge calculation assumes equal tandem split. Hazmat pair rules and 600/1000 mm buffers are conservative project policy. Grade profiles are modeled scenarios including an unverified 7.5% stress case. No compliance certification."
+    "scope": "Model inputs from REAL_LOGISTICS_SPEC.md include equipment dimensions, load line, friction and blocking thresholds. Class-8 estimates use REAL_VEHICLE_DYNAMICS_SPEC.md. Static tire ratings gate acceptance. Check stress_warning for modeled cornering overload or wheel lift. Bridge calculation assumes equal tandem split. 3 + 5.1 is federal O under 49 CFR 177.848(d), (e)(3). Project X, FOOD_PHARMA and 600/1000 mm buffers are PackTensor 3PL policy. Grade profiles are modeled scenarios including an unverified 7.5% stress case. No compliance certification."
   },
   "reference_freight_rates": {
     "reference_only": true,
@@ -1150,7 +1150,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 12415.237283354121,
@@ -1195,7 +1195,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 10094.890924692107,
@@ -1421,7 +1421,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 12415.237283354121,
@@ -1466,7 +1466,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 10094.890924692107,
@@ -1618,7 +1618,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 12163.289500511188,
@@ -1663,7 +1663,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 10094.890924692107,
@@ -2190,7 +2190,7 @@
             "stress_warning": true
           },
           "layout_hash": "953b62171d4eb82858acf03133f43f4ae5cac4a3a651c6efa7937a42ad3ae6cc",
-          "verify_ms": 1.5121,
+          "verify_ms": 3.8242,
           "layout": [
             {
               "id": "P003",
@@ -2667,7 +2667,7 @@
             }
           ],
           "fill_pct": 50.274577431209266,
-          "solve_ms": 0.5338,
+          "solve_ms": 1.5967,
           "loading_sequence": [
             {
               "step": 1,
@@ -3854,7 +3854,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 8270.54512592426,
@@ -3899,7 +3899,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 5632.1962447001815,
@@ -4125,7 +4125,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 8270.54512592426,
@@ -4170,7 +4170,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 5632.1962447001815,
@@ -4322,7 +4322,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 8018.597343081326,
@@ -4367,7 +4367,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 5632.1962447001815,
@@ -5241,7 +5241,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 13802.450542036711,
@@ -5286,7 +5286,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 12302.09216636382,
@@ -5512,7 +5512,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 13802.450542036711,
@@ -5557,7 +5557,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 12302.09216636382,
@@ -5709,7 +5709,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 13550.502759193778,
@@ -5754,7 +5754,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 12302.09216636382,
@@ -6361,7 +6361,7 @@
             "stress_warning": true
           },
           "layout_hash": "1ea2781a7bf2ab6668bb66c9b9029b3d00fe31e059b75b468edcd76b34617ec4",
-          "verify_ms": 1.5629,
+          "verify_ms": 3.5284,
           "layout": [
             {
               "id": "P013",
@@ -6837,7 +6837,7 @@
           "trucks": 1,
           "second_truck": [],
           "fill_pct": 61.41590347095437,
-          "solve_ms": 1396.7179,
+          "solve_ms": 2964.1543,
           "loading_sequence": [
             {
               "step": 1,
@@ -8527,7 +8527,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 13802.801393082544,
@@ -8572,7 +8572,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 12301.71764587119,
@@ -8798,7 +8798,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 13802.801393082544,
@@ -8843,7 +8843,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 12301.71764587119,
@@ -8995,7 +8995,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 13550.85361023961,
@@ -9040,7 +9040,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 12301.71764587119,
@@ -9647,7 +9647,7 @@
             "stress_warning": true
           },
           "layout_hash": "060e645babe80322dd2161a096cc2c85ad862bbade5f4dbf2e0fc6437626dd46",
-          "verify_ms": 2.3081,
+          "verify_ms": 3.1409,
           "layout": [
             {
               "id": "P019",
@@ -10123,7 +10123,7 @@
           "trucks": 1,
           "second_truck": [],
           "fill_pct": 61.41590347095437,
-          "solve_ms": 90.8317,
+          "solve_ms": 266.3719,
           "loading_sequence": [
             {
               "step": 1,
@@ -11279,7 +11279,7 @@
           "overlap_cm3": 1238.504,
           "support_pct": null,
           "crush_ratio": null,
-          "verify_ms": 1.1459,
+          "verify_ms": 1.8438,
           "layout": [
             {
               "id": "P019",
@@ -11763,7 +11763,7 @@
           "overlap_cm3": null,
           "support_pct": 0.0,
           "crush_ratio": null,
-          "verify_ms": 0.47890000000000005,
+          "verify_ms": 0.7101999999999999,
           "layout": [
             {
               "id": "P019",
@@ -12249,7 +12249,7 @@
           "crush_ratio": 19.8,
           "load_kg": 495.0,
           "max_load_kg": 25,
-          "verify_ms": 1.1317,
+          "verify_ms": 0.6967,
           "layout": [
             {
               "id": "P019",
@@ -12770,7 +12770,7 @@
           "crush_ratio": null,
           "first_uid": "C",
           "layout_hash": "060e645babe80322dd2161a096cc2c85ad862bbade5f4dbf2e0fc6437626dd46",
-          "verify_ms": 2.4046,
+          "verify_ms": 1.5706000000000002,
           "layout": [
             {
               "id": "P032",
@@ -13256,7 +13256,7 @@
           "support_pct": null,
           "crush_ratio": null,
           "obstruction": "rear",
-          "verify_ms": 0.2954,
+          "verify_ms": 0.4254,
           "layout": [
             {
               "id": "P030",
@@ -13299,7 +13299,7 @@
           "support_pct": null,
           "crush_ratio": null,
           "direction": "-x",
-          "verify_ms": 0.3791,
+          "verify_ms": 0.9074,
           "layout": [
             {
               "id": "P030",
@@ -13451,7 +13451,7 @@
             "2-3": {
               "L_ft": 4.25,
               "N": 2,
-              "formula_lb": 34500,
+              "formula_lb": 34000,
               "bridge_limit_lb": 34000,
               "bridge_limit_kg": 15422.14058,
               "actual_kg": 13802.801393082544,
@@ -13496,7 +13496,7 @@
             "4-5": {
               "L_ft": 4.25,
               "N": 2,
-              "formula_lb": 34500,
+              "formula_lb": 34000,
               "bridge_limit_lb": 34000,
               "bridge_limit_kg": 15422.14058,
               "actual_kg": 12301.71764587119,
@@ -13722,7 +13722,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 13802.801393082544,
@@ -13767,7 +13767,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 12301.71764587119,
@@ -13919,7 +13919,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 13550.85361023961,
@@ -13964,7 +13964,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 12301.71764587119,
@@ -16677,7 +16677,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 9265.039035165115,
@@ -16722,7 +16722,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 6657.610841913992,
@@ -16948,7 +16948,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 9265.039035165115,
@@ -16993,7 +16993,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 6657.610841913992,
@@ -17145,7 +17145,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 9013.091252322181,
@@ -17190,7 +17190,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 6657.610841913992,
@@ -17697,7 +17697,7 @@
             "stress_warning": true
           },
           "layout_hash": "7563fe639d67cc41703625e4463cfb4966b628ea36c6f7de495f1bf2e86ab6d1",
-          "verify_ms": 1.3869,
+          "verify_ms": 8.0483,
           "layout": [
             {
               "id": "P005",
@@ -18174,7 +18174,7 @@
             }
           ],
           "fill_pct": 49.71692344659127,
-          "solve_ms": 0.2838,
+          "solve_ms": 0.5632,
           "loading_sequence": [
             {
               "step": 1,
@@ -19361,7 +19361,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 7631.007787165372,
@@ -19406,7 +19406,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 4860.878659398344,
@@ -19632,7 +19632,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 7631.007787165372,
@@ -19677,7 +19677,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 4860.878659398344,
@@ -19829,7 +19829,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 7379.0600043224385,
@@ -19874,7 +19874,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 4860.878659398344,
@@ -20768,7 +20768,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 10171.72235130199,
@@ -20813,7 +20813,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 7923.759993943065,
@@ -21039,7 +21039,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 10171.72235130199,
@@ -21084,7 +21084,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 7923.759993943065,
@@ -21236,7 +21236,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 9919.774568459055,
@@ -21281,7 +21281,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 7923.759993943065,
@@ -21888,7 +21888,7 @@
             "stress_warning": true
           },
           "layout_hash": "ce60597fe03293d6d234ffe206ada55dca61a9ab779644455562b4bf33bfc49a",
-          "verify_ms": 1.5872,
+          "verify_ms": 2.2747,
           "layout": [
             {
               "id": "P001",
@@ -22364,7 +22364,7 @@
           "trucks": 1,
           "second_truck": [],
           "fill_pct": 63.650810724827956,
-          "solve_ms": 894.2474,
+          "solve_ms": 3173.3149,
           "loading_sequence": [
             {
               "step": 1,
@@ -24054,7 +24054,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 10171.944399349324,
@@ -24099,7 +24099,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 7923.522965879265,
@@ -24325,7 +24325,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 10171.944399349324,
@@ -24370,7 +24370,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 7923.522965879265,
@@ -24522,7 +24522,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 9919.99661650639,
@@ -24567,7 +24567,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 7923.522965879265,
@@ -25174,7 +25174,7 @@
             "stress_warning": true
           },
           "layout_hash": "51c495fc3e4cf603fd87ae54ad3d2d3240ea7df93c3708937fd64bee11ea5c74",
-          "verify_ms": 1.5653000000000001,
+          "verify_ms": 7.2062,
           "layout": [
             {
               "id": "P009",
@@ -25650,7 +25650,7 @@
           "trucks": 1,
           "second_truck": [],
           "fill_pct": 63.650810724827956,
-          "solve_ms": 78.6341,
+          "solve_ms": 247.3042,
           "loading_sequence": [
             {
               "step": 1,
@@ -26806,7 +26806,7 @@
           "overlap_cm3": 1238.504,
           "support_pct": null,
           "crush_ratio": null,
-          "verify_ms": 0.4259,
+          "verify_ms": 1.1493,
           "layout": [
             {
               "id": "P009",
@@ -27290,7 +27290,7 @@
           "overlap_cm3": null,
           "support_pct": 0.0,
           "crush_ratio": null,
-          "verify_ms": 0.2798,
+          "verify_ms": 1.6487,
           "layout": [
             {
               "id": "P009",
@@ -27776,7 +27776,7 @@
           "crush_ratio": 10.64,
           "load_kg": 266.0,
           "max_load_kg": 25,
-          "verify_ms": 0.3382,
+          "verify_ms": 1.0664,
           "layout": [
             {
               "id": "P009",
@@ -28297,7 +28297,7 @@
           "crush_ratio": null,
           "first_uid": "C",
           "layout_hash": "51c495fc3e4cf603fd87ae54ad3d2d3240ea7df93c3708937fd64bee11ea5c74",
-          "verify_ms": 1.5542,
+          "verify_ms": 4.6461,
           "layout": [
             {
               "id": "P034",
@@ -28783,7 +28783,7 @@
           "support_pct": null,
           "crush_ratio": null,
           "obstruction": "rear",
-          "verify_ms": 0.2833,
+          "verify_ms": 0.7974,
           "layout": [
             {
               "id": "P030",
@@ -28826,7 +28826,7 @@
           "support_pct": null,
           "crush_ratio": null,
           "direction": "-x",
-          "verify_ms": 0.4008,
+          "verify_ms": 0.4018,
           "layout": [
             {
               "id": "P030",
@@ -28978,7 +28978,7 @@
             "2-3": {
               "L_ft": 4.25,
               "N": 2,
-              "formula_lb": 34500,
+              "formula_lb": 34000,
               "bridge_limit_lb": 34000,
               "bridge_limit_kg": 15422.14058,
               "actual_kg": 10171.944399349324,
@@ -29023,7 +29023,7 @@
             "4-5": {
               "L_ft": 4.25,
               "N": 2,
-              "formula_lb": 34500,
+              "formula_lb": 34000,
               "bridge_limit_lb": 34000,
               "bridge_limit_kg": 15422.14058,
               "actual_kg": 7923.522965879265,
@@ -29249,7 +29249,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 10171.944399349324,
@@ -29294,7 +29294,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 7923.522965879265,
@@ -29446,7 +29446,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 9919.99661650639,
@@ -29491,7 +29491,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 7923.522965879265,
@@ -32205,7 +32205,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 11148.223607024136,
@@ -32250,7 +32250,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 7006.381082172421,
@@ -32476,7 +32476,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 11148.223607024136,
@@ -32521,7 +32521,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 7006.381082172421,
@@ -32673,7 +32673,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 10896.275824181203,
@@ -32718,7 +32718,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 7006.381082172421,
@@ -33225,7 +33225,7 @@
             "stress_warning": true
           },
           "layout_hash": "55b78d1a20f77556fd9845941d2fe251d64ce0be3ae79a1eb623d628caad536c",
-          "verify_ms": 1.2736,
+          "verify_ms": 5.072,
           "layout": [
             {
               "id": "P003",
@@ -33702,7 +33702,7 @@
             }
           ],
           "fill_pct": 55.19914784401377,
-          "solve_ms": 0.3237,
+          "solve_ms": 0.5959,
           "loading_sequence": [
             {
               "step": 1,
@@ -34889,7 +34889,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 8743.187823476861,
@@ -34934,7 +34934,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 4986.667676155865,
@@ -35160,7 +35160,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 8743.187823476861,
@@ -35205,7 +35205,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 4986.667676155865,
@@ -35357,7 +35357,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 8491.240040633927,
@@ -35402,7 +35402,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 4986.667676155865,
@@ -36296,7 +36296,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 12143.389807392974,
@@ -36341,7 +36341,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 8730.078033515041,
@@ -36567,7 +36567,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 12143.389807392974,
@@ -36612,7 +36612,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 8730.078033515041,
@@ -36764,7 +36764,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 11891.44202455004,
@@ -36809,7 +36809,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 8730.078033515041,
@@ -37416,7 +37416,7 @@
             "stress_warning": true
           },
           "layout_hash": "41ec1982627a271ebb70a89c38d710a8ee33249aaa3dcfe7445bd476dbc2513f",
-          "verify_ms": 1.4888,
+          "verify_ms": 3.8834999999999997,
           "layout": [
             {
               "id": "P019",
@@ -37892,7 +37892,7 @@
           "trucks": 1,
           "second_truck": [],
           "fill_pct": 76.54592989445,
-          "solve_ms": 1117.5017,
+          "solve_ms": 2862.437,
           "loading_sequence": [
             {
               "step": 1,
@@ -39582,7 +39582,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 12143.372595832234,
@@ -39627,7 +39627,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 8730.096406218454,
@@ -39853,7 +39853,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 12143.372595832234,
@@ -39898,7 +39898,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 8730.096406218454,
@@ -40050,7 +40050,7 @@
                     "2-3": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 11891.4248129893,
@@ -40095,7 +40095,7 @@
                     "4-5": {
                       "L_ft": 4.25,
                       "N": 2,
-                      "formula_lb": 34500,
+                      "formula_lb": 34000,
                       "bridge_limit_lb": 34000,
                       "bridge_limit_kg": 15422.14058,
                       "actual_kg": 8730.096406218454,
@@ -40702,7 +40702,7 @@
             "stress_warning": true
           },
           "layout_hash": "b57860160c28940ad06414ae6e2593afaadfd00ac8c35de41450bee00350e15e",
-          "verify_ms": 1.6207,
+          "verify_ms": 18.9962,
           "layout": [
             {
               "id": "P017",
@@ -41178,7 +41178,7 @@
           "trucks": 1,
           "second_truck": [],
           "fill_pct": 76.54592989445,
-          "solve_ms": 119.4755,
+          "solve_ms": 541.4333,
           "loading_sequence": [
             {
               "step": 1,
@@ -42334,7 +42334,7 @@
           "overlap_cm3": 1200.0,
           "support_pct": null,
           "crush_ratio": null,
-          "verify_ms": 0.3922,
+          "verify_ms": 0.3274,
           "layout": [
             {
               "id": "P017",
@@ -42818,7 +42818,7 @@
           "overlap_cm3": null,
           "support_pct": 0.0,
           "crush_ratio": null,
-          "verify_ms": 0.8708,
+          "verify_ms": 0.30910000000000004,
           "layout": [
             {
               "id": "P017",
@@ -43304,7 +43304,7 @@
           "crush_ratio": 12.08,
           "load_kg": 302.0,
           "max_load_kg": 25,
-          "verify_ms": 1.0454,
+          "verify_ms": 0.45990000000000003,
           "layout": [
             {
               "id": "P017",
@@ -43825,7 +43825,7 @@
           "crush_ratio": null,
           "first_uid": "C",
           "layout_hash": "b57860160c28940ad06414ae6e2593afaadfd00ac8c35de41450bee00350e15e",
-          "verify_ms": 4.3304,
+          "verify_ms": 3.1731,
           "layout": [
             {
               "id": "P026",
@@ -44311,7 +44311,7 @@
           "crush_ratio": null,
           "top_mm": 2530,
           "limit_mm": 2420,
-          "verify_ms": 0.23370000000000002,
+          "verify_ms": 0.3809,
           "layout": [
             {
               "id": "P029",
@@ -44355,7 +44355,7 @@
           "support_pct": null,
           "crush_ratio": null,
           "obstruction": "rear",
-          "verify_ms": 0.2892,
+          "verify_ms": 0.4226,
           "layout": [
             {
               "id": "P030",
@@ -44398,7 +44398,7 @@
           "support_pct": null,
           "crush_ratio": null,
           "direction": "-x",
-          "verify_ms": 0.3461,
+          "verify_ms": 0.9974000000000001,
           "layout": [
             {
               "id": "P004",
@@ -44550,7 +44550,7 @@
             "2-3": {
               "L_ft": 4.25,
               "N": 2,
-              "formula_lb": 34500,
+              "formula_lb": 34000,
               "bridge_limit_lb": 34000,
               "bridge_limit_kg": 15422.14058,
               "actual_kg": 12143.372595832234,
@@ -44595,7 +44595,7 @@
             "4-5": {
               "L_ft": 4.25,
               "N": 2,
-              "formula_lb": 34500,
+              "formula_lb": 34000,
               "bridge_limit_lb": 34000,
               "bridge_limit_kg": 15422.14058,
               "actual_kg": 8730.096406218454,
@@ -44821,7 +44821,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 12143.372595832234,
@@ -44866,7 +44866,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 8730.096406218454,
@@ -45018,7 +45018,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 11891.4248129893,
@@ -45063,7 +45063,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 8730.096406218454,
@@ -46826,6 +46826,28 @@
       }
     }
   ],
+  "onchain_live": null,
+  "signed": false,
+  "broadcast": false,
+  "hazmat_policy": {
+    "scope": "PackTensor 3PL screening only. No legal compliance or containment determination.",
+    "federal_reference": "49 CFR \u00a7177.848(d), (e)(3)",
+    "source": "https://www.law.cornell.edu/cfr/text/49/177.848",
+    "pair": [
+      "3",
+      "5.1"
+    ],
+    "federal_symbol": "O",
+    "federal_condition": "Separate to prevent mixing if packages leak during normal transportation.",
+    "project_symbol": "X",
+    "project_rule": "PackTensor prohibits this pair in one load.",
+    "project_gaps_mm": [
+      600,
+      1000
+    ],
+    "project_category": "FOOD_PHARMA",
+    "gap_scope": "Both distances and FOOD_PHARMA are project policies. Gaps alone do not prove containment."
+  },
   "laws_10": [
     "bounds_inventory",
     "no_overlap",
@@ -47003,7 +47025,7 @@
             "2-3": {
               "L_ft": 4.25,
               "N": 2,
-              "formula_lb": 34500,
+              "formula_lb": 34000,
               "bridge_limit_lb": 34000,
               "bridge_limit_kg": 15422.14058,
               "actual_kg": 17311.82413175353,
@@ -47048,7 +47070,7 @@
             "4-5": {
               "L_ft": 4.25,
               "N": 2,
-              "formula_lb": 34500,
+              "formula_lb": 34000,
               "bridge_limit_lb": 34000,
               "bridge_limit_kg": 15422.14058,
               "actual_kg": 12292.965879265092,
@@ -47278,7 +47300,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 17311.82413175353,
@@ -47323,7 +47345,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 12292.965879265092,
@@ -47477,7 +47499,7 @@
                 "2-3": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 17059.87634891059,
@@ -47522,7 +47544,7 @@
                 "4-5": {
                   "L_ft": 4.25,
                   "N": 2,
-                  "formula_lb": 34500,
+                  "formula_lb": 34000,
                   "bridge_limit_lb": 34000,
                   "bridge_limit_kg": 15422.14058,
                   "actual_kg": 12292.965879265092,
@@ -47849,7 +47871,7 @@
         "stress_warning": true
       },
       "axle_weights_verified": false,
-      "verify_ms": 0.5809,
+      "verify_ms": 0.4997,
       "manifest": {
         "name": "20 tonne axle challenge",
         "boxes": [
@@ -48186,7 +48208,10 @@
       "overlap_cm3": null,
       "support_pct": null,
       "crush_ratio": null,
-      "verify_ms": 0.012199999999999999,
+      "policy": "PackTensor 3PL",
+      "federal_symbol": "O",
+      "project_symbol": "X",
+      "verify_ms": 0.0131,
       "manifest": {
         "name": "Hazmat segregation",
         "container": [
@@ -48269,110 +48294,129 @@
       ],
       "nonce": "033f700bffc25a32fceee397ec6159f49ec2245c0c5b235128fe48068cfa11d4",
       "commit": "d2a62bf5f5afe261ab5cd2edfb750a6c32f8f1aef1c84d738fe2a06550c38fa2",
+      "hazmat_policy": {
+        "scope": "PackTensor 3PL screening only. No legal compliance or containment determination.",
+        "federal_reference": "49 CFR \u00a7177.848(d), (e)(3)",
+        "source": "https://www.law.cornell.edu/cfr/text/49/177.848",
+        "pair": [
+          "3",
+          "5.1"
+        ],
+        "federal_symbol": "O",
+        "federal_condition": "Separate to prevent mixing if packages leak during normal transportation.",
+        "project_symbol": "X",
+        "project_rule": "PackTensor prohibits this pair in one load.",
+        "project_gaps_mm": [
+          600,
+          1000
+        ],
+        "project_category": "FOOD_PHARMA",
+        "gap_scope": "Both distances and FOOD_PHARMA are project policies. Gaps alone do not prove containment."
+      },
       "timing": "median reveal and settlement, ms",
       "n": 100,
-      "max_ms": 0.07289999999999999,
+      "max_ms": 0.0264,
       "samples_ms": [
-        0.0227,
-        0.013900000000000001,
-        0.0146,
-        0.0122,
-        0.0308,
-        0.0124,
-        0.012,
-        0.011600000000000001,
-        0.0172,
-        0.011600000000000001,
-        0.011899999999999999,
-        0.012,
-        0.011500000000000002,
-        0.0119,
-        0.0115,
-        0.0112,
-        0.0119,
-        0.012700000000000001,
-        0.0112,
-        0.0113,
-        0.0115,
-        0.0128,
-        0.011899999999999999,
-        0.0115,
-        0.012100000000000001,
-        0.0115,
-        0.0114,
-        0.011600000000000001,
-        0.0309,
-        0.011500000000000002,
-        0.011300000000000001,
-        0.0146,
-        0.012,
-        0.0127,
-        0.0148,
-        0.012100000000000001,
-        0.012499999999999999,
-        0.0115,
-        0.0115,
-        0.011500000000000002,
-        0.012,
-        0.017,
-        0.0155,
-        0.012,
-        0.0119,
-        0.0184,
-        0.0153,
-        0.012199999999999999,
-        0.011899999999999999,
-        0.0125,
-        0.011600000000000001,
-        0.0112,
-        0.011800000000000001,
-        0.012,
-        0.0118,
-        0.013500000000000002,
-        0.013000000000000001,
-        0.012700000000000001,
-        0.012199999999999999,
-        0.014400000000000001,
-        0.012400000000000001,
-        0.012499999999999999,
-        0.0145,
-        0.07289999999999999,
-        0.0115,
-        0.0504,
-        0.012100000000000001,
-        0.0114,
-        0.0113,
-        0.0114,
-        0.0299,
-        0.013900000000000001,
-        0.0124,
-        0.012,
-        0.0119,
-        0.0124,
-        0.0131,
-        0.02,
-        0.0168,
-        0.0146,
-        0.0154,
+        0.0206,
+        0.0156,
+        0.014199999999999999,
+        0.0143,
+        0.014100000000000001,
+        0.0133,
+        0.0133,
+        0.0139,
         0.0132,
-        0.012199999999999999,
-        0.0114,
-        0.011600000000000001,
-        0.012499999999999999,
-        0.0121,
+        0.0129,
+        0.0131,
+        0.013600000000000001,
+        0.0211,
+        0.0134,
+        0.0134,
+        0.013099999999999999,
+        0.013800000000000002,
+        0.013399999999999999,
+        0.0131,
+        0.0128,
+        0.0137,
+        0.0129,
+        0.0128,
+        0.0132,
+        0.013099999999999999,
+        0.0131,
+        0.0137,
+        0.0134,
+        0.0135,
+        0.0132,
+        0.0137,
+        0.014400000000000001,
+        0.0143,
+        0.012700000000000001,
+        0.0128,
+        0.0133,
+        0.012700000000000001,
+        0.013600000000000001,
+        0.013399999999999999,
+        0.0131,
+        0.0134,
+        0.014,
+        0.0131,
+        0.0129,
+        0.0132,
+        0.0131,
+        0.0129,
+        0.0135,
+        0.014,
+        0.0133,
+        0.0132,
+        0.013399999999999999,
+        0.0131,
+        0.012700000000000001,
+        0.012700000000000001,
         0.0124,
+        0.012400000000000001,
+        0.0129,
+        0.013300000000000001,
+        0.0129,
+        0.013,
+        0.0264,
+        0.018199999999999997,
+        0.0181,
+        0.016900000000000002,
+        0.0164,
+        0.0142,
+        0.013,
+        0.0128,
+        0.0127,
+        0.0132,
+        0.0129,
+        0.0131,
+        0.013,
+        0.013000000000000001,
+        0.0125,
+        0.019,
+        0.0151,
+        0.014,
+        0.0132,
+        0.0127,
+        0.0128,
         0.0126,
         0.0125,
-        0.013099999999999999,
+        0.0129,
+        0.012700000000000001,
+        0.0129,
         0.0127,
         0.0128,
-        0.0122,
-        0.0124,
-        0.0114,
-        0.0117,
-        0.0431,
-        0.0116,
-        0.011300000000000001
+        0.0126,
+        0.0125,
+        0.013,
+        0.0128,
+        0.012700000000000001,
+        0.0129,
+        0.013,
+        0.0127,
+        0.0126,
+        0.0127,
+        0.0126
       ]
     }
   },
@@ -48389,6 +48433,9 @@
         0.5
       ],
       "max_shift_mm": 4,
+      "relative_shift_mm": 8,
+      "wall_count": 9,
+      "guarantee_scope": "Within a fixed positive 5 bp gain band and truck tier, each distinct multiset of oriented dimensions and cargo attributes earns pool/F for F families. Each of its K distinct eligible layouts earns pool/(F*K). Any valid coordinate-only changes preserve the family regardless of order. Exact copies pay only the first valid commitment. With one validator and B and C in two separate tied families, the C family keeps 50%. This does not protect individual UIDs within a family, changes of orientation or cargo, multi-validator clipping or integer weight quantization.",
       "tolerance": 1e-09,
       "passed": true
     },
@@ -48404,6 +48451,9 @@
         0.5
       ],
       "max_shift_mm": 4,
+      "relative_shift_mm": 8,
+      "wall_count": 9,
+      "guarantee_scope": "Within a fixed positive 5 bp gain band and truck tier, each distinct multiset of oriented dimensions and cargo attributes earns pool/F for F families. Each of its K distinct eligible layouts earns pool/(F*K). Any valid coordinate-only changes preserve the family regardless of order. Exact copies pay only the first valid commitment. With one validator and B and C in two separate tied families, the C family keeps 50%. This does not protect individual UIDs within a family, changes of orientation or cargo, multi-validator clipping or integer weight quantization.",
       "tolerance": 1e-09,
       "passed": true
     },
@@ -48419,6 +48469,9 @@
         0.5
       ],
       "max_shift_mm": 4,
+      "relative_shift_mm": 8,
+      "wall_count": 9,
+      "guarantee_scope": "Within a fixed positive 5 bp gain band and truck tier, each distinct multiset of oriented dimensions and cargo attributes earns pool/F for F families. Each of its K distinct eligible layouts earns pool/(F*K). Any valid coordinate-only changes preserve the family regardless of order. Exact copies pay only the first valid commitment. With one validator and B and C in two separate tied families, the C family keeps 50%. This does not protect individual UIDs within a family, changes of orientation or cargo, multi-validator clipping or integer weight quantization.",
       "tolerance": 1e-09,
       "passed": true
     }

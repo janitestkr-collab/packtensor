@@ -50,6 +50,7 @@ export interface TruckRigUpdateParams {
   fuelPct: FuelPct;
   suspension: SuspensionType;
   suspensionFnHz: number;
+  kDynVertical?: number;
   heaveY: number;
   bodyPitchZ: number;
   layers: DriveLayerFlags;
@@ -1487,6 +1488,7 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
       fuelPct,
       suspension,
       suspensionFnHz,
+      kDynVertical,
       heaveY,
       bodyPitchZ,
       layers,
@@ -1568,9 +1570,11 @@ export function createTruckRig3D(container: ContainerSpec): TruckRigController {
     }
 
     // Sequential 5-Axle Bump Impact Wave: Steer (0) -> Drive (1,2) -> Trailer (3,4)
+    // Peak bump multiplier matches exact computed ASTM D4169-16 PSD k_dyn_vertical (1.38x Air / 2.52x Leaf).
     const omega = 2 * Math.PI * suspensionFnHz;
     const zeta = isLeaf ? 0.15 : 0.25;
-    const peakBoost = isLeaf ? 1.82 : 0.62; // Air-Ride damped ~1.62x vs Leaf-Spring harsh ~2.82x
+    const peakKDyn = kDynVertical ?? (isLeaf ? 2.5199 : 1.381);
+    const peakBoost = Math.max(0.1, peakKDyn - 1.0);
 
     for (let i = 0; i < 5; i++) {
       if (isBump) {

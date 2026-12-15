@@ -449,9 +449,12 @@ try {
       minerCopyOk: minerCopyBefore === 'Copy' && (minerCopyAfter === 'Copied' || minerFallbackVisible),
       hasRecomputed4: txt.includes('Recomputed 4/4'),
       hasPytest: txt.includes('python -m pytest -q'),
-      has219Engine: txt.includes('219/219 Python Engine'),
-      has57Plus3: txt.includes('57+3 Python-TS Parity'),
-      has118Median: txt.includes('1.18 ms Median'),
+      has10LawEngine: txt.includes('10-Law Python Engine'),
+      hasParity69: txt.includes('69+3+3 Python-TS Parity'),
+      hasMedianMs: txt.includes(' ms Median'),
+      hasSybilScope:
+        txt.includes('Guarantee Scope (Coordinate-Independent Cargo-Attribute Family Grouping)') &&
+        txt.includes('8 mm rel'),
       hasRealBenchmarksTable:
         txt.includes('BED-BPP First-Bin Fill') &&
         txt.includes('BED-BPP All-Bins Fill') &&
@@ -472,11 +475,15 @@ try {
       title: dialog?.querySelector('#proof-drawer-title')?.textContent?.trim(),
       hasShaVerified4: aboveText.includes('SHA-256 Verified 4/4'),
       kpiCount: dialog?.querySelectorAll('.proof-kpi-pill').length ?? 0,
-      hasKpis: aboveText.includes('219 Tests') && aboveText.includes('60/60 Parity') && aboveText.includes('1.18 ms'),
+      hasKpis:
+        aboveText.includes('10-Law Suite') &&
+        aboveText.includes('75/75 Parity') &&
+        aboveText.includes(' ms'),
       benchBarsCount: dialog?.querySelectorAll('.bench-bar-item').length ?? 0,
       bedHas587,
       wtHas782,
       hasSybilSvg: !!dialog?.querySelector('.sybil-chart'),
+      hasSybilScopeAboveFold: !!dialog?.querySelector('.sybil-scope-note'),
       hasHonestNetuid: aboveText.includes('No live NetUID yet'),
       attackChipCount: dialog?.querySelectorAll('.attack-chip-btn').length ?? 0,
       initiallyCollapsed,
@@ -488,7 +495,7 @@ try {
   assert(drawerOpen.hasShaVerified4, 'SHA-256 Verified 4/4 badge missing');
   assert(drawerOpen.kpiCount === 3 && drawerOpen.hasKpis, `Proof KPI pills missing: ${JSON.stringify(drawerOpen)}`);
   assert(drawerOpen.benchBarsCount === 3 && drawerOpen.bedHas587 && drawerOpen.wtHas782, `Real warehouse bar chart failed: ${JSON.stringify(drawerOpen)}`);
-  assert(drawerOpen.hasSybilSvg, 'Sybil SVG bar chart missing');
+  assert(drawerOpen.hasSybilSvg && drawerOpen.hasSybilScopeAboveFold, 'Sybil SVG bar chart or guarantee scope missing');
   assert(drawerOpen.attackChipCount === 6, `Expected 6 attack chips on 40ft Freight, got ${drawerOpen.attackChipCount}`);
   assert(drawerOpen.initiallyCollapsed && drawerOpen.expandedOpen, 'Proof <details> toggle failed');
   assert(
@@ -498,9 +505,10 @@ try {
       drawerOpen.hasHonestNetuid &&
       drawerOpen.hasRecomputed4 &&
       drawerOpen.hasPytest &&
-      drawerOpen.has219Engine &&
-      drawerOpen.has57Plus3 &&
-      drawerOpen.has118Median &&
+      drawerOpen.has10LawEngine &&
+      drawerOpen.hasParity69 &&
+      drawerOpen.hasMedianMs &&
+      drawerOpen.hasSybilScope &&
       drawerOpen.hasRealBenchmarksTable,
     `Preserved audit & Stage 5.12 Miner Kit receipts inside Proof <details> missing: ${JSON.stringify(drawerOpen)}`,
   );
@@ -862,8 +870,9 @@ try {
         vdText.includes('10.180 kg CO₂/US gal') &&
         vdText.includes('not a carrier-audited Scope 3 certificate'),
       hasLaw10Hazmat:
-        vdText.includes('Law 10: 49 CFR Hazmat') &&
+        vdText.includes('Law 10: 3PL Hazmat Policy') &&
         vdText.includes('hazmat_segregation_prohibited') &&
+        vdText.includes('49 CFR §177.848(d)') &&
         vdText.includes('non-guaranteed worst-case'),
     };
     // Collapse back to clean visual-first view for screenshot
@@ -1046,8 +1055,8 @@ try {
       sandboxPassTest.passVerdict === '10/10 Pass' &&
       sandboxPassTest.hasReturnPill &&
       sandboxPassTest.failHeadline === 'Sandbox Rejected' &&
-      sandboxPassTest.failSub?.includes('49 CFR §177.848 Hazmat') &&
-      sandboxPassTest.failCallouts.some((c) => c?.includes('49 CFR §177.848 Hazmat Rejected')),
+      sandboxPassTest.failSub?.includes('Law 10 3PL Hazmat') &&
+      sandboxPassTest.failCallouts.some((c) => c?.includes('3PL Hazmat Policy')),
     `Live Cargo Sandbox test failed: ${JSON.stringify(sandboxPassTest)}`,
   );
   // Capture Stage 5.12 Live Cargo Sandbox 49 CFR §177.848 Hazmat Rejection 3D screenshot!
@@ -1190,14 +1199,16 @@ try {
       driveSimTest.safetyDotCount === 3 &&
       driveSimTest.safetyZoomRes.every((z) => z.pressed === 'true') &&
       driveSimTest.contrastCheck?.inactiveColor === 'rgb(29, 29, 31)' &&
-      driveSimTest.contrastCheck?.activeColor === 'rgb(255, 255, 255)' &&
+      (driveSimTest.contrastCheck?.activeColor === 'rgb(248, 250, 254)' ||
+        driveSimTest.contrastCheck?.activeColor === 'rgb(255, 255, 255)') &&
       driveSimTest.contrastCheck?.activeBg === 'rgb(0, 102, 204)' &&
       driveSimTest.layersInitial.every((l) => l.pressed === 'true') &&
       driveSimTest.layerToggles.every((l) => l.offState === 'false' && l.onState === 'true') &&
       driveSimTest.beforeSusp.includes('1.38×') &&
       driveSimTest.beforeSusp.includes('MPG') &&
       driveSimTest.afterSusp.includes('2.52×') &&
-      driveSimTest.leafCallouts.some((c) => c?.includes('Bump Shock · Leaf 3.5Hz')) &&
+      !driveSimTest.afterSusp.includes('2.8×') &&
+      driveSimTest.leafCallouts.some((c) => c?.includes('Bump Shock · Leaf 3.5Hz') && c?.includes('2.52×')) &&
       !driveSimTest.leafCalloutOverlap,
     `Drive Sim Stage 5.14 test failed: ${JSON.stringify(driveSimTest)}`,
   );

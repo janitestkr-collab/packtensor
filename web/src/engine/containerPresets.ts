@@ -1,6 +1,7 @@
 import type {
   BlockingFlags,
   ContainerSpec,
+  EquipmentPresetId,
   LoadingStep,
   RawBoxSpec,
   RawManifest,
@@ -8,12 +9,7 @@ import type {
   VerificationResult,
 } from '../data/schema';
 
-export type ContainerPresetId =
-  | '20ft_std'
-  | '40ft_std'
-  | '40ft_hc'
-  | '40ft_reefer'
-  | '53ft_van';
+export type ContainerPresetId = EquipmentPresetId;
 
 export interface ContainerPresetSpec {
   id: ContainerPresetId;
@@ -136,12 +132,16 @@ export function applyContainerPresetToManifest(
   presetId: ContainerPresetId,
 ): RawManifest {
   const p = CONTAINER_PRESETS[presetId];
+  const isReefer = p.reeferMaxLoadHeightMm !== null;
   const next: RawManifest = {
     ...baseManifest,
+    equipment_preset: presetId,
     container: [p.lengthMm, p.widthMm, p.heightMm],
     max_payload_kg: p.maxPayloadKg,
     container_tare_kg: p.tareKg,
+    trailer_axle_x_mm: p.trailerRearMm,
     trailer_rear_mm: p.trailerRearMm,
+    is_reefer: isReefer,
     vehicle_profile: baseManifest.vehicle_profile || 'class8_40ft',
   };
   if (p.reeferMaxLoadHeightMm !== null) {

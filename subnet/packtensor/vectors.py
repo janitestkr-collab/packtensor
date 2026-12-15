@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 
-from .verifier import verify
+from .verifier import HAZMAT_POLICY, verify
+from .vehicle_dynamics import PRESETS, bridge_limit_lb
 from .manifest import equipment, heavy_freight
 from .solvers import MinerA_FFD, MinerD_Cheater
 from .carbon import savings
@@ -95,7 +96,8 @@ def cases():
             ("3","8",600,"hazmat_O_600"),("8","FOOD_PHARMA",999,"hazmat_food_999"),
             ("8","FOOD_PHARMA",1000,"hazmat_food_1000")):
         a,b = dict(unit(),hazmat_class=left),dict(unit("b"),hazmat_class=right)
-        yield case(label,[a,b],[place(a),place(b,20+gap)],(40+gap,100,100))
+        yield dict(case(label,[a,b],[place(a),place(b,20+gap)],(40+gap,100,100)),
+                   policy_scope="PackTensor 3PL", hazmat_policy=HAZMAT_POLICY)
 
     a = dict(unit(size=(100,100,50),kg=100),lashing_capacity_daN=51)
     for profile in ("flat_interstate","i80_donner_pass","i80_donner_pass_east","i70_eisenhower"):
@@ -106,6 +108,34 @@ def cases():
             b["kg"] = kg
         layout = [place(b,2200+1000*i,126) for i,b in enumerate(m["boxes"])]
         yield dict(name="bridge_inner_"+str(kg),manifest=m,layout=layout,expected=verify(m,layout))
+    yield from equipment_cases()
+
+
+def equipment_cases():
+    """Each raw verification includes departure and arrival and all ten groups."""
+    for key, preset in PRESETS.items():
+        length, width, _ = preset.dimensions
+        for cold in (False, True):
+            # Start dry loads in the pharma scenario to exercise explicit False.
+            for kg in ((1000, 12000, 14000) if key == "20ft_std" and not cold else (1000,)):
+                box = dict(id="a", item_class="crate", rotations=2, kg=kg,
+                           max_load_kg=50, material="anti_slip_mat", size=[5800,2200,500])
+                scenario = "insulated_pharma" if not cold and kg == 1000 else "40ft_freight"
+                m = dict(seed="x", scenario_id=scenario, vehicle_profile="class8_40ft",
+                         container=list(preset.dimensions), max_payload_kg=preset.payload,
+                         boxes=[box], equipment_preset=key, container_tare_kg=preset.tare,
+                         trailer_axle_x_mm=preset.rear, is_reefer=cold)
+                if cold and preset.red_line:
+                    m["reefer_max_load_height_mm"] = preset.red_line
+                layout = [dict(id="a", pos=[(length-5800)//2,(width-2200)//2,0], size=box["size"])]
+                name = f"equipment_{key}_{'cold' if cold else 'dry'}_{kg}"
+                yield dict(name=name, manifest=m, layout=layout, expected=verify(m,layout))
+
+
+def bridge_cases():
+    for length in (20.999, 21, 21.001):
+        yield dict(name=f"bridge_{length}ft_3", inputs=dict(length_ft=length, n=3),
+                   expected=bridge_limit_lb(length,3))
 
 
 def carbon_cases():
@@ -116,5 +146,6 @@ def carbon_cases():
 
 if __name__ == "__main__":
     out = Path(__file__).resolve().parents[1]/"exports"/"verifier_vectors.json"
-    out.write_text(json.dumps(dict(schema_version=1, cases=list(cases()),carbon_cases=list(carbon_cases())),
+    out.write_text(json.dumps(dict(schema_version=1, cases=list(cases()),carbon_cases=list(carbon_cases()),
+                                   bridge_cases=list(bridge_cases()), hazmat_policy=HAZMAT_POLICY),
                               allow_nan=False,indent=2)+"\n",encoding="utf-8")

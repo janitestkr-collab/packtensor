@@ -1,11 +1,58 @@
 """Class-8 screening model. See README for assumptions and stress-test scope."""
+from functools import lru_cache
 from math import ceil, degrees, pi, radians, sin, sqrt
+from typing import NamedTuple
 
 import numpy as np
 
 G = 9.80665
 WB, FIFTH, KINGPIN, REAR = 4826, 305, 762, 10668
 SPAN = REAR - KINGPIN
+
+
+class Equipment(NamedTuple):
+    dimensions: tuple[int, int, int]
+    payload: int
+    tare: int
+    rear: int
+    red_line: int | None = None
+
+
+PRESETS = {
+    "20ft_std": Equipment((5898,2352,2393), 28200, 2200, 4750),
+    "40ft_std": Equipment((12032,2352,2393), 26700, 3750, 10668),
+    "40ft_hc": Equipment((12032,2352,2698), 26480, 3900, 10668),
+    "40ft_reefer": Equipment((11583,2286,2544), 26480, 4500, 10200, 2420),
+    "53ft_van": Equipment((16002,2500,2743), 20412, 6800, 13250),
+}
+
+
+def vehicle_inputs(m):
+    """Explicit fields override presets. With neither, preserve legacy inference."""
+    preset = PRESETS.get(m.get("equipment_preset"))
+    default_cold = (preset.red_line is not None if preset else
+                    "reefer_max_load_height_mm" in m or m.get("scenario_id") == "insulated_pharma")
+    cold = m.get("is_reefer", default_cold)
+    tare = m.get("container_tare_kg", preset.tare if preset else (4500 if cold else 3900))
+    rear = m.get("trailer_axle_x_mm", m.get("trailer_rear_mm", preset.rear if preset else None))
+    return cold, tare, rear
+
+
+def effective_span(rear):
+    return SPAN if rear is None else max(2000, rear-KINGPIN)
+
+
+def payload_limit(m):
+    preset = PRESETS.get(m.get("equipment_preset"))
+    return m.get("max_payload_kg", preset.payload if preset else 26480)
+
+
+def load_line(m):
+    preset = PRESETS.get(m.get("equipment_preset"))
+    default = preset.red_line if preset and m.get("is_reefer", True) else None
+    return m.get("reefer_max_load_height_mm", default)
+
+
 TRACK, DECK = 1.830, 1.220  # m
 LIMITS = dict(steer_kg=5443, drive_tandem_kg=15422, trailer_tandem_kg=15422, gvw_kg=36287)
 CABS = {"day_cab": (3960, 3297, 110, 0), "sleeper_cab": (4450, 3941, 85, 95)}
@@ -33,16 +80,16 @@ GRADE_PROFILES = {k:_grade(v) for k,v in GRADES.items()}
 
 
 def bridge_limit_lb(length_ft, n):
-    """Formula B at actual spacing, half-up to 500 lb, before statutory caps."""
+    """Formula B before caps. FHWA Bridge Formula Table p. 4 rounds ties down."""
     if not length_ft > 0 or type(n) is not int or n < 2:
         raise ValueError("Invalid axle group")
-    return 500 * (int(length_ft*n/(n-1)+.5) + 12*n + 36)
+    return 500 * (ceil(length_ft*n/(n-1)-.5) + 12*n + 36)
 
 
-def _bridge_geometry():
+def _bridge_geometry(span):
     # Axle positions in tenths of mm. WB and REAR locate tandem centers.
     drive = WB*10
-    trailer = (WB-FIFTH+SPAN)*10
+    trailer = (WB-FIFTH+span)*10
     half = 6477  # 4.25 ft / 2
     positions = (0, drive-half, drive+half, trailer-half, trailer+half)
     for i in range(4):
@@ -59,22 +106,24 @@ def _bridge_geometry():
                    bridge_limit_lb=limit,bridge_limit_kg=limit*45359237/100000000))
 
 
-_BRIDGE = tuple(_bridge_geometry())
+@lru_cache(maxsize=32)
+def _bridge_limits(span):
+    return tuple(_bridge_geometry(span))
 
 
-def bridge_groups(axles):
+def bridge_groups(axles, trailer_axle_x_mm=None):
     """Static equal split within each tandem, evaluated at both fuel levels."""
     d,t = axles["drive_tandem_kg"]/2, axles["trailer_tandem_kg"]/2
     loads = (axles["steer_kg"],d,d,t,t)
     groups = {}
-    for i,end,key,limits in _BRIDGE:
+    for i,end,key,limits in _bridge_limits(effective_span(trailer_axle_x_mm)):
         kg = sum(loads[i:end])
         groups[key] = {**limits, "actual_kg":kg, "pass":kg <= limits["bridge_limit_kg"]}
     return dict(groups=groups, passed=all(g["pass"] for g in groups.values()))
 
 
 def enabled(m):
-    return bool(m.get("vehicle_profile") or m.get("scenario_id") in
+    return bool(m.get("vehicle_profile") or "equipment_preset" in m or m.get("scenario_id") in
                 ("40ft_freight", "mixed_ecommerce", "insulated_pharma"))
 
 
@@ -113,15 +162,18 @@ def stack_factor(m):
     return _SPECTRA[m.get("suspension", "air_ride")]["k_dyn_vertical"] if enabled(m) else 1
 
 
-def axle_weights(payload_kg, x_mm, length_mm, reefer=False, fuel_pct=100, cab_type="day_cab"):
+def axle_weights(payload_kg, x_mm, length_mm, reefer=False, fuel_pct=100, cab_type="day_cab",
+                 *, container_tare_kg=None, trailer_axle_x_mm=None):
     """Two successive simply supported beams. No rounding before comparison."""
     fuel = {100:643, 10:64}[fuel_pct]
     front, rear, seat, berth = CABS[cab_type]
-    tare, aux = (4500,161) if reefer else (3900,0)
+    tare = (4500 if reefer else 3900) if container_tare_kg is None else container_tare_kg
+    aux = 161 if reefer else 0
     trailer = 3040 + tare + aux + payload_kg
     tractor = front + rear + seat + berth + fuel
-    moment = 3040*6000 + tare*length_mm*(.44 if reefer else .5) + aux*500 + payload_kg*x_mm
-    tandem = (moment - KINGPIN*trailer) / SPAN
+    chassis_arm = 6000 if trailer_axle_x_mm is None else length_mm*.5
+    moment = 3040*chassis_arm + tare*length_mm*(.44 if reefer else .5) + aux*500 + payload_kg*x_mm
+    tandem = (moment - KINGPIN*trailer) / effective_span(trailer_axle_x_mm)
     pin = trailer - tandem
     drive_add = (fuel*2100 + seat*600 + berth*1550) / WB
     steer = front + fuel + seat + berth - drive_add + pin*FIFTH/WB
@@ -237,12 +289,11 @@ def evaluate_drive_cycle(manifest, layout, verified_result, suspension="air_ride
     x,y,z = r["cog_mm"]
     mass = r["payload_kg"]
     cab = manifest.get("cab_type", "day_cab")
-    cold = ("reefer_max_load_height_mm" in manifest or
-            manifest.get("scenario_id") == "insulated_pharma")
+    cold, tare, rear = vehicle_inputs(manifest)
     inertia, floor, lash, ratio, critical = _cargo(manifest, layout, r)
     lateral = mass*(y-width/2)/1000
     states = {}
-    sprung_moment = (mass*z + (4500 if cold else 3900)*box_height/2)/1000
+    sprung_moment = (mass*z + tare*box_height/2)/1000
     profiles = {}
     for name, spectrum in _SPECTRA.items():
         roll = .5*G*sprung_moment/spectrum["roll_stiffness_Nm_rad"]
@@ -253,7 +304,8 @@ def evaluate_drive_cycle(manifest, layout, verified_result, suspension="air_ride
                               crush_margin_pct=100*(1-ratio*factor), passed=ratio*factor<=1)
     selected = profiles[suspension]
     for pct, phase in ((100,"departure"),(10,"arrival")):
-        ax = axle_weights(mass, x, length, cold, pct, cab)
+        ax = axle_weights(mass, x, length, cold, pct, cab,
+                          container_tare_kg=tare, trailer_axle_x_mm=rear)
         total = ax["gvw_kg"]
         # Unspecified non-container tare CG heights assumed at deck elevation.
         height = DECK + sprung_moment/total
@@ -266,7 +318,7 @@ def evaluate_drive_cycle(manifest, layout, verified_result, suspension="air_ride
                          h_cg_total_m=height, lateral_cg_m=offset, cg_shift_m=shift,
                          SRT_still_g=TRACK/(2*height),
                          SRT_rigid_g=rigid, SRT_g=effective, wheel_lift_risk=effective<=.5)
-        bridge = bridge_groups(ax)
+        bridge = bridge_groups(ax, rear)
         states[phase] = dict(axles=ax, tires=tires, bridge=bridge, crosswind=crosswind,
                              passed=ax["passed"] and tires["passed"] and bridge["passed"])
 
@@ -275,7 +327,7 @@ def evaluate_drive_cycle(manifest, layout, verified_result, suspension="air_ride
     crosswind = departure["crosswind"]
     # Independent braking at each body's wheels, zero longitudinal pin force.
     demand = r["road_securement"]["grade"]["braking_g"]
-    transfer = demand*(ax["trailer_kg"]*DECK+sprung_moment)*1000/SPAN
+    transfer = demand*(ax["trailer_kg"]*DECK+sprung_moment)*1000/effective_span(rear)
     steer_gain = demand*ax["tractor_kg"]*DECK*1000/WB + transfer*FIFTH/WB
     braking = dict(pitch_transfer_kg=transfer, steer_transfer_kg=steer_gain,
                    steer_kg=ax["steer_kg"]+steer_gain,

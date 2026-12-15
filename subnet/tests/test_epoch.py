@@ -164,7 +164,7 @@ def test_export_replay(i):
 def test_latency_100_solves():
     report = benchmark(testnet.OFFLINE)
     print("100 CPU solves",report["median_ms"],report["p95_ms"])
-    assert report["n"] == 100 and report["median_ms"] < 2.0
+    assert report["n"] == 100 and report["median_ms"] < 1.5
 
 
 def test_sybil_when_b_and_c_tie():

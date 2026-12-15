@@ -14,7 +14,7 @@ from .incentive import Epoch, commitment, weights_v4, yuma
 from .manifest import SCENARIOS, generate, heavy_freight
 from .solvers import MinerA_FFD, MinerB_ExtremePointsSA, MinerC_WallBeamLNS, MinerD_Cheater
 from .testnet import finalized
-from .verifier import LAWS, LAWS_10, MU, verify
+from .verifier import HAZMAT_POLICY, LAWS, LAWS_10, MU, verify
 from .carbon import savings
 from .real_benchmarks import summary
 from .vehicle_dynamics import G, GRADE_PROFILES
@@ -86,6 +86,7 @@ def hazmat_attack():
             raise ValueError("Invalid hazmat challenge")
         samples.append(r["verify_ms"])
     return dict(r, manifest=m, layout=layout, baseline=baseline, nonce=m["seed"], commit=seal,
+                hazmat_policy=HAZMAT_POLICY,
                 verify_ms=median(samples), timing="median reveal and settlement, ms",
                 n=len(samples),max_ms=max(samples),samples_ms=samples)
 
@@ -166,14 +167,15 @@ def sybil_invariance(epoch):
     """Re-settle B against 1, 5 and 100 distinct C geometries in receipt order."""
     m = epoch["manifest"]
     c = epoch["miners"]["C"]["layout"]
-    walls = sorted({p["pos"][0] for p in c})[-5:]
-    # The first five displacements are exactly the audit's rightmost-wall attack.
-    # If flush against the right edge, translate the whole family into clearance.
-    offset = max(0, max(p["pos"][0]+p["size"][0] for p in c)+4-m["container"][0])
+    walls = sorted({p["pos"][0] for p in c})
+    # Audit replay: five two-sided splits followed by 95 lexicographic vectors.
+    splits = [(-4,)*q + (4,)*(len(walls)-q) for q in range(1, 6)]
+    more = (v for v in combinations_with_replacement(range(-4,5), len(walls))
+            if v[0] == -4 and v[-1] > -4 and v not in splits)
     layouts = {"B": epoch["miners"]["B"]["layout"]}
-    for i, shifts in enumerate(islice(combinations_with_replacement(range(5), 5), 100)):
+    for i, shifts in enumerate(splits + list(islice(more, 95))):
         dx = dict(zip(walls, shifts))
-        layouts[i] = [dict(p, pos=[x+dx.get(x, 0)-offset, y, z])
+        layouts[i] = [dict(p, pos=[x+dx[x], y, z])
                       for p in c for x,y,z in [p["pos"]]]
     totals = []
     for count in (1, 5, 100):
@@ -191,9 +193,19 @@ def sybil_invariance(epoch):
             raise ValueError("Unequal perturbation shares")
         ranks = yuma([[results[k]["score"] for k in members]], [1])
         totals.append(fsum(ranks[1:]))
-    passed = all(b <= a + 1e-9 for a,b in zip(totals, totals[1:]))
+    passed = all(abs(value - .5) <= 1e-9 for value in totals)
     return dict(cluster_sizes=[1,5,100], normalized_cluster_rewards=totals,
-                max_shift_mm=4, tolerance=1e-9, passed=passed)
+                max_shift_mm=4, relative_shift_mm=8, wall_count=len(walls),
+                guarantee_scope=(
+                    "Within a fixed positive 5 bp gain band and truck tier, each distinct "
+                    "multiset of oriented dimensions and cargo attributes earns pool/F "
+                    "for F families. Each of its K distinct eligible layouts earns pool/(F*K). "
+                    "Any valid coordinate-only changes preserve the family regardless of order. "
+                    "Exact copies pay only the first valid commitment. With one validator and "
+                    "B and C in two separate tied families, the C family keeps 50%. "
+                    "This does not protect individual UIDs within a family, changes of orientation "
+                    "or cargo, multi-validator clipping or integer weight quantization."),
+                tolerance=1e-9, passed=passed)
 
 
 def main():
@@ -216,6 +228,7 @@ def main():
     payload = dict(schema_version=1,units="mm, kg, ms",chain=chain,benchmark=bench,
                    laws_9=LAWS, standards_citations=STANDARDS, reference_freight_rates=RATES,
                    synthetic_cargo=True, mode="local-replay", epochs=epochs, onchain_live=None,
+                   signed=False, broadcast=False, hazmat_policy=HAZMAT_POLICY,
                    laws_10=LAWS_10,real_benchmarks=summary(),
                    attacks={"axle_overload":axle_attack(),"hazmat_segregation":hazmat_attack()},
                    sybil_invariance=[sybil_invariance(e) for e in epochs])

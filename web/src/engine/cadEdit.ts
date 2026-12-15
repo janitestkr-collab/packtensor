@@ -6,7 +6,7 @@ import type {
   RawManifest,
   RawPlacement,
 } from '../data/schema';
-import { normalizeHazmatClass } from './sandboxPacker';
+import { normalizeHazmatClass } from './sandboxPacker.ts';
 
 export const SNAP_THRESHOLD_MM = 40;
 
@@ -47,6 +47,52 @@ export function snapAndSeatCrate(
 
   const others = allPlacements.filter((p) => p.id !== draggedId);
   const existing = allPlacements.find((p) => p.id === draggedId);
+
+  // Zero-movement drag: preserve exact original [x, y, z] so bottom boxes never jump onto upper boxes
+  if (
+    existing &&
+    x === existing.pos[0] &&
+    y === existing.pos[1] &&
+    dx === existing.size[0] &&
+    dy === existing.size[1] &&
+    dz === existing.size[2]
+  ) {
+    return {
+      pos: [existing.pos[0], existing.pos[1], existing.pos[2]],
+      snappedX: false,
+      snappedY: false,
+      seatedOnBoxId: null,
+    };
+  }
+
+  // Identify boxes currently resting above `existing` (transitively) so dragging/rotating a bottom
+  // box with Snap ON never seats it onto a box that was stacked on top of it.
+  const restingAboveIds = new Set<string>();
+  if (existing) {
+    const stackChain: RawPlacement[] = [existing];
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const o of others) {
+        if (restingAboveIds.has(o.id)) continue;
+        const restsOnChain = stackChain.some((sup) => {
+          const ox =
+            Math.min(o.pos[0] + o.size[0], sup.pos[0] + sup.size[0]) -
+            Math.max(o.pos[0], sup.pos[0]);
+          const oy =
+            Math.min(o.pos[1] + o.size[1], sup.pos[1] + sup.size[1]) -
+            Math.max(o.pos[1], sup.pos[1]);
+          return ox > 0 && oy > 0 && o.pos[2] >= sup.pos[2] + sup.size[2];
+        });
+        if (restsOnChain) {
+          restingAboveIds.add(o.id);
+          stackChain.push(o);
+          grew = true;
+        }
+      }
+    }
+  }
+  const seatCandidates = others.filter((o) => !restingAboveIds.has(o.id));
 
   if (snapEnabled) {
     // 1. Horizontal Magnetic Snap along X (walls + neighboring crate faces & alignments)
@@ -104,7 +150,7 @@ export function snapAndSeatCrate(
     let highestTop = 0;
     let topSupporterId: string | null = null;
 
-    for (const o of others) {
+    for (const o of seatCandidates) {
       const ox = Math.min(x + dx, o.pos[0] + o.size[0]) - Math.max(x, o.pos[0]);
       const oy = Math.min(y + dy, o.pos[1] + o.size[1]) - Math.max(y, o.pos[1]);
       if (ox > 0 && oy > 0) {

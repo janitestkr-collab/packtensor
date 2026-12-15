@@ -7,6 +7,7 @@ import re
 
 from .manifest import equipment
 from .protocol import decode, validate
+from .vehicle_dynamics import load_line
 from .verifier import LAWS, verify
 
 
@@ -14,6 +15,7 @@ STANDARDS = {
     "49 CFR 177.848": "https://www.law.cornell.edu/cfr/text/49/177.848",
     "49 CFR 177.841": "https://www.law.cornell.edu/cfr/text/49/177.841",
     "23 USC 127": "https://www.law.cornell.edu/uscode/text/23/127",
+    "FHWA Bridge Formula Table": "https://ops.fhwa.dot.gov/freight/publications/brdg_frm_wghts/bridge_formula_all.pdf#page=4",
     "EPA diesel": "https://www.epa.gov/energy/greenhouse-gas-equivalencies-calculator-calculations-and-references",
     "GLEC methodology": "https://www.smartfreightcentre.org/documents/328/GLEC_FRAMEWORK_v3_UPDATED_02_04_24.pdf",
     "Caltrans Donner 3-6%": "https://dot.ca.gov/-/media/dot-media/documents/operation-snowflake-flyer-20191224-a11y.pdf",
@@ -28,8 +30,9 @@ STANDARDS = {
     "scope": ("Model inputs from REAL_LOGISTICS_SPEC.md include equipment dimensions, load line, "
               "friction and blocking thresholds. Class-8 estimates use REAL_VEHICLE_DYNAMICS_SPEC.md. "
               "Static tire ratings gate acceptance. Check stress_warning for modeled cornering overload "
-              "or wheel lift. Bridge calculation assumes equal tandem split. Hazmat pair rules and "
-              "600/1000 mm buffers are conservative project policy. Grade profiles are modeled "
+              "or wheel lift. Bridge calculation assumes equal tandem split. 3 + 5.1 is federal O "
+              "under 49 CFR 177.848(d), (e)(3). Project X, FOOD_PHARMA and 600/1000 mm buffers "
+              "are PackTensor 3PL policy. Grade profiles are modeled "
               "scenarios including an unverified 7.5% stress case. No compliance certification."),
 }
 RATES = {
@@ -254,7 +257,7 @@ def law_results(manifest, verdict, *, include_hazmat=False):
         laws["hazmat_segregation"] = "passed" if active else "not_applicable"
     if not verdict["road_securement"]["enabled"]:
         laws["road_securement"] = "not_applicable"
-    if "reefer_max_load_height_mm" not in manifest:
+    if load_line(manifest) is None:
         laws["reefer_airflow"] = "not_applicable"
     if len({b.get("stop_seq", 1) for b in manifest["boxes"]}) == 1:
         laws["lifo_sequence"] = "not_applicable"

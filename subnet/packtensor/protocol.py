@@ -7,7 +7,7 @@ from pathlib import Path
 
 from substrateinterface import Keypair
 from .verifier import HAZMAT, MU, vector
-from .vehicle_dynamics import GRADES
+from .vehicle_dynamics import GRADES, KINGPIN, PRESETS
 
 ROOT = Path(__file__).resolve().parents[1]
 WALLET = ROOT.parent / ".keys" / "packtensor_owner"
@@ -81,7 +81,9 @@ def validate(m):
     if (type(m) is not dict or not {"container", "boxes", "seed"} <= m.keys()
             or m.keys() - {"name", "container", "boxes", "seed", "block_hash", "epoch", "road_securement",
                             "reefer_max_load_height_mm", "max_payload_kg", "lashing_capacity_daN", "scenario_id",
-                            "vehicle_profile", "suspension", "cab_type", "grade_profile"}
+                            "vehicle_profile", "suspension", "cab_type", "grade_profile",
+                            "equipment_preset", "container_tare_kg", "trailer_axle_x_mm",
+                            "trailer_rear_mm", "is_reefer"}
             or not vector(m["container"], 1) or type(m["boxes"]) is not list
             or not 1 <= len(m["boxes"]) <= 40 or type(m["seed"]) is not str
             or not 1 <= len(m["seed"]) <= 128 or type(m.get("name","")) is not str
@@ -95,7 +97,18 @@ def validate(m):
             or m.get("suspension", "air_ride") not in ("air_ride", "leaf_spring")
             or m.get("cab_type", "day_cab") not in ("day_cab", "sleeper_cab")):
         raise ValueError("unsupported vehicle or suspension")
+    if "equipment_preset" in m and (type(m["equipment_preset"]) is not str
+                                    or m["equipment_preset"] not in PRESETS):
+        raise ValueError("invalid equipment_preset")
+    if type(m.get("is_reefer", False)) is not bool:
+        raise ValueError("invalid is_reefer")
+    if ("trailer_rear_mm" in m and "trailer_axle_x_mm" in m
+            and m["trailer_rear_mm"] != m["trailer_axle_x_mm"]):
+        raise ValueError("conflicting trailer axle coordinates")
     for key, low, high in (("max_payload_kg", 1, 1000000),
+                           ("container_tare_kg", 1, 1000000),
+                           ("trailer_axle_x_mm", KINGPIN+1, 1000000),
+                           ("trailer_rear_mm", KINGPIN+1, 1000000),
                            ("reefer_max_load_height_mm", 1, m["container"][2]),
                            ("lashing_capacity_daN", 0, 1000000)):
         if key in m and (type(m[key]) is not int or not low <= m[key] <= high):

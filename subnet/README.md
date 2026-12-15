@@ -134,8 +134,10 @@ clearance from 2.1 and 3. Food/pharma needs 1,000 mm from 3, 5.1 and 8.
 Clearance uses shortest horizontal footprint distance regardless of height.
 These conservative business rules extend [49 CFR 177.848](https://www.law.cornell.edu/cfr/text/49/177.848)
 and [177.841](https://www.law.cornell.edu/cfr/text/49/177.841).
-For instance, 3 with 5.1 is O in the federal table and X here. Distances
-are policy thresholds. This screen cannot establish spill containment,
+For 3 with 5.1 the federal table gives O. Paragraph (e)(3) requires
+separation to prevent mixing if packages leak during normal transportation.
+PackTensor instead prohibits the pair in one load (project X). Both gap
+thresholds and the FOOD_PHARMA category are 3PL policy. This screen cannot establish spill containment,
 subsidiary hazard compatibility or eligibility for packaging exceptions.
 The top-level replay has a dedicated `attacks.hazmat_segregation` case.
 Its `verify_ms` reports median reveal and settlement time over 100 independent
@@ -240,6 +242,16 @@ without a profile or freight scenario keep the proxy checks.
 In the replay, each miner has this block for the first truck and
 `second_vehicle_dynamics` for any residual load. The epoch summary uses C.
 
+Raw manifests can select `equipment_preset` from `20ft_std`, `40ft_std`,
+`40ft_hc`, `40ft_reefer` and `53ft_van`. Supply the container dimensions.
+Explicit `container_tare_kg`, `trailer_axle_x_mm` (legacy alias
+`trailer_rear_mm`) and boolean `is_reefer` override preset defaults. Conflicting
+axle coordinates are rejected. A dry override disables auxiliary fuel even
+in the pharma scenario. An explicit loading height remains a separate limit.
+With a preset or rear coordinate, the chassis center is at half the container
+length and the kingpin-to-tandem span has a 2,000 mm minimum. Without either,
+the original 6,000 mm arm and 9,906 mm span apply.
+
 The verifier applies two beam balances at 100% and 10% tractor fuel.
 It uses the dry cab, driver and equipment, 643 or 64 kg diesel, 3,040 kg
 chassis and 3,900 kg dry or 4,500 kg refrigerated container. The reefer
@@ -250,9 +262,10 @@ uses a 5,443 kg steering cap, 15,422 kg per tandem and 36,287 kg gross.
 For [23 USC 127](https://www.law.cornell.edu/uscode/text/23/127) the model
 splits each tandem equally at 4.25 ft spacing and checks all ten consecutive
 groups at each fuel level. Formula B uses actual spacing and rounds to the
-nearest 500 lb (ties up), with tandem and gross caps applied separately.
-The modeled inner span is under 36 ft, so the two-tandem exception does
-not apply. Scale readings, actual vehicle ratings and routing remain
+nearest 500 lb with exact ties rounded down per the
+[FHWA table](https://ops.fhwa.dot.gov/freight/publications/brdg_frm_wghts/bridge_formula_all.pdf#page=4).
+Tandem and gross caps apply separately. The two-tandem exception uses the
+equipment-specific 2–5 span. Scale readings, actual vehicle ratings and routing remain
 outside the simulation.
 
 Acceptance includes static single/dual tire demand, a 4,500 kg/m² project
@@ -343,17 +356,21 @@ integer volumes. Square this fraction for each tier and double it for full
 loads. An incomplete first truck is in the residual tier. The replay checks
 that a second truck takes the residual. Exact canonical copies earn zero.
 Within each tier, divide the fixed pool equally among layout families, then
-equally among distinct eligible UIDs in each family. The family comparison
-matches attributes and compares horizontal displacement ranges against the
-first submission, allowing up to 4 mm after reflection or translation.
-This preserves the share of an unrelated solver tied on fill. Larger changes
-and alternate families can still compete for the same pool.
+equally among distinct eligible UIDs in each family. A family is the multiset
+of oriented box sizes and cargo attributes used by the geometry hash, with
+all coordinates removed. Moving boxes any distance while preserving validity
+and this multiset cannot create another family. Distinct placements with the
+same multiset share the allocation even when independently discovered.
+Changing orientation or cargo can create a different family. This guarantee
+applies to pooled scores and single-validator normalization, before integer
+quantization. It does not identify owners or prevent dilution within a family.
 
 `sybil_invariance[i]` rebuilds settlement against B with 1, 5 and 100 C
-submissions, starting with the last wall shifted by 0 through 4 mm. The
-100 variants distribute that clearance across five walls. In the three
-snapshot scenarios C retains 76.94%, 80.37% and 78.38% respectively within
-1e-9. A separate offline equal-fill case retains 50%.
+submissions. The first five shift the first q walls by −4 mm and all other
+walls by +4 mm for q from 1 through 5. The next 95 are lexicographically
+ordered nondecreasing shifts spanning at most 8 mm. In each of the three
+snapshot scenarios, two tied families each retain 50% within 1e-9. The
+regression suite also reverses receipt order and tests ±8 mm shifts.
 
 [Yuma](https://www.bittensor.com/docs/internals/consensus) here computes
 stake-supported clipping and normalized miner ranks. The replay uses one

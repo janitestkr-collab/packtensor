@@ -1638,7 +1638,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                       <span className="law10-shield-row__left">
                         <ShieldCheck size={15} aria-hidden="true" />
                         <span>
-                          Law 10: 49 CFR Hazmat{' '}
+                          Law 10: 3PL Hazmat Policy{' '}
                           {scenario.laws10Status?.hazmat_segregation === 'passed'
                             ? 'Segregation Pass'
                             : 'Guard Armed'}
@@ -1667,10 +1667,10 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                           </span>
                         </div>
                         <p className="vd-overload-receipt__body mono">
-                          49 CFR §177.848 / §177.841(e) rejected in{' '}
-                          {standaloneHazmat.verifyMsMedian.toFixed(3)} ms median (max{' '}
-                          {standaloneHazmat.maxMs.toFixed(3)} ms, n={standaloneHazmat.samplesCount},
-                          non-guaranteed worst-case).
+                          PackTensor 3PL policy (49 CFR §177.848(d) Table O for 3+5.1 upgraded to
+                          project X) rejected in {standaloneHazmat.verifyMsMedian.toFixed(3)} ms
+                          median (max {standaloneHazmat.maxMs.toFixed(3)} ms, n=
+                          {standaloneHazmat.samplesCount}, non-guaranteed worst-case).
                         </p>
                       </div>
                     )}
@@ -2118,10 +2118,10 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                             </div>
                             <div className="step-focus-row">
                               <span className="step-focus-key">
-                                Law 10 policy (49 CFR §177.848 / §177.841(e))
+                                Law 10 scope (49 CFR §177.848(d) vs 3PL policy)
                               </span>
                               <span className="step-focus-val mono">
-                                9 X-prohibited pairs, 600 / 1,000 mm O clearance
+                                Fed O (3+5.1) → 3PL X; 600 / 1,000 mm &amp; FOOD_PHARMA = project policy
                               </span>
                             </div>
                           </div>
@@ -2129,9 +2129,14 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                         <p className="erp-note">
                           Modeled Reference from EPA 10.180 kg CO₂/US gal (TTW) and illustrative
                           GLEC-style 1.20× WTW reference (12.216 kg/gal); editable MPG and lane
-                          distance, not a carrier-audited Scope 3 certificate.
+                          distance, not a carrier-audited Scope 3 certificate. Law 10 is PackTensor
+                          3PL screening only: 49 CFR §177.848(d) Table lists Class 3 + 5.1 as
+                          federal &ldquo;O&rdquo; (prevent mixing if packages leak), upgraded by
+                          PackTensor conservative policy to &ldquo;X&rdquo;; 600 / 1,000 mm buffers
+                          and FOOD_PHARMA rules are project policies and do not alone certify
+                          federal compliance or containment.
                           {standaloneHazmat
-                            ? ` Standalone Law 10 hazmat (Class ${standaloneHazmat.offendingBoxIds.join(' + ')}) rejection (${standaloneHazmat.violationType}): ${standaloneHazmat.verifyMsMedian.toFixed(3)} ms median (max ${standaloneHazmat.maxMs.toFixed(3)} ms, n=${standaloneHazmat.samplesCount}, non-guaranteed worst-case).`
+                            ? ` Standalone Law 10 3PL policy (Class ${standaloneHazmat.offendingBoxIds.join(' + ')}) rejection (${standaloneHazmat.violationType}): ${standaloneHazmat.verifyMsMedian.toFixed(3)} ms median (max ${standaloneHazmat.maxMs.toFixed(3)} ms, n=${standaloneHazmat.samplesCount}, non-guaranteed worst-case).`
                             : ''}
                         </p>
                       </section>

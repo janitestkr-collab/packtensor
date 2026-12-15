@@ -8,6 +8,7 @@ import type {
   CarbonSavingsReport,
   CrosswindReport,
   DriveCycleReport,
+  EquipmentPresetId,
   FloorBearingReport,
   FuelPct,
   FuelStateReport,
@@ -44,6 +45,87 @@ export const REAR = 10668;
 export const SPAN = REAR - KINGPIN;
 export const TRACK = 1.83; // m
 export const DECK = 1.22; // m
+
+export interface EquipmentPresetPhysics {
+  dimensions: readonly [number, number, number];
+  payload: number;
+  tare: number;
+  rear: number;
+  red_line: number | null;
+}
+
+export const EQUIPMENT_PRESETS: Record<EquipmentPresetId, EquipmentPresetPhysics> = {
+  '20ft_std': {
+    dimensions: [5898, 2352, 2393],
+    payload: 28200,
+    tare: 2200,
+    rear: 4750,
+    red_line: null,
+  },
+  '40ft_std': {
+    dimensions: [12032, 2352, 2393],
+    payload: 26700,
+    tare: 3750,
+    rear: 10668,
+    red_line: null,
+  },
+  '40ft_hc': {
+    dimensions: [12032, 2352, 2698],
+    payload: 26480,
+    tare: 3900,
+    rear: 10668,
+    red_line: null,
+  },
+  '40ft_reefer': {
+    dimensions: [11583, 2286, 2544],
+    payload: 26480,
+    tare: 4500,
+    rear: 10200,
+    red_line: 2420,
+  },
+  '53ft_van': {
+    dimensions: [16002, 2500, 2743],
+    payload: 20412,
+    tare: 6800,
+    rear: 13250,
+    red_line: null,
+  },
+};
+
+/** Explicit fields override presets. With neither, preserve legacy inference. */
+export function vehicleInputs(manifest: RawManifest): {
+  cold: boolean;
+  tare: number;
+  rear: number | undefined;
+} {
+  const preset = manifest.equipment_preset ? EQUIPMENT_PRESETS[manifest.equipment_preset] : undefined;
+  const defaultCold = preset
+    ? preset.red_line !== null
+    : manifest.reefer_max_load_height_mm !== undefined ||
+      manifest.scenario_id === 'insulated_pharma';
+  const cold = manifest.is_reefer !== undefined ? manifest.is_reefer : defaultCold;
+  const tare = manifest.container_tare_kg ?? (preset ? preset.tare : cold ? 4500 : 3900);
+  const rear =
+    manifest.trailer_axle_x_mm ??
+    manifest.trailer_rear_mm ??
+    (preset ? preset.rear : undefined);
+  return { cold, tare, rear };
+}
+
+export function effectiveSpan(rear?: number): number {
+  return rear === undefined ? SPAN : Math.max(2000, rear - KINGPIN);
+}
+
+export function payloadLimit(manifest: RawManifest): number {
+  const preset = manifest.equipment_preset ? EQUIPMENT_PRESETS[manifest.equipment_preset] : undefined;
+  return manifest.max_payload_kg ?? (preset ? preset.payload : 26480);
+}
+
+export function loadLine(manifest: RawManifest): number | null {
+  const preset = manifest.equipment_preset ? EQUIPMENT_PRESETS[manifest.equipment_preset] : undefined;
+  const defaultLine = preset && (manifest.is_reefer ?? true) ? preset.red_line : null;
+  return manifest.reefer_max_load_height_mm ?? defaultLine;
+}
 
 export const AXLE_LIMITS_KG: AxleLimitsKg = {
   steer_kg: 5443,
@@ -119,7 +201,8 @@ export function bridgeLimitLb(lengthFt: number, n: number): number {
   if (!(lengthFt > 0) || !Number.isInteger(n) || n < 2) {
     throw new Error('Invalid axle group');
   }
-  return 500 * (Math.floor((lengthFt * n) / (n - 1) + 0.5) + 12 * n + 36);
+  // FHWA Bridge Formula Table p. 4 rounds exact halfway values down.
+  return 500 * (Math.ceil((lengthFt * n) / (n - 1) - 0.5) + 12 * n + 36);
 }
 
 interface BridgeGroupGeometry {
@@ -175,11 +258,12 @@ const BRIDGE_GEOMETRY = buildBridgeGeometry();
 
 export const BRIDGE_GROUP_ORDER: string[] = BRIDGE_GEOMETRY.map((g) => g.key);
 
-export function bridgeGroups(axles: AxleWeightsReport, spanOverrideMm?: number): BridgeReport {
-  const geom =
-    spanOverrideMm !== undefined && spanOverrideMm !== SPAN
-      ? buildBridgeGeometry(spanOverrideMm)
-      : BRIDGE_GEOMETRY;
+export function bridgeGroups(
+  axles: AxleWeightsReport,
+  trailerAxleXMm?: number,
+): BridgeReport {
+  const effSpan = effectiveSpan(trailerAxleXMm);
+  const geom = effSpan !== SPAN ? buildBridgeGeometry(effSpan) : BRIDGE_GEOMETRY;
   const d = axles.drive_tandem_kg / 2;
   const t = axles.trailer_tandem_kg / 2;
   const loads = [axles.steer_kg, d, d, t, t];
@@ -290,6 +374,7 @@ const VEHICLE_SCENARIOS = new Set([
 export function vehicleEnabled(manifest: RawManifest): boolean {
   return Boolean(
     manifest.vehicle_profile ||
+      manifest.equipment_preset !== undefined ||
       (manifest.scenario_id !== undefined && VEHICLE_SCENARIOS.has(manifest.scenario_id)),
   );
 }
@@ -636,13 +721,8 @@ export function evaluateDriveCycle(
   const [x, y, z] = verifiedResult.cog_mm ?? [length / 2, width / 2, 0];
   const mass = verifiedResult.payload_kg ?? 0;
   const cab: CabType = cabOverride ?? manifest.cab_type ?? 'day_cab';
-  const cold =
-    manifest.reefer_max_load_height_mm !== undefined ||
-    manifest.scenario_id === 'insulated_pharma';
-  const tareOverrideKg = manifest.container_tare_kg;
-  const rearMmOverride = manifest.trailer_rear_mm;
-  const effTare = tareOverrideKg ?? (cold ? 4500 : 3900);
-  const effSpan = rearMmOverride !== undefined ? Math.max(2000, rearMmOverride - KINGPIN) : SPAN;
+  const { cold, tare: effTare, rear: rearMmOverride } = vehicleInputs(manifest);
+  const effSpan = effectiveSpan(rearMmOverride);
 
   const { inertia, floor, lashing, worstRatio, criticalBox } = evaluateCargo(
     manifest,
@@ -676,7 +756,7 @@ export function evaluateDriveCycle(
   const selected = profiles[suspension];
 
   const evalPhase = (pct: FuelPct): FuelStateReport => {
-    const ax = axleWeights(mass, x, length, cold, pct, cab, tareOverrideKg, rearMmOverride);
+    const ax = axleWeights(mass, x, length, cold, pct, cab, effTare, rearMmOverride);
     const total = ax.gvw_kg;
     const height = DECK + sprungMoment / total;
     const offset = (lateral - 0.6 * ax.seat_kg) / total;
@@ -699,7 +779,7 @@ export function evaluateDriveCycle(
       wheel_lift_risk: effective <= 0.5,
     };
 
-    const bridge = bridgeGroups(ax, rearMmOverride !== undefined ? effSpan : undefined);
+    const bridge = bridgeGroups(ax, rearMmOverride);
 
     return {
       axles: ax,
@@ -872,5 +952,106 @@ export function computeWeightDependentFuelEconomy(
     p_grade_kw: pGradeKw,
     p_total_kw: pTotalKw,
     p_ref_kw: pRefKw,
+  };
+}
+
+export interface ConservedAxleLoads {
+  steerKg: number;
+  driveFrontKg: number;
+  driveRearKg: number;
+  trailerFrontKg: number;
+  trailerRearKg: number;
+  /** Conserved static mass sum across all 5 axles (equals static GVW in kg). */
+  totalStaticMassKg: number;
+  /** Road-normal reaction sum (totalStaticMassKg * cos(theta), in kgf equivalent). */
+  normalForceKgf: number;
+  /** Slope normal factor cos(theta). Equals 1.0 on flat ground. */
+  slopeCosTheta: number;
+}
+
+/**
+ * Strictly mass-conserving 5-axle load redistribution for braking and uphill climb maneuvers.
+ * Static mass sum (steer + driveFront + driveRear + trailerFront + trailerRear) ALWAYS equals
+ * static GVW exactly; slope normal force N = GVW * cos(theta) is tracked separately.
+ */
+export function computeManeuverAxleLoads(params: {
+  staticSteerKg: number;
+  staticDriveTandemKg: number;
+  staticTrailerTandemKg: number;
+  maneuver: 'static' | 'brake_downhill' | 'uphill';
+  pitchTransferKg: number;
+  steerTransferKg: number;
+  brakingG?: number;
+  baseBrakingG?: number;
+  gradePct?: number;
+}): ConservedAxleLoads {
+  const {
+    staticSteerKg,
+    staticDriveTandemKg,
+    staticTrailerTandemKg,
+    maneuver,
+    pitchTransferKg,
+    steerTransferKg,
+    brakingG = 0.8,
+    baseBrakingG = 0.8,
+    gradePct = 0,
+  } = params;
+
+  const totalStaticMassKg = staticSteerKg + staticDriveTandemKg + staticTrailerTandemKg;
+  const slope = Math.abs(gradePct) / 100;
+  const slopeCosTheta = 1 / Math.sqrt(1 + slope * slope);
+
+  let steerKg = staticSteerKg;
+  let driveFrontKg = staticDriveTandemKg * 0.5;
+  let driveRearKg = staticDriveTandemKg * 0.5;
+  let trailerFrontKg = staticTrailerTandemKg * 0.5;
+  let trailerRearKg = staticTrailerTandemKg * 0.5;
+
+  if (maneuver === 'brake_downhill') {
+    const gScale = brakingG / Math.max(0.1, baseBrakingG);
+    const rawTransfer = Math.max(0, pitchTransferKg * gScale);
+    const rawSteerGain = Math.max(0, steerTransferKg * gScale);
+    // Exact conservative clamp: trailer loses actualTransfer -> drive receives it; drive transfers actualSteerGain -> steer
+    const actualTransfer = Math.min(rawTransfer, Math.max(0, staticTrailerTandemKg - 2000));
+    const actualSteerGain = Math.min(
+      rawSteerGain,
+      Math.max(0, staticDriveTandemKg + actualTransfer - 2000),
+    );
+    steerKg = staticSteerKg + actualSteerGain;
+    const driveTotal = staticDriveTandemKg + actualTransfer - actualSteerGain;
+    const trailerTotal = staticTrailerTandemKg - actualTransfer;
+    driveFrontKg = driveTotal * 0.525;
+    driveRearKg = driveTotal * 0.475;
+    trailerFrontKg = trailerTotal * 0.52;
+    trailerRearKg = trailerTotal * 0.48;
+  } else if (maneuver === 'uphill') {
+    // Rearward weight transfer on +6% climb: steer loses actualSteerRelief -> drive; drive loses actualTrailerGain -> trailer.
+    // Exact sum: (steer - s) + (drive + s - t) + (trailer + t) === staticSteer + staticDrive + staticTrailer === GVW.
+    const climbScale = 0.42;
+    const rawSteerRelief = Math.max(0, steerTransferKg * climbScale);
+    const rawTrailerGain = Math.max(0, pitchTransferKg * climbScale);
+    const actualSteerRelief = Math.min(rawSteerRelief, Math.max(0, staticSteerKg - 1200));
+    const actualTrailerGain = Math.min(
+      rawTrailerGain,
+      Math.max(0, staticDriveTandemKg + actualSteerRelief - 2000),
+    );
+    steerKg = staticSteerKg - actualSteerRelief;
+    const driveTotal = staticDriveTandemKg + actualSteerRelief - actualTrailerGain;
+    const trailerTotal = staticTrailerTandemKg + actualTrailerGain;
+    driveFrontKg = driveTotal * 0.48;
+    driveRearKg = driveTotal * 0.52;
+    trailerFrontKg = trailerTotal * 0.48;
+    trailerRearKg = trailerTotal * 0.52;
+  }
+
+  return {
+    steerKg,
+    driveFrontKg,
+    driveRearKg,
+    trailerFrontKg,
+    trailerRearKg,
+    totalStaticMassKg,
+    normalForceKgf: totalStaticMassKg * slopeCosTheta,
+    slopeCosTheta,
   };
 }
