@@ -24,7 +24,6 @@ import {
   evaluateCargoSafety,
   formatBumpShockCallout,
   SAFETY_ALERT_RANK,
-  SafetyAlertTier,
 } from '../engine/cargoSafety';
 import {
   AxleForceSnapshot,
@@ -36,7 +35,7 @@ import {
 
 export type { AxleForceSnapshot, DriveLayerFlags };
 export type { StructuralStressSnapshot };
-export type { SafetyAlertTier };
+export type SafetyAlertTier = 'safe' | 'caution' | 'danger' | 'critical';
 
 export type CameraPreset = 'iso' | 'side' | 'top' | 'dock';
 export type SafetyFocusZone = 'frame' | 'axles' | 'cargo';
