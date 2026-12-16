@@ -1,0 +1,4448 @@
+{
+  "results": {
+    "bed_sha256": "43dc5c5c5c01db35217429e6e265c9fe8b1af6e15f71a98ddae09cb82ca87e6f",
+    "broadcast": false,
+    "epochs_sha256": "d3b670251dc1c86ab63710ecfd6adf4e7c6394c754b2acd153803b26349d1c32",
+    "instances": [
+      {
+        "instance": "bed_bpp/00108246",
+        "items": 31,
+        "manifest_sha256": "9dd8ad3e3db8f1f93b1d637318f7bafa2bbd10a0d2d24941dae798c55768325c",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "ece23bd7cf62f4f83f5f587a42e74e0cdca8adecc5d5e4b8171e5e2aae9a3800",
+            "rejected_proposals": {},
+            "utilization_pct": 34.93875,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "87a09b654420027731a5383549ec2f6a2d8477aba4ea838815b474acd09ef80d",
+            "rejected_proposals": {},
+            "utilization_pct": 69.8775,
+            "verified_bins": 1
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "5ab93f9abaabd26d54aa46b61b50d0fd21ac34890b45ee4c5b3ca745a3b8a006",
+            "rejected_proposals": {},
+            "utilization_pct": 34.93875,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "568981ed63f815ea178c06f2ef6729459303865792289d1270a4650e367ae81c",
+            "rejected_proposals": {},
+            "utilization_pct": 34.93875,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "22b7beed7ea9de3229f4472573b708319bda01bc0e52d778bcaf5a3949de8f05",
+            "rejected_proposals": {},
+            "utilization_pct": 69.8775,
+            "verified_bins": 1
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00103725",
+        "items": 26,
+        "manifest_sha256": "21164670c9b68ffd3e7ee2b872d380707b1cfb84307d013a8e3614274c2c45da",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "ccb51fe45d4a2620611541a230fb186b60ba1baba9e53eed70ba05a59bd78420",
+            "rejected_proposals": {},
+            "utilization_pct": 30.160813802083332,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "640699bee969c0abd656fd3e6cb5ac09cf31e8f985c49ec9a1b649c764ecc1c6",
+            "rejected_proposals": {},
+            "utilization_pct": 60.321627604166665,
+            "verified_bins": 1
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "875063b792471fbea00a1967420325e46c262f53b2b5a42abeed0c1090c1f65f",
+            "rejected_proposals": {},
+            "utilization_pct": 30.160813802083332,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "35b614bc83d0f99c868747a9e001f76735ca9783f5d519a8bd6d39e5a88d2d65",
+            "rejected_proposals": {},
+            "utilization_pct": 30.160813802083332,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "27acad1aacd431751144d0eacb029e1cf52fd60fd8477847737cb8f1f36e8d54",
+            "rejected_proposals": {},
+            "utilization_pct": 60.321627604166665,
+            "verified_bins": 1
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00107749",
+        "items": 25,
+        "manifest_sha256": "635307ce13e6a11e818af48831ce22c2a342a6921c5fe6f97d7e55c505be61e5",
+        "solvers": {
+          "BFD": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "a9ec355312a46b005cf0e87d2a99642392f6c79ca55942efae9f93700ddd6e14",
+            "rejected_proposals": {},
+            "utilization_pct": 62.88235677083333,
+            "verified_bins": 1
+          },
+          "Beam+LNS": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "3fd6acd2a2500c0d7cecaa949988035fed3ecf9c3505190cac8876bc9efad2e3",
+            "rejected_proposals": {},
+            "utilization_pct": 62.88235677083333,
+            "verified_bins": 1
+          },
+          "EP-Greedy": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "98b45e2c75c5110dfbe5575c46d49da3a63f5b30eab1d95d19b7d5398d16e431",
+            "rejected_proposals": {},
+            "utilization_pct": 62.88235677083333,
+            "verified_bins": 1
+          },
+          "FFD": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "1197146226c0e234b14e9ccec364ed831d2946fc9852284a800ef06b1cff9dd2",
+            "rejected_proposals": {},
+            "utilization_pct": 62.88235677083333,
+            "verified_bins": 1
+          },
+          "SA+EP": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "2fcbf542e1a7d526dcab957dd4dacceabe2f36360d61ac5da1b256529f752fa6",
+            "rejected_proposals": {},
+            "utilization_pct": 62.88235677083333,
+            "verified_bins": 1
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00103134",
+        "items": 31,
+        "manifest_sha256": "d3726b8649f9878518781b163ef6ef203df5509afd76ae4ea44009e30fa5764e",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "3e25fb57cf11b6b1224161eb19981b0f1ccec7d74d3cd39b9a912bb14adde014",
+            "rejected_proposals": {},
+            "utilization_pct": 34.11828450520834,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "41a3b2eeab6c569b42bfd23edb4e59a0f7cd2191057daabffef2d379b7fbc3fa",
+            "rejected_proposals": {},
+            "utilization_pct": 34.11828450520834,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "d474a8c618f9be10fc87c35ab9b9aee4cedc22f2f85773f5dba606572a6281fa",
+            "rejected_proposals": {},
+            "utilization_pct": 34.11828450520834,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "4e861ceb4673fa4e73a3b8a2b1c6908d72fc18f1ca1dfd8ca9ebf3b727eedae9",
+            "rejected_proposals": {},
+            "utilization_pct": 34.11828450520834,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "4b3cf197e6e310713054cdb4e4bb2c0617a62bbc838a8bed4c65a3257105f0a6",
+            "rejected_proposals": {},
+            "utilization_pct": 34.11828450520834,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00105949",
+        "items": 28,
+        "manifest_sha256": "c4bfefe031a2aba3be8e8ce2177c7fe7b50162e32171bdf1b8e1e83c493984e3",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "87eefcc5d864353c9766783c88346e3f61b901206a49b54505b9403ee32717b8",
+            "rejected_proposals": {},
+            "utilization_pct": 30.2990234375,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "bafa898ef79af4f74df0110f5b43acece5b5c1c53d44fe2bca054bc49950f719",
+            "rejected_proposals": {},
+            "utilization_pct": 60.598046875,
+            "verified_bins": 1
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "f98c70241cc98073c7a806452021379f43327cd0da2226c84e95cf7ea9de22d7",
+            "rejected_proposals": {},
+            "utilization_pct": 30.2990234375,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "dc8f98fd5c77181a578d5530c2bf935f03aa0083ac55f1c008e2622fca660359",
+            "rejected_proposals": {},
+            "utilization_pct": 30.2990234375,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "a9c40c2b663c9dba327df7f2736a14e7e436bfe644cb0dffd1f895e770811dfb",
+            "rejected_proposals": {},
+            "utilization_pct": 30.2990234375,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00104328",
+        "items": 39,
+        "manifest_sha256": "81c2bad3a204ea823faa17c9c6bb2278e8a1232d012c4f7876aad1b9be9d33a6",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "58f6d37721e89118fe5fbe853d24b8a5841c20d73c7501fa731d0ac6ffcb6e0c",
+            "rejected_proposals": {},
+            "utilization_pct": 36.59744932291667,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "ddd8caa96a9b87b049f3f1df17eac1a88dacd06a9a7d50805d743baaa4ecd7a5",
+            "rejected_proposals": {},
+            "utilization_pct": 36.59744932291667,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "79a08bb8e16cd517cbb1bac0ee2de9dff6d261c12fcbc2bd0de058eaaaa46125",
+            "rejected_proposals": {},
+            "utilization_pct": 36.59744932291667,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "613757de31278f31d7b2c9d014219b466acfbd684e31ab6c086a99b1db7fa53d",
+            "rejected_proposals": {},
+            "utilization_pct": 36.59744932291667,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "64159fd8602d64e399f5ea00a1757cac970e900f2863d544cabb522dbc85e682",
+            "rejected_proposals": {},
+            "utilization_pct": 36.59744932291667,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00104232",
+        "items": 25,
+        "manifest_sha256": "a71b42431126d4946f1c9577a0286435875454dde2b7b75cfa02a4971e39312c",
+        "solvers": {
+          "BFD": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "beb8375dd42b4b6bc8d63f3e1b2e6e7a21c81a73c03452a2540723eb5f4271d2",
+            "rejected_proposals": {},
+            "utilization_pct": 63.17733723958333,
+            "verified_bins": 1
+          },
+          "Beam+LNS": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "55dbaec4aecb3eaba8dae0772ae6513e1712fb7137fbae29819cb271bf1049c2",
+            "rejected_proposals": {},
+            "utilization_pct": 63.17733723958333,
+            "verified_bins": 1
+          },
+          "EP-Greedy": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "b4ac710f8ed6ead022c26d2bdaa8faf0580082c6f2665c3a0bc9ce360e6ef745",
+            "rejected_proposals": {},
+            "utilization_pct": 63.17733723958333,
+            "verified_bins": 1
+          },
+          "FFD": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "fe46e2c5eb17523f90de2ea051100adb37bc8bc6416fd97de78ad383b7605e7e",
+            "rejected_proposals": {},
+            "utilization_pct": 63.17733723958333,
+            "verified_bins": 1
+          },
+          "SA+EP": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "2f2c5bb65f5649145fe5ccf08be82230ed30d34a43498049fadc4b21c3949195",
+            "rejected_proposals": {},
+            "utilization_pct": 63.17733723958333,
+            "verified_bins": 1
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00104754",
+        "items": 32,
+        "manifest_sha256": "0cbbeb079537839cfad48842d8d79a0fa20062000fcfb1e701046e5a19eae1fe",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "16360cf75aad0c7c49162ed09cd7ed7f04cfcb1986b94ca521c096c46f28b0b0",
+            "rejected_proposals": {},
+            "utilization_pct": 36.539501953125,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "37d7f0c21f1047ba9b1f8a8af7f9e5a0d1bbb6b61d1291094eac3caf44135e45",
+            "rejected_proposals": {},
+            "utilization_pct": 36.539501953125,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "db994e5b22b78af9b81b90dbec6c10bb34039e09f35d603aae0b5f3fc0dfd2f4",
+            "rejected_proposals": {},
+            "utilization_pct": 36.539501953125,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "7e9c33984b09c728297ff18c6628a57f7515fcc46d61db7403b93ac71ae6c4dc",
+            "rejected_proposals": {},
+            "utilization_pct": 36.539501953125,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "d008184b7e90c2c15414c44d17eac77b9b93a7c85533e2db8040147ca9947061",
+            "rejected_proposals": {},
+            "utilization_pct": 36.539501953125,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00108389",
+        "items": 35,
+        "manifest_sha256": "5581f391d9e1cfbdee410d2de6c1c2a7c416f48fad18e0111ace31baaf203d78",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "711c35e6cce58f78593cc7c7119ee73d5a2230c5a0a7420080c595f40e5c11c4",
+            "rejected_proposals": {},
+            "utilization_pct": 34.2434375,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "40ce51717111fc1fb49eb61f6f03657ec2ec3a67a1ce1aec600c8284a1de4294",
+            "rejected_proposals": {},
+            "utilization_pct": 34.2434375,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "46cfd04e4415c998bc8ce5587eccedf67ff6e1cb51a4bb8629e87ff46b6c20d8",
+            "rejected_proposals": {},
+            "utilization_pct": 34.2434375,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "46cfd04e4415c998bc8ce5587eccedf67ff6e1cb51a4bb8629e87ff46b6c20d8",
+            "rejected_proposals": {},
+            "utilization_pct": 34.2434375,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "9144a2b1cc38c68a66221612610a75ffb9957629364cf57e15ec55534e0d6871",
+            "rejected_proposals": {},
+            "utilization_pct": 34.2434375,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00103485",
+        "items": 37,
+        "manifest_sha256": "74af3a9a9d002e495547b7d5449aba7e12c680847d61fcb69eccb3b423a45e84",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "aed76a406292a4c210d8d4c4fcaf0cf352ed73dc5f62b241c28618003b30e12c",
+            "rejected_proposals": {},
+            "utilization_pct": 35.92888671875,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "640b35d4b7f22d1c14c04d9ab4a038c5b44228e5ca3af72071c12e1e414a6eb9",
+            "rejected_proposals": {},
+            "utilization_pct": 35.92888671875,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "afe3ca8c9cc67900a2c2dfd7bcbd98e666aa288133666251cccab45c8e19b49c",
+            "rejected_proposals": {},
+            "utilization_pct": 35.92888671875,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "3ba2ce73c40e83a2e17631a897cfa5e0c77e5419901d0b8dcdb1d885100bc32b",
+            "rejected_proposals": {},
+            "utilization_pct": 35.92888671875,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "f22ac8148484944f4e385bff1750431ed01ad9c7b7513dba2cc9afa48a24764f",
+            "rejected_proposals": {},
+            "utilization_pct": 35.92888671875,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00107300",
+        "items": 30,
+        "manifest_sha256": "bd465852da2278b850aee5d6714cb1a135c28bf3d57fcdc3cbff7149dbc666d4",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "f3becf0ea9c5f07515a85bf8dc0995468263fc8eb702a46f3ddc09af14146cf1",
+            "rejected_proposals": {},
+            "utilization_pct": 32.98233072916667,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "9e65ce459cbfb547ef40e524b72e9a2b405eeab499a34f8a77f9cd2a5b593820",
+            "rejected_proposals": {},
+            "utilization_pct": 32.98233072916667,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "b8efa714681dc8d6a9fcb9fa65826c6c5de32ed89604a26be5adc200844bc493",
+            "rejected_proposals": {},
+            "utilization_pct": 32.98233072916667,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "f3becf0ea9c5f07515a85bf8dc0995468263fc8eb702a46f3ddc09af14146cf1",
+            "rejected_proposals": {},
+            "utilization_pct": 32.98233072916667,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "90c327b2de249a80a8716cbef22f4f8a44fdd6c4cd8598405398eee4fbae0599",
+            "rejected_proposals": {},
+            "utilization_pct": 32.98233072916667,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00104193",
+        "items": 37,
+        "manifest_sha256": "8bd5de031eb4e2a4ffc968711498be1cf04e8df933c647fd9bca7281b2ad18a6",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "21ff186254a47ee7dd22235c5a6fad30f1a77905605c7506f60760703098036c",
+            "rejected_proposals": {},
+            "utilization_pct": 30.587740885416668,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "ae5623e7ec98aa78544a9c7e7b49d0eb2f31662c6a0ec07ab915b1b7086c2a65",
+            "rejected_proposals": {},
+            "utilization_pct": 30.587740885416668,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "c0893225e11b2ef0669e8fcdf84b13ff32491333d60d507d308efc6284aa4392",
+            "rejected_proposals": {},
+            "utilization_pct": 30.587740885416668,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "cbf7542b7c729f07495e377016db86aa8646eab0287f4d8bc859633d0b9a80ef",
+            "rejected_proposals": {},
+            "utilization_pct": 30.587740885416668,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "154b09551c1b4edce088663b910d536bfbc37e8aadb48993b80634256def854e",
+            "rejected_proposals": {},
+            "utilization_pct": 30.587740885416668,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00107541",
+        "items": 35,
+        "manifest_sha256": "68f51977b635239a0a5c57f9960e12b35a84d3cd12ee5878f2901663ca61d2e8",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "9085d6b98ca4e4f22d1549f43d55f3a0c5a93e8683bcdc00591285bc1745ad48",
+            "rejected_proposals": {},
+            "utilization_pct": 33.609075520833336,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "7f71e2c844d6e08aa2f570bb491efadce0e5f49aae7eac284f0304ae9e506536",
+            "rejected_proposals": {},
+            "utilization_pct": 33.609075520833336,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "cf4140a62cd42b1575f583cd5a9c6a7f03a5cffdad7205ef341fa1d7d45bf7ee",
+            "rejected_proposals": {},
+            "utilization_pct": 33.609075520833336,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "672c3693795b709643a1d0b399fbad1d73c3b4838d5eaede40d2a4cefc00f16f",
+            "rejected_proposals": {},
+            "utilization_pct": 33.609075520833336,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "04fab1a2b40c6e89be75449a76763859e2965f47d74d241566f398472b429da6",
+            "rejected_proposals": {},
+            "utilization_pct": 33.609075520833336,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00102704",
+        "items": 30,
+        "manifest_sha256": "c509181d3064808d83abce4a8ed846ac2ab1503655a96fe6eea9e276aa8b91c5",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "4855d3c5b99196dd34a73781ebd464cd90d4a5d7a300fb789bd6f8d2dd653b08",
+            "rejected_proposals": {},
+            "utilization_pct": 36.298138020833335,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "36195c0b1c99eb7adce6b0d629f0ae173cf95024f1e68893f15d0b1629ddc1e0",
+            "rejected_proposals": {},
+            "utilization_pct": 36.298138020833335,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "899890311192edd2da2afcec7aa63bdccbf4c31b46aaf9fcb9c27758e87212dd",
+            "rejected_proposals": {},
+            "utilization_pct": 36.298138020833335,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "6d6c854f4c761289ce307566366da6cba10e91691a7913ea711a67d74051d215",
+            "rejected_proposals": {},
+            "utilization_pct": 36.298138020833335,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "d461d2f75942dd2238e7a5aaa22ddce12913c1f88ec90e2ba09b78445bba6d65",
+            "rejected_proposals": {},
+            "utilization_pct": 36.298138020833335,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00108134",
+        "items": 31,
+        "manifest_sha256": "38d7943588d6ec72082e12ae50c28d0ba832c5e928a1a2715a3194ac7e422138",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "f8723fc3fbacfb07728ac08c5ab9933af68872c93d30ad5d2e7ac94ca3a3a0ab",
+            "rejected_proposals": {},
+            "utilization_pct": 30.156064453125,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "0fd42dfeeb1099c37b58ff07a137f139ced72ac073e743a4caf4ef168382e94d",
+            "rejected_proposals": {},
+            "utilization_pct": 60.31212890625,
+            "verified_bins": 1
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "dbc36a7c5b424c8fcb5d1e0590278d353d1772b0b80e626f39c97f628b6cf00a",
+            "rejected_proposals": {},
+            "utilization_pct": 30.156064453125,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "fdcf7a04410c4d16997f6e49f7c07f2da931942835bdf3a68b7825d08bef6aaa",
+            "rejected_proposals": {},
+            "utilization_pct": 30.156064453125,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "299be8140c6a48337d9c92c3ee9b98d84ea8295e39d0792015f4d0aabcc03bfe",
+            "rejected_proposals": {},
+            "utilization_pct": 30.156064453125,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00104311",
+        "items": 39,
+        "manifest_sha256": "e05cede476fe624ad66859bbd7cdea848a305488b86189fd97958b593148ea76",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "1cdebb3124ca16096842e6f5303a6c999fb6547451398ea5125cf8a2cdf86d9b",
+            "rejected_proposals": {},
+            "utilization_pct": 32.555729166666666,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "bc14cf3bb83c830448123fbcfd8ac50ea61ff2ebd71bdb2c15a372f5d0fcb17c",
+            "rejected_proposals": {},
+            "utilization_pct": 32.555729166666666,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "78dac5f98c660101255bfd3d419cc390e0b98b122f329773a0f06017b6588f9d",
+            "rejected_proposals": {},
+            "utilization_pct": 32.555729166666666,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "027f12cc5908634ee560ee342c4b24361a3faad98ce5148473917d2bc3263138",
+            "rejected_proposals": {},
+            "utilization_pct": 32.555729166666666,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "ac5d29ec9bc5de0c3ec4250ef937cb0194a59d2805285a25f1d5041d3d3768c2",
+            "rejected_proposals": {},
+            "utilization_pct": 32.555729166666666,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00101752",
+        "items": 38,
+        "manifest_sha256": "4ed139e24e85e7a895fe2fd775284ad41c8b65622ef68280a39dfd776df312b9",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "456c953337a10e1c80731b990eb7d3f1f7209bde864e65aec84c5a79c27fae63",
+            "rejected_proposals": {},
+            "utilization_pct": 36.03075520833333,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "516eee33a13c9133d85fa94f808a1c0319e96136f2b84635fb00f9d16a95ad95",
+            "rejected_proposals": {},
+            "utilization_pct": 36.03075520833333,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "a9f745c65fc8dc9d0263b23ce8b63fe11ae2a09b1af97e153f110a1621905060",
+            "rejected_proposals": {},
+            "utilization_pct": 36.03075520833333,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "c4e13eaf160f15bb05f87d506cadaa07c64e75d7cc10e68c395ef43f1efdd795",
+            "rejected_proposals": {},
+            "utilization_pct": 36.03075520833333,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "70d902d6b3c0af0997969d04e55276c5aae95cc729e21a2e482f175c537e8801",
+            "rejected_proposals": {},
+            "utilization_pct": 36.03075520833333,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00100618",
+        "items": 40,
+        "manifest_sha256": "a5f70ef23b6d75c8e09f1c629f24cb4c0b228fe615f41c57c84515d1da73c24c",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "331a1bab4365943ce347ee96aeac6ccce8abf9fd7fdc26481b9527ccd5e60efd",
+            "rejected_proposals": {},
+            "utilization_pct": 31.428723958333332,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "e624df46dfc747d70a3a9035b7ce076dc4dcfe0dd004f5387b5d2de634c23e7d",
+            "rejected_proposals": {},
+            "utilization_pct": 31.428723958333332,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "d92e20e45f2466b36c8ad40aff382ee734aecd5d1d9dcdfa0c220b29ded462fc",
+            "rejected_proposals": {},
+            "utilization_pct": 31.428723958333332,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "bcab71b2fb1d6d0c2ae31611aa8ccf713ffc0cbefcb48edebba186db882975db",
+            "rejected_proposals": {},
+            "utilization_pct": 31.428723958333332,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "24bb642e65f78f6dd83f0529a6107dc890d6d11b6d6559dcfc5fea9813d036f2",
+            "rejected_proposals": {},
+            "utilization_pct": 31.428723958333332,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00104210",
+        "items": 32,
+        "manifest_sha256": "d9423d94e0a1781c237ed9b763740d67f5b733f98536bdb5dc13983f5c27fc67",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "33da60992a13ae26e21990b57d9a1842784a0048bc0e3af1267c6f68c509da3c",
+            "rejected_proposals": {},
+            "utilization_pct": 37.37946940104167,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "1675460abec7f27f6aa3413473fb7dd4ae5577a4353c49f687e8e2fbfc6b87a6",
+            "rejected_proposals": {},
+            "utilization_pct": 37.37946940104167,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "a131c0969dc9e05a701127bfee4dcd83aaf5b5b79973594539eef0b86123ea46",
+            "rejected_proposals": {},
+            "utilization_pct": 37.37946940104167,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "9c4b0c64f603b3fc1b363289f1fb006ca630fae8f0012f17d0f2b632fa0ef2c0",
+            "rejected_proposals": {},
+            "utilization_pct": 37.37946940104167,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "b9a573a9bea131bcfd4361b892b77ca3f4f5ac22041d3c73077356a9ccc64d80",
+            "rejected_proposals": {},
+            "utilization_pct": 37.37946940104167,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "bed_bpp/00108042",
+        "items": 37,
+        "manifest_sha256": "060232357e2418714cfa4b1bfd02646acfd82395e37ad5211c2282450ee79b33",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "73783f6726fe05fc40125e79a8d0b4f0879635b3ac4b6dc556a57255fcfcfe66",
+            "rejected_proposals": {},
+            "utilization_pct": 35.56548828125,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "6c71c469b900d385a214fd97303ea8f167fad29c99328d3469d3cf80b801f99a",
+            "rejected_proposals": {},
+            "utilization_pct": 35.56548828125,
+            "verified_bins": 2
+          },
+          "EP-Greedy": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "171394aa05db03b77dace42d6486aa5faef2f245542debd5b708f744870e9711",
+            "rejected_proposals": {},
+            "utilization_pct": 35.56548828125,
+            "verified_bins": 2
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "ef163b2298d0ea7d7e7836243bed596d2d900f43c27621bfe308146365628433",
+            "rejected_proposals": {},
+            "utilization_pct": 35.56548828125,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "not_applicable",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "2aed23e64081acf23d07b72a469d12fced0db46db485adea1184ec59669fe437",
+            "rejected_proposals": {},
+            "utilization_pct": 35.56548828125,
+            "verified_bins": 2
+          }
+        }
+      },
+      {
+        "instance": "physics/40ft_freight",
+        "items": 36,
+        "manifest_sha256": "1f1d9f42ec9d304809d55943fae8a54a8ca6950bbead41b81817e7e7040fde32",
+        "solvers": {
+          "BFD": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "1b4b9b09ec8d34b7d61f829d51f81a282c06ff1d96144eca5d5a655285929311",
+            "rejected_proposals": {
+              "tire_overload": 1
+            },
+            "utilization_pct": 61.41590347095437,
+            "verified_bins": 1
+          },
+          "Beam+LNS": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "3541ebb8ea462d257fe0b4e262ca234806ac49c882ce9f7ae15698522f6701fd",
+            "rejected_proposals": {},
+            "utilization_pct": 61.41590347095437,
+            "verified_bins": 1
+          },
+          "EP-Greedy": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "1477f3956bad2600d32cc52251dc6e3a125db1c260ce69a0f0ef01708aa9b449",
+            "rejected_proposals": {},
+            "utilization_pct": 61.41590347095437,
+            "verified_bins": 1
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "c86ad686c20c908aca03834a5b4f31765df82aa84722c63280834e98eda8679d",
+            "rejected_proposals": {
+              "road_tipping": 1
+            },
+            "utilization_pct": 30.707951735477184,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "64456418d37492e5d2802febf02099a0821f50de7eaff07da9c02538c00166f2",
+            "rejected_proposals": {},
+            "utilization_pct": 61.41590347095437,
+            "verified_bins": 1
+          }
+        }
+      },
+      {
+        "instance": "physics/mixed_ecommerce",
+        "items": 36,
+        "manifest_sha256": "82ec6722d583449302ac1a1950dd5dc12993f9150bdf34bd86bbf2525013530b",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "097ed2df6cbc900a64af7050a015edd6d4bdc8b031df86e3a6394ab527ee9d5c",
+            "rejected_proposals": {},
+            "utilization_pct": 31.825405362413978,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "0831614b5ace0192c2e111caa9c6ed38f42c4f964148eb2c7afab45f1394cf54",
+            "rejected_proposals": {},
+            "utilization_pct": 63.650810724827956,
+            "verified_bins": 1
+          },
+          "EP-Greedy": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "d6349c42b2aa3cce3504e67338f66d768653b5749a39e6b6f86cb5333192be97",
+            "rejected_proposals": {},
+            "utilization_pct": 63.650810724827956,
+            "verified_bins": 1
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "e633b4ba107660a4a4a8dc034a21ba1159d9c458b577177b68b3f6ed321efc81",
+            "rejected_proposals": {
+              "road_tipping": 1
+            },
+            "utilization_pct": 31.825405362413978,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "not_applicable",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "c2a42a361ce551189b6f78e1fb629e2bf4e7fed66e24d1f664f7d47098aa6083",
+            "rejected_proposals": {},
+            "utilization_pct": 63.650810724827956,
+            "verified_bins": 1
+          }
+        }
+      },
+      {
+        "instance": "physics/insulated_pharma",
+        "items": 36,
+        "manifest_sha256": "2ad089543515e9d4da550a5cf59bf72150f4a0690ac043103d4ef65d5f671141",
+        "solvers": {
+          "BFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "passed",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "passed",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "bb987a0dc7e74b1122e324c0a92ba1ca2210795cef267c8859d9dd1479ac6617",
+            "rejected_proposals": {},
+            "utilization_pct": 38.272964947225006,
+            "verified_bins": 2
+          },
+          "Beam+LNS": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "passed",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "17625f58dcc3df7729da659ce4cd4429244ee248ca022253ced2ad58927bd46f",
+            "rejected_proposals": {},
+            "utilization_pct": 76.54592989445001,
+            "verified_bins": 1
+          },
+          "EP-Greedy": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "passed",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "c6afacb694dbe32c2595207dc96031388483bb14ea5e6f373b34582fa21f056a",
+            "rejected_proposals": {},
+            "utilization_pct": 76.54592989445001,
+            "verified_bins": 1
+          },
+          "FFD": {
+            "bins": 2,
+            "bins_saved_vs_ffd": 0,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "passed",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              },
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "not_applicable",
+                "no_overlap": "passed",
+                "reefer_airflow": "passed",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "934d55bf66bc2b9a5bcd9a9d4b1d3dab2a6d269b7b796ee92fccb17b3dcda5ad",
+            "rejected_proposals": {
+              "road_tipping": 1
+            },
+            "utilization_pct": 38.272964947225006,
+            "verified_bins": 2
+          },
+          "SA+EP": {
+            "bins": 1,
+            "bins_saved_vs_ffd": 1,
+            "law_pass_pct": 100.0,
+            "laws_by_bin": [
+              {
+                "axle_balance_payload": "passed",
+                "base_support": "passed",
+                "bounds_inventory": "passed",
+                "crush_dag": "passed",
+                "hazmat_segregation": "not_applicable",
+                "lifo_sequence": "passed",
+                "no_overlap": "passed",
+                "reefer_airflow": "passed",
+                "road_securement": "passed",
+                "unique_hash": "passed"
+              }
+            ],
+            "layouts_sha256": "7e7a5aa9fef1149262640cc70d0ed613eb183df8d057b47e46e8b96a1b506862",
+            "rejected_proposals": {},
+            "utilization_pct": 76.54592989445001,
+            "verified_bins": 1
+          }
+        }
+      }
+    ],
+    "matchups": {
+      "Beam+LNS": {
+        "BFD": {
+          "bins_saved": 6,
+          "losses": 0,
+          "ties": 17,
+          "wins": 6
+        },
+        "EP-Greedy": {
+          "bins_saved": 4,
+          "losses": 0,
+          "ties": 19,
+          "wins": 4
+        },
+        "FFD": {
+          "bins_saved": 7,
+          "losses": 0,
+          "ties": 16,
+          "wins": 7
+        }
+      },
+      "SA+EP": {
+        "BFD": {
+          "bins_saved": 4,
+          "losses": 0,
+          "ties": 19,
+          "wins": 4
+        },
+        "EP-Greedy": {
+          "bins_saved": 2,
+          "losses": 0,
+          "ties": 21,
+          "wins": 2
+        },
+        "FFD": {
+          "bins_saved": 5,
+          "losses": 0,
+          "ties": 18,
+          "wins": 5
+        }
+      }
+    },
+    "signed": false
+  },
+  "results_sha256": "a295af8820bff6a7acd8e12674fec5dc2c1eb0a395d601bd0ef98b7dd0e0f803",
+  "timings": {
+    "instances": {
+      "bed_bpp/00100618": {
+        "BFD": {
+          "solve_ms": 1.455,
+          "verify_median_ms": 0.38325
+        },
+        "Beam+LNS": {
+          "solve_ms": 384.7664,
+          "verify_median_ms": 0.4866
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.568,
+          "verify_median_ms": 0.44675
+        },
+        "FFD": {
+          "solve_ms": 1.2473,
+          "verify_median_ms": 0.43565
+        },
+        "SA+EP": {
+          "solve_ms": 178.7538,
+          "verify_median_ms": 0.4775
+        }
+      },
+      "bed_bpp/00101752": {
+        "BFD": {
+          "solve_ms": 1.2511,
+          "verify_median_ms": 0.39785
+        },
+        "Beam+LNS": {
+          "solve_ms": 191.855,
+          "verify_median_ms": 0.4104
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.3842,
+          "verify_median_ms": 0.40165
+        },
+        "FFD": {
+          "solve_ms": 1.7282,
+          "verify_median_ms": 0.38845
+        },
+        "SA+EP": {
+          "solve_ms": 125.244,
+          "verify_median_ms": 0.48465
+        }
+      },
+      "bed_bpp/00102704": {
+        "BFD": {
+          "solve_ms": 1.4051,
+          "verify_median_ms": 0.37685
+        },
+        "Beam+LNS": {
+          "solve_ms": 144.251,
+          "verify_median_ms": 0.409
+        },
+        "EP-Greedy": {
+          "solve_ms": 2.0427,
+          "verify_median_ms": 0.44225
+        },
+        "FFD": {
+          "solve_ms": 1.2016,
+          "verify_median_ms": 0.37685
+        },
+        "SA+EP": {
+          "solve_ms": 122.0734,
+          "verify_median_ms": 0.32205
+        }
+      },
+      "bed_bpp/00103134": {
+        "BFD": {
+          "solve_ms": 1.0365,
+          "verify_median_ms": 0.3491
+        },
+        "Beam+LNS": {
+          "solve_ms": 116.5377,
+          "verify_median_ms": 0.35475
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.7087,
+          "verify_median_ms": 0.3534
+        },
+        "FFD": {
+          "solve_ms": 1.251,
+          "verify_median_ms": 0.3637
+        },
+        "SA+EP": {
+          "solve_ms": 117.627,
+          "verify_median_ms": 0.4519
+        }
+      },
+      "bed_bpp/00103485": {
+        "BFD": {
+          "solve_ms": 1.1244,
+          "verify_median_ms": 0.3755
+        },
+        "Beam+LNS": {
+          "solve_ms": 154.987,
+          "verify_median_ms": 0.43545
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.4763,
+          "verify_median_ms": 0.438
+        },
+        "FFD": {
+          "solve_ms": 1.339,
+          "verify_median_ms": 0.3771
+        },
+        "SA+EP": {
+          "solve_ms": 111.0932,
+          "verify_median_ms": 0.41155
+        }
+      },
+      "bed_bpp/00103725": {
+        "BFD": {
+          "solve_ms": 1.3848,
+          "verify_median_ms": 0.3939
+        },
+        "Beam+LNS": {
+          "solve_ms": 74.8381,
+          "verify_median_ms": 0.4386
+        },
+        "EP-Greedy": {
+          "solve_ms": 0.9281,
+          "verify_median_ms": 0.3295
+        },
+        "FFD": {
+          "solve_ms": 1.071,
+          "verify_median_ms": 0.40235
+        },
+        "SA+EP": {
+          "solve_ms": 65.9282,
+          "verify_median_ms": 0.4232
+        }
+      },
+      "bed_bpp/00104193": {
+        "BFD": {
+          "solve_ms": 1.1844,
+          "verify_median_ms": 0.4082
+        },
+        "Beam+LNS": {
+          "solve_ms": 239.2015,
+          "verify_median_ms": 0.49905
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.373,
+          "verify_median_ms": 0.4222
+        },
+        "FFD": {
+          "solve_ms": 1.5081,
+          "verify_median_ms": 0.40365
+        },
+        "SA+EP": {
+          "solve_ms": 119.4359,
+          "verify_median_ms": 0.4273
+        }
+      },
+      "bed_bpp/00104210": {
+        "BFD": {
+          "solve_ms": 1.0803,
+          "verify_median_ms": 0.39695
+        },
+        "Beam+LNS": {
+          "solve_ms": 155.715,
+          "verify_median_ms": 0.44785
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.6545,
+          "verify_median_ms": 0.40155
+        },
+        "FFD": {
+          "solve_ms": 1.0465,
+          "verify_median_ms": 0.3708
+        },
+        "SA+EP": {
+          "solve_ms": 130.5926,
+          "verify_median_ms": 0.4069
+        }
+      },
+      "bed_bpp/00104232": {
+        "BFD": {
+          "solve_ms": 0.6566,
+          "verify_median_ms": 0.4156
+        },
+        "Beam+LNS": {
+          "solve_ms": 3.8899,
+          "verify_median_ms": 0.3873
+        },
+        "EP-Greedy": {
+          "solve_ms": 0.6161,
+          "verify_median_ms": 0.3725
+        },
+        "FFD": {
+          "solve_ms": 0.7174,
+          "verify_median_ms": 0.4225
+        },
+        "SA+EP": {
+          "solve_ms": 10.5099,
+          "verify_median_ms": 0.3759
+        }
+      },
+      "bed_bpp/00104311": {
+        "BFD": {
+          "solve_ms": 1.1857,
+          "verify_median_ms": 0.41505
+        },
+        "Beam+LNS": {
+          "solve_ms": 372.0312,
+          "verify_median_ms": 0.4756
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.3719,
+          "verify_median_ms": 0.4167
+        },
+        "FFD": {
+          "solve_ms": 1.392,
+          "verify_median_ms": 0.41335
+        },
+        "SA+EP": {
+          "solve_ms": 213.3945,
+          "verify_median_ms": 0.42905
+        }
+      },
+      "bed_bpp/00104328": {
+        "BFD": {
+          "solve_ms": 1.1653,
+          "verify_median_ms": 0.3516
+        },
+        "Beam+LNS": {
+          "solve_ms": 153.9812,
+          "verify_median_ms": 0.39645
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.1552,
+          "verify_median_ms": 0.4252
+        },
+        "FFD": {
+          "solve_ms": 1.4035,
+          "verify_median_ms": 0.386
+        },
+        "SA+EP": {
+          "solve_ms": 99.0042,
+          "verify_median_ms": 0.40095
+        }
+      },
+      "bed_bpp/00104754": {
+        "BFD": {
+          "solve_ms": 1.1156,
+          "verify_median_ms": 0.3747
+        },
+        "Beam+LNS": {
+          "solve_ms": 135.5465,
+          "verify_median_ms": 0.41105
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.4778,
+          "verify_median_ms": 0.41415
+        },
+        "FFD": {
+          "solve_ms": 1.1481,
+          "verify_median_ms": 0.36345
+        },
+        "SA+EP": {
+          "solve_ms": 108.8128,
+          "verify_median_ms": 0.36135
+        }
+      },
+      "bed_bpp/00105949": {
+        "BFD": {
+          "solve_ms": 0.9732,
+          "verify_median_ms": 0.47305
+        },
+        "Beam+LNS": {
+          "solve_ms": 103.3984,
+          "verify_median_ms": 0.5153
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.1999,
+          "verify_median_ms": 0.4816
+        },
+        "FFD": {
+          "solve_ms": 2.3667,
+          "verify_median_ms": 0.3181
+        },
+        "SA+EP": {
+          "solve_ms": 100.0622,
+          "verify_median_ms": 0.4127
+        }
+      },
+      "bed_bpp/00107300": {
+        "BFD": {
+          "solve_ms": 1.1056,
+          "verify_median_ms": 0.36445
+        },
+        "Beam+LNS": {
+          "solve_ms": 125.4738,
+          "verify_median_ms": 0.39915
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.0113,
+          "verify_median_ms": 0.3715
+        },
+        "FFD": {
+          "solve_ms": 3.4965,
+          "verify_median_ms": 0.3629
+        },
+        "SA+EP": {
+          "solve_ms": 117.3824,
+          "verify_median_ms": 0.38625
+        }
+      },
+      "bed_bpp/00107541": {
+        "BFD": {
+          "solve_ms": 1.1685,
+          "verify_median_ms": 0.4016
+        },
+        "Beam+LNS": {
+          "solve_ms": 190.9776,
+          "verify_median_ms": 0.4817
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.2572,
+          "verify_median_ms": 0.397
+        },
+        "FFD": {
+          "solve_ms": 1.2058,
+          "verify_median_ms": 0.3813
+        },
+        "SA+EP": {
+          "solve_ms": 158.6608,
+          "verify_median_ms": 0.44505
+        }
+      },
+      "bed_bpp/00107749": {
+        "BFD": {
+          "solve_ms": 0.5973,
+          "verify_median_ms": 0.424
+        },
+        "Beam+LNS": {
+          "solve_ms": 3.653,
+          "verify_median_ms": 0.4337
+        },
+        "EP-Greedy": {
+          "solve_ms": 0.6665,
+          "verify_median_ms": 0.427
+        },
+        "FFD": {
+          "solve_ms": 0.6967,
+          "verify_median_ms": 0.3836
+        },
+        "SA+EP": {
+          "solve_ms": 10.2074,
+          "verify_median_ms": 0.3854
+        }
+      },
+      "bed_bpp/00108042": {
+        "BFD": {
+          "solve_ms": 1.8155,
+          "verify_median_ms": 0.43005
+        },
+        "Beam+LNS": {
+          "solve_ms": 212.3488,
+          "verify_median_ms": 0.4289
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.9403,
+          "verify_median_ms": 0.39485
+        },
+        "FFD": {
+          "solve_ms": 2.0179,
+          "verify_median_ms": 0.43595
+        },
+        "SA+EP": {
+          "solve_ms": 129.3713,
+          "verify_median_ms": 0.4361
+        }
+      },
+      "bed_bpp/00108134": {
+        "BFD": {
+          "solve_ms": 1.3741,
+          "verify_median_ms": 0.38155
+        },
+        "Beam+LNS": {
+          "solve_ms": 242.7033,
+          "verify_median_ms": 0.5283
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.0862,
+          "verify_median_ms": 0.3692
+        },
+        "FFD": {
+          "solve_ms": 1.3152,
+          "verify_median_ms": 0.32365
+        },
+        "SA+EP": {
+          "solve_ms": 181.262,
+          "verify_median_ms": 0.4393
+        }
+      },
+      "bed_bpp/00108246": {
+        "BFD": {
+          "solve_ms": 1.3642,
+          "verify_median_ms": 0.3797
+        },
+        "Beam+LNS": {
+          "solve_ms": 93.2478,
+          "verify_median_ms": 0.4197
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.068,
+          "verify_median_ms": 0.3682
+        },
+        "FFD": {
+          "solve_ms": 1.3385,
+          "verify_median_ms": 0.31575
+        },
+        "SA+EP": {
+          "solve_ms": 60.894,
+          "verify_median_ms": 0.4246
+        }
+      },
+      "bed_bpp/00108389": {
+        "BFD": {
+          "solve_ms": 1.0566,
+          "verify_median_ms": 0.375
+        },
+        "Beam+LNS": {
+          "solve_ms": 128.3283,
+          "verify_median_ms": 0.4056
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.1245,
+          "verify_median_ms": 0.37855
+        },
+        "FFD": {
+          "solve_ms": 1.1689,
+          "verify_median_ms": 0.3598
+        },
+        "SA+EP": {
+          "solve_ms": 103.4897,
+          "verify_median_ms": 0.4487
+        }
+      },
+      "physics/40ft_freight": {
+        "BFD": {
+          "solve_ms": 3.0116,
+          "verify_median_ms": 1.0009
+        },
+        "Beam+LNS": {
+          "solve_ms": 74.9973,
+          "verify_median_ms": 1.0683
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.4558,
+          "verify_median_ms": 0.9983
+        },
+        "FFD": {
+          "solve_ms": 2.2842,
+          "verify_median_ms": 0.7572
+        },
+        "SA+EP": {
+          "solve_ms": 998.5104,
+          "verify_median_ms": 0.946
+        }
+      },
+      "physics/insulated_pharma": {
+        "BFD": {
+          "solve_ms": 1.9491,
+          "verify_median_ms": 0.76215
+        },
+        "Beam+LNS": {
+          "solve_ms": 82.0519,
+          "verify_median_ms": 0.8911
+        },
+        "EP-Greedy": {
+          "solve_ms": 2.4587,
+          "verify_median_ms": 1.0707
+        },
+        "FFD": {
+          "solve_ms": 2.5305,
+          "verify_median_ms": 0.7416
+        },
+        "SA+EP": {
+          "solve_ms": 813.2906,
+          "verify_median_ms": 0.9082
+        }
+      },
+      "physics/mixed_ecommerce": {
+        "BFD": {
+          "solve_ms": 2.8989,
+          "verify_median_ms": 0.8139
+        },
+        "Beam+LNS": {
+          "solve_ms": 103.9254,
+          "verify_median_ms": 0.9834
+        },
+        "EP-Greedy": {
+          "solve_ms": 1.4787,
+          "verify_median_ms": 0.9487
+        },
+        "FFD": {
+          "solve_ms": 6.414,
+          "verify_median_ms": 0.76685
+        },
+        "SA+EP": {
+          "solve_ms": 1025.6168,
+          "verify_median_ms": 0.9348
+        }
+      }
+    },
+    "samples": 4284,
+    "samples_per_bin": 21,
+    "verifier_median_ms": 0.4043
+  }
+}
