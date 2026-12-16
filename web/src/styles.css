@@ -567,6 +567,87 @@
     transition: transform var(--dur-med) var(--ease-studio);
   }
 
+  /* Always-Visible Live Weight-Proportional Fuel Economy HUD (Flat Hairline Section) */
+  .fuel-hud {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--hairline-soft);
+  }
+
+  .fuel-hud__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .fuel-hud__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .fuel-hud__grade {
+    padding: 0 4px;
+    border-radius: 4px;
+    background-color: var(--amber-soft);
+    color: var(--amber);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .fuel-hud__gvw {
+    font-size: 10.5px;
+    color: var(--ink-subtle);
+    white-space: nowrap;
+  }
+
+  .fuel-hud__metrics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 8px;
+    font-size: 11px;
+    color: var(--ink-secondary);
+  }
+
+  .fuel-hud__kml {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--emerald);
+  }
+
+  .fuel-hud__mpg {
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .fuel-hud__l100 {
+    color: var(--ink-muted);
+  }
+
+  .fuel-hud__delta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+    font-size: 10px;
+    color: var(--ink-subtle);
+  }
+
+  .fuel-hud__penalty {
+    font-weight: 600;
+    color: var(--amber);
+    white-space: nowrap;
+  }
+
   /* Contextual Attack Vector Switcher */
   .inspector-section {
     display: flex;
@@ -2049,8 +2130,9 @@
 
   .co2-gvw-card__metric {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 4px;
+    gap: 4px 8px;
     font-size: 11.5px;
     color: var(--ink-secondary);
   }
@@ -2058,6 +2140,67 @@
   .co2-gvw-card__metric strong {
     color: var(--emerald);
     font-weight: 700;
+  }
+
+  /* Live Sandbox Cargo Bar Fuel Economy Strip */
+  .sandbox-fuel-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-block: 8px;
+    border-block: 1px solid var(--hairline-soft);
+  }
+
+  .sandbox-fuel-bar__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sandbox-fuel-bar__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .sandbox-fuel-bar__gvw {
+    font-size: 11px;
+    color: var(--ink-subtle);
+  }
+
+  .sandbox-fuel-bar__metrics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    font-size: 11.5px;
+    color: var(--ink-secondary);
+  }
+
+  .sandbox-fuel-bar__kml {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--emerald);
+  }
+
+  .sandbox-fuel-bar__delta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+    font-size: 10.5px;
+    color: var(--ink-muted);
+  }
+
+  .sandbox-fuel-bar__penalty {
+    font-weight: 600;
+    color: var(--amber);
+    white-space: nowrap;
   }
 
   .co2-gvw-card__meta {

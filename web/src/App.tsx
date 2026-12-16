@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   Columns2,
+  Fuel,
   Layers,
   Magnet,
   Move,
@@ -53,7 +54,9 @@ import {
 } from './engine/verifier';
 import {
   AXLE_LIMITS_KG,
+  axleWeights,
   computeManeuverAxleLoads,
+  computePayloadFuelComparison,
   computeWeightDependentFuelEconomy,
   evaluateDriveCycle,
   SUSPENSION_SPECTRA,
@@ -91,6 +94,7 @@ import {
 import {
   buildPlacedBoxesFromRaw,
   rotateCrate90,
+  SNAP_THRESHOLD_MM,
   snapAndSeatCrate,
 } from './engine/cadEdit';
 import {
@@ -215,6 +219,18 @@ export const App: React.FC = () => {
   const [undoStack, setUndoStack] = useState<RawPlacement[][]>([]);
   const [redoStack, setRedoStack] = useState<RawPlacement[][]>([]);
   const [editStatusMsg, setEditStatusMsg] = useState<string>('');
+  const [dragFeedback, setDragFeedback] = useState<{
+    valid: boolean;
+    docked: boolean;
+    pushedOut: boolean;
+    autoRotated: boolean;
+  } | null>(null);
+  const lastDragResultRef = useRef<{
+    dockKind: string;
+    pushedOut: boolean;
+    autoRotated: boolean;
+    freeOverride: boolean;
+  } | null>(null);
   const dragSnapshotRef = useRef<RawPlacement[] | null>(null);
   const editedLayoutRef = useRef<RawPlacement[] | null>(null);
   editedLayoutRef.current = editedLayout;
@@ -781,12 +797,15 @@ export const App: React.FC = () => {
     (_boxId: string) => {
       const current = editedLayoutRef.current ?? baseEditableRawLayout;
       dragSnapshotRef.current = clonePlacements(current);
+      lastDragResultRef.current = null;
+      setDragFeedback(null);
     },
     [baseEditableRawLayout],
   );
 
   const handleCrateDragMove = useCallback(
-    (boxId: string, rawXMm: number, rawYMm: number) => {
+    (boxId: string, rawXMm: number, rawYMm: number, freeOverride = false) => {
+      const effectiveSnap = snapEnabled && !freeOverride;
       setEditedLayout((prev) => {
         const list = prev ?? clonePlacements(baseEditableRawLayout);
         const target = list.find((p) => p.id === boxId);
@@ -798,40 +817,100 @@ export const App: React.FC = () => {
           target.size,
           list,
           activeManifest.container,
-          snapEnabled,
+          effectiveSnap,
+          SNAP_THRESHOLD_MM,
+          {
+            manifestBoxes: activeManifest.boxes,
+            reeferMaxLoadHeightMm: activeContainer.reeferMaxLoadHeightMm,
+          },
+        );
+        const docked =
+          effectiveSnap &&
+          snapped.valid &&
+          (snapped.snappedX ||
+            snapped.snappedY ||
+            snapped.seatedOnBoxId !== null ||
+            snapped.pushedOut);
+        lastDragResultRef.current = {
+          dockKind: snapped.dockKind,
+          pushedOut: snapped.pushedOut,
+          autoRotated: snapped.autoRotated,
+          freeOverride,
+        };
+        setDragFeedback((prevFb) =>
+          prevFb &&
+          prevFb.valid === snapped.valid &&
+          prevFb.docked === docked &&
+          prevFb.pushedOut === snapped.pushedOut &&
+          prevFb.autoRotated === snapped.autoRotated
+            ? prevFb
+            : {
+                valid: snapped.valid,
+                docked,
+                pushedOut: snapped.pushedOut,
+                autoRotated: snapped.autoRotated,
+              },
         );
         if (
           target.pos[0] === snapped.pos[0] &&
           target.pos[1] === snapped.pos[1] &&
-          target.pos[2] === snapped.pos[2]
+          target.pos[2] === snapped.pos[2] &&
+          target.size[0] === snapped.size[0] &&
+          target.size[1] === snapped.size[1] &&
+          target.size[2] === snapped.size[2]
         ) {
           return list;
         }
-        return list.map((p) => (p.id === boxId ? { ...p, pos: snapped.pos } : p));
+        return list.map((p) =>
+          p.id === boxId ? { ...p, pos: snapped.pos, size: snapped.size } : p,
+        );
       });
     },
-    [baseEditableRawLayout, activeManifest.container, snapEnabled],
+    [
+      baseEditableRawLayout,
+      activeManifest.container,
+      activeManifest.boxes,
+      activeContainer.reeferMaxLoadHeightMm,
+      snapEnabled,
+    ],
   );
 
-  const handleCrateDragEnd = useCallback((boxId: string) => {
-    const snapBefore = dragSnapshotRef.current;
-    dragSnapshotRef.current = null;
-    const after = editedLayoutRef.current;
-    if (!snapBefore || !after) return;
-    const beforeItem = snapBefore.find((p) => p.id === boxId);
-    const afterItem = after.find((p) => p.id === boxId);
-    if (
-      beforeItem &&
-      afterItem &&
-      (beforeItem.pos[0] !== afterItem.pos[0] ||
-        beforeItem.pos[1] !== afterItem.pos[1] ||
-        beforeItem.pos[2] !== afterItem.pos[2])
-    ) {
-      setUndoStack((prev) => [...prev.slice(-49), snapBefore]);
-      setRedoStack([]);
-      setEditStatusMsg(`Moved ${boxId} to ${afterItem.pos.join(', ')} mm`);
-    }
-  }, []);
+  const handleCrateDragEnd = useCallback(
+    (boxId: string) => {
+      const snapBefore = dragSnapshotRef.current;
+      const lastRes = lastDragResultRef.current;
+      dragSnapshotRef.current = null;
+      lastDragResultRef.current = null;
+      setDragFeedback(null);
+      const after = editedLayoutRef.current;
+      if (!snapBefore || !after) return;
+      const beforeItem = snapBefore.find((p) => p.id === boxId);
+      const afterItem = after.find((p) => p.id === boxId);
+      if (
+        beforeItem &&
+        afterItem &&
+        (beforeItem.pos[0] !== afterItem.pos[0] ||
+          beforeItem.pos[1] !== afterItem.pos[1] ||
+          beforeItem.pos[2] !== afterItem.pos[2] ||
+          beforeItem.size[0] !== afterItem.size[0] ||
+          beforeItem.size[1] !== afterItem.size[1] ||
+          beforeItem.size[2] !== afterItem.size[2])
+      ) {
+        setUndoStack((prev) => [...prev.slice(-49), snapBefore]);
+        setRedoStack([]);
+        if (lastRes?.autoRotated) {
+          setEditStatusMsg(`Docked ${boxId} (auto-rotated 90°)`);
+        } else if (lastRes?.pushedOut) {
+          setEditStatusMsg(`Docked ${boxId} flush (${afterItem.pos.join(', ')} mm)`);
+        } else if (lastRes?.freeOverride || !snapEnabled) {
+          setEditStatusMsg(`Free drop ${boxId} (${afterItem.pos.join(', ')} mm)`);
+        } else {
+          setEditStatusMsg(`Docked ${boxId} (${afterItem.pos.join(', ')} mm)`);
+        }
+      }
+    },
+    [snapEnabled],
+  );
 
   const handleRotateSelectedCrate = useCallback(() => {
     const targetId = selectedBox?.id;
@@ -1021,7 +1100,41 @@ export const App: React.FC = () => {
     }
   };
 
-  // Live GVW- & Grade-Dependent Fuel Economy (normalized to 7.0 MPG @ 31,213 kg flat interstate cruise)
+  // Live GVW- & Grade-Dependent Fuel Economy (always visible in Main HUD + Drive Sim)
+  const activeEmptyGvwKg = useMemo(() => {
+    const ax = activeFuelState?.axles ?? vehicleReport?.axles;
+    if (ax) {
+      return ax.tractor_kg + 3040 + ax.container_kg + ax.reefer_diesel_kg;
+    }
+    return axleWeights(
+      0,
+      activeContainer.lengthMm * 0.5,
+      activeContainer.lengthMm,
+      activeContainer.reeferMaxLoadHeightMm !== null,
+      fuelPct,
+      cabType,
+      activeContainer.tareKg,
+      activeContainer.trailerRearMm,
+    ).gvw_kg;
+  }, [activeFuelState, vehicleReport, activeContainer, fuelPct, cabType]);
+
+  const effectiveClimbGradePct = driveSimActive
+    ? driveManeuver === 'uphill'
+      ? 6.0
+      : 0
+    : activeGrade.grade_pct;
+
+  const liveFuelComparison = useMemo(
+    () =>
+      computePayloadFuelComparison({
+        payloadKg: activeVerification.totalMassKg,
+        emptyGvwKg: activeEmptyGvwKg,
+        baselineMpg: 7.0,
+        uphillGradePct: effectiveClimbGradePct,
+      }),
+    [activeVerification.totalMassKg, activeEmptyGvwKg, effectiveClimbGradePct],
+  );
+
   const driveFuelEconomy = useMemo(
     () =>
       computeWeightDependentFuelEconomy(
@@ -1036,7 +1149,7 @@ export const App: React.FC = () => {
   const driveSimReadout = useMemo(() => {
     const suspName = suspensionType === 'air_ride' ? 'Air 1.5Hz' : 'Leaf 3.5Hz';
     const kDynStr = `${activeSuspensionReport.k_dyn_vertical.toFixed(2)}×`;
-    const mpgStr = `${driveFuelEconomy.effective_mpg.toFixed(1)} MPG (${driveFuelEconomy.liters_per_100km.toFixed(1)} L/100km)`;
+    const mpgStr = `${driveFuelEconomy.km_per_liter.toFixed(2)} km/L / ${driveFuelEconomy.effective_mpg.toFixed(1)} MPG (${driveFuelEconomy.liters_per_100km.toFixed(1)} L/100km)`;
     if (driveManeuver === 'brake_downhill') {
       const deg = (Math.atan(driveSimConfig.gradePct / 100) * 180) / Math.PI;
       const tipId = driveSimConfig.gradeOffendingBoxIds[0];
@@ -1440,6 +1553,7 @@ export const App: React.FC = () => {
           compareLane={compareLaneData}
           editMode={editMode}
           snapEnabled={snapEnabled}
+          dragFeedback={dragFeedback}
           onCrateDragStart={handleCrateDragStart}
           onCrateDragMove={handleCrateDragMove}
           onCrateDragEnd={handleCrateDragEnd}
@@ -1598,6 +1712,52 @@ export const App: React.FC = () => {
               </button>
             );
           })}
+        </div>
+
+        {/* Always-Visible Live Weight-Proportional Fuel Economy HUD */}
+        <div
+          className="fuel-hud"
+          role="status"
+          aria-live="polite"
+          aria-label="Live weight-proportional fuel economy"
+        >
+          <div className="fuel-hud__head">
+            <span className="fuel-hud__title">
+              <Fuel size={12} aria-hidden="true" />
+              <span>Fuel Economy</span>
+              {effectiveClimbGradePct > 0 && (
+                <span className="fuel-hud__grade mono">
+                  +{effectiveClimbGradePct.toFixed(1)}%
+                </span>
+              )}
+            </span>
+            <span className="fuel-hud__gvw mono">
+              {Math.round(liveFuelComparison.loaded_gvw_kg).toLocaleString()} kg GVW
+            </span>
+          </div>
+
+          <div className="fuel-hud__metrics mono">
+            <strong className="fuel-hud__kml">
+              {liveFuelComparison.loaded.km_per_liter.toFixed(2)} km/L
+            </strong>
+            <span className="fuel-hud__mpg">
+              {liveFuelComparison.loaded.effective_mpg.toFixed(2)} MPG
+            </span>
+            <span className="fuel-hud__l100">
+              {liveFuelComparison.loaded.liters_per_100km.toFixed(1)} L/100km
+            </span>
+          </div>
+
+          <div className="fuel-hud__delta mono">
+            <span>
+              Empty {liveFuelComparison.empty.km_per_liter.toFixed(2)} →{' '}
+              {liveFuelComparison.loaded.km_per_liter.toFixed(2)} km/L (
+              {liveFuelComparison.penalty_pct.toFixed(1)}%)
+            </span>
+            <span className="fuel-hud__penalty">
+              +{Math.round(liveFuelComparison.extra_liters_per_1000km)} L/1000km
+            </span>
+          </div>
         </div>
 
         {/* Adversarial Attack-Vector Switcher (visible when Cheater is active) */}
@@ -1945,11 +2105,11 @@ export const App: React.FC = () => {
                   type="button"
                   className="edit-tool-btn"
                   aria-pressed={snapEnabled}
-                  title="Magnetic 40 mm face snap and vertical auto-seat"
+                  title="Smart 240 mm collision-free magnetic docking (hold Alt while dragging for Free mode)"
                   onClick={() => setSnapEnabled((s) => !s)}
                 >
                   <Magnet size={12} aria-hidden="true" />
-                  <span>Snap</span>
+                  <span>{snapEnabled ? 'Snap' : 'Snap Off'}</span>
                 </button>
                 <button
                   type="button"
@@ -2049,7 +2209,7 @@ export const App: React.FC = () => {
                     : editStatusMsg ||
                       (liveSelectedBox
                         ? `${liveSelectedBox.id} (${liveSelectedBox.x}, ${liveSelectedBox.z}, ${liveSelectedBox.y} mm)`
-                        : 'Drag any crate, R to rotate')}
+                        : 'Drag to dock (Alt = Free), R to rotate')}
               </span>
             </div>
           </div>

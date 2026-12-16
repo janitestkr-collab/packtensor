@@ -131,8 +131,19 @@ interface ContainerArena3DProps {
   compareLane?: CompareLaneData;
   editMode?: boolean;
   snapEnabled?: boolean;
+  dragFeedback?: {
+    valid: boolean;
+    docked: boolean;
+    pushedOut: boolean;
+    autoRotated: boolean;
+  } | null;
   onCrateDragStart?: (boxId: string) => void;
-  onCrateDragMove?: (boxId: string, rawXMm: number, rawYMm: number) => void;
+  onCrateDragMove?: (
+    boxId: string,
+    rawXMm: number,
+    rawYMm: number,
+    freeOverride?: boolean,
+  ) => void;
   onCrateDragEnd?: (boxId: string) => void;
   onSafetyTelemetry?: (telemetry: LiveSafetyTelemetry) => void;
   onSelectBox: (box: PlacedBox | null) => void;
@@ -451,6 +462,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   compareLane,
   editMode = false,
   snapEnabled = true,
+  dragFeedback = null,
   onCrateDragStart,
   onCrateDragMove,
   onCrateDragEnd,
@@ -522,6 +534,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   const driveSimRef = useRef<DriveSimConfig>(driveSim);
   const editModeRef = useRef<boolean>(editMode);
   const snapEnabledRef = useRef<boolean>(snapEnabled);
+  const dragFeedbackRef = useRef(dragFeedback);
   const dragStateRef = useRef<{
     boxId: string;
     pointerId: number;
@@ -572,6 +585,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
   compareLaneRef.current = compareLane;
   editModeRef.current = editMode;
   snapEnabledRef.current = snapEnabled;
+  dragFeedbackRef.current = dragFeedback;
 
   const onSelectBoxRef = useRef(onSelectBox);
   const onHoverBoxRef = useRef(onHoverBox);
@@ -1403,7 +1417,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           const rawXMm = Math.round((nextCenterX + curHalfL) / MM - st.data.lx * 0.5);
           const rawYMm = Math.round((nextCenterZ + curHalfW) / MM - st.data.lz * 0.5);
           drag.hasDragged = true;
-          onCrateDragMoveRef.current?.(drag.boxId, rawXMm, rawYMm);
+          onCrateDragMoveRef.current?.(drag.boxId, rawXMm, rawYMm, ev.altKey);
         }
         return;
       }
@@ -2202,12 +2216,24 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
         }
       }
 
-      // Update Edit Mode Action Blue selection outline cage & ghost snap shadow
+      // Update Edit Mode selection outline cage & color-coded magnetic ghost preview
       const editCage = editSelectionCageRef.current;
       const ghostSnap = ghostSnapGroupRef.current;
       const activeDrag = dragStateRef.current;
       const editFocusId = activeDrag?.boxId ?? (editModeRef.current ? selectedIdRef.current : null);
       const focusState = editFocusId ? boxMapRef.current.get(editFocusId) : undefined;
+      const fb = dragFeedbackRef.current;
+      const focusInvalid = Boolean(
+        focusState &&
+          (offendingSet.has(focusState.data.id) ||
+            (activeDrag && fb && !fb.valid) ||
+            (activeDrag && !ver.passed && ver.overlaps.some((o) => o.boxA === focusState.data.id || o.boxB === focusState.data.id))),
+      );
+      const ghostHex = focusInvalid
+        ? 0xdc2626
+        : activeDrag && fb?.docked
+          ? 0x1e8e3e
+          : 0x0066cc;
 
       if (editCage) {
         if (editModeRef.current && focusState && !focusState.data.stranded) {
@@ -2217,6 +2243,9 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
             focusState.data.lx * MM + 0.026,
             focusState.data.ly * MM + 0.026,
             focusState.data.lz * MM + 0.026,
+          );
+          (editCage.material as THREE.LineBasicMaterial).color.setHex(
+            focusInvalid ? 0xdc2626 : activeDrag && fb?.docked ? 0x1e8e3e : 0x0066cc,
           );
         } else {
           editCage.visible = false;
@@ -2233,10 +2262,21 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
           const pad = ghostSnap.getObjectByName('ghostPad') as THREE.Mesh | undefined;
           const wire = ghostSnap.getObjectByName('ghostWire') as THREE.LineSegments | undefined;
           const drops = ghostSnap.getObjectByName('ghostDrops') as THREE.LineSegments | undefined;
-          if (pad) pad.scale.set(bw + 0.04, bd + 0.04, 1);
-          if (wire) wire.scale.set(bw + 0.04, 1, bd + 0.04);
+          if (pad) {
+            pad.scale.set(bw + 0.04, bd + 0.04, 1);
+            pad.position.y = botY;
+            const padMat = pad.material as THREE.MeshBasicMaterial;
+            padMat.color.setHex(ghostHex);
+            padMat.opacity = focusInvalid ? 0.28 : 0.22;
+          }
+          if (wire) {
+            wire.scale.set(bw + 0.04, 1, bd + 0.04);
+            wire.position.y = botY;
+            (wire.material as THREE.LineBasicMaterial).color.setHex(ghostHex);
+          }
           if (drops) {
             drops.visible = botY > 0.02;
+            (drops.material as THREE.LineBasicMaterial).color.setHex(ghostHex);
             if (botY > 0.02) {
               drops.scale.set(bw, botY, bd);
             }

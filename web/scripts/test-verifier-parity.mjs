@@ -4,13 +4,20 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyRawLayout, verifyPacking, evaluateGradeProfiles } from '../src/engine/verifier.ts';
 import {
+  axleWeights,
   bridgeLimitLb,
   carbonSavings,
   computeManeuverAxleLoads,
+  computePayloadFuelComparison,
+  computeWeightDependentFuelEconomy,
   SUSPENSION_SPECTRA,
 } from '../src/engine/vehicleDynamics.ts';
 import { applyContainerPresetToManifest } from '../src/engine/containerPresets.ts';
-import { buildPlacedBoxesFromRaw, snapAndSeatCrate } from '../src/engine/cadEdit.ts';
+import {
+  buildPlacedBoxesFromRaw,
+  SNAP_THRESHOLD_MM,
+  snapAndSeatCrate,
+} from '../src/engine/cadEdit.ts';
 import { ERP_SAMPLES, parseErpPayload } from '../src/engine/erp.ts';
 import { packSandboxManifest } from '../src/engine/sandboxPacker.ts';
 import {
@@ -413,7 +420,7 @@ let stage6Failed = 0;
   else stage6Failed++;
 }
 {
-  // 3. CAD snap: zero-movement preserves z=0; dragging bottom box never jumps onto upper box b
+  // 3. Smart Collision-Free Magnetic 3D Docking (240mm radius, push-out flush docking, fragile 0kg avoidance, reefer guard, zero-move & resting-above guards)
   const container = [500, 500, 300];
   const stack = [
     { id: 'a', pos: [100, 100, 0], size: [100, 100, 100] },
@@ -422,28 +429,94 @@ let stage6Failed = 0;
   ];
   const zeroMove = snapAndSeatCrate('a', 100, 100, [100, 100, 100], stack, container, true);
   const partialSlide = snapAndSeatCrate('a', 120, 100, [100, 100, 100], stack, container, true);
-  const wallSnap = snapAndSeatCrate('a', 40, 100, [100, 100, 100], stack, container, true);
-  const wallNoSnap = snapAndSeatCrate('a', 41, 100, [100, 100, 100], stack, container, true);
+  const wideCont = [2000, 2000, 1000];
+  const singleBox = [{ id: 'a', pos: [800, 800, 0], size: [200, 200, 200] }];
+  const wallSnap240 = snapAndSeatCrate('a', 240, 800, [200, 200, 200], singleBox, wideCont, true);
+  const wallNoSnap241 = snapAndSeatCrate('a', 241, 800, [200, 200, 200], singleBox, wideCont, true);
   const seatOnOther = snapAndSeatCrate('a', 300, 300, [100, 100, 100], stack, container, true);
+
+  // Isolated collision push-out & 0kg fragile avoidance vs legal stackable base + reefer guard
+  const dockCont = [4000, 2352, 2698];
+  const dockLayout = [
+    { id: 'FRAG-0', pos: [0, 0, 0], size: [1200, 800, 960] },
+    { id: 'STRONG-500', pos: [2000, 0, 0], size: [1200, 800, 960] },
+    { id: 'DRAG-24', pos: [1200, 1200, 0], size: [600, 400, 380] },
+  ];
+  const dockSpecs = [
+    { id: 'FRAG-0', size: [1200, 800, 960], kg: 275, max_load_kg: 0, rotations: 2, item_class: 'pallet' },
+    { id: 'STRONG-500', size: [1200, 800, 960], kg: 400, max_load_kg: 500, rotations: 2, item_class: 'pallet' },
+    { id: 'DRAG-24', size: [600, 400, 380], kg: 24, max_load_kg: 40, rotations: 2, item_class: 'carton' },
+  ];
+  // Drag directly over fragile 0kg box -> MUST NOT stack on FRAG-0; MUST push out flush on floor (0mm overlap, 0mm gap)
+  const avoidFragile = snapAndSeatCrate(
+    'DRAG-24',
+    400,
+    200,
+    [600, 400, 380],
+    dockLayout,
+    dockCont,
+    true,
+    SNAP_THRESHOLD_MM,
+    { manifestBoxes: dockSpecs },
+  );
+  // Drag directly over strong 500kg box -> legally docks on top (z=960, 100% support)
+  const stackStrong = snapAndSeatCrate(
+    'DRAG-24',
+    2200,
+    100,
+    [600, 400, 380],
+    dockLayout,
+    dockCont,
+    true,
+    SNAP_THRESHOLD_MM,
+    { manifestBoxes: dockSpecs },
+  );
+  // Same strong box with reefer red-line at 1200mm (960+380=1340 > 1200) -> avoids stack, pushes out flush to floor
+  const reeferGuard = snapAndSeatCrate(
+    'DRAG-24',
+    2200,
+    100,
+    [600, 400, 380],
+    dockLayout,
+    dockCont,
+    true,
+    SNAP_THRESHOLD_MM,
+    { manifestBoxes: dockSpecs, reeferMaxLoadHeightMm: 1200 },
+  );
+
   let ok = true;
+  ok = assertEq('cad_snap_threshold', 'SNAP_THRESHOLD_MM', SNAP_THRESHOLD_MM, 240) && ok;
   ok = assertEq('cad_snap_zero_move', 'pos', zeroMove.pos, [100, 100, 0]) && ok;
   ok = assertEq('cad_snap_zero_move', 'seatedOnBoxId', zeroMove.seatedOnBoxId, null) && ok;
   ok = assertEq('cad_snap_bottom_slide', 'pos[2]', partialSlide.pos[2], 0) && ok;
   ok = assertEq('cad_snap_bottom_slide', 'seatedOnBoxId', partialSlide.seatedOnBoxId, null) && ok;
-  ok = assertEq('cad_snap_wall_40', 'pos[0]', wallSnap.pos[0], 0) && ok;
-  ok = assertEq('cad_snap_wall_41', 'pos[0]', wallNoSnap.pos[0], 41) && ok;
+  ok = assertEq('cad_snap_wall_240', 'pos[0]', wallSnap240.pos[0], 0) && ok;
+  ok = assertEq('cad_snap_wall_241', 'pos[0]', wallNoSnap241.pos[0], 241) && ok;
   ok = assertEq('cad_snap_seat_other', 'pos', seatOnOther.pos, [300, 300, 100]) && ok;
   ok = assertEq('cad_snap_seat_other', 'seatedOnBoxId', seatOnOther.seatedOnBoxId, 'c') && ok;
+  ok = assertEq('cad_snap_avoid_fragile', 'valid', avoidFragile.valid, true) && ok;
+  ok = assertEq('cad_snap_avoid_fragile', 'pushedOut', avoidFragile.pushedOut, true) && ok;
+  ok = assertEq('cad_snap_avoid_fragile', 'pos[2]', avoidFragile.pos[2], 0) && ok;
+  ok = assertEq('cad_snap_avoid_fragile', 'seatedOnBoxId', avoidFragile.seatedOnBoxId, null) && ok;
+  ok = assertEq('cad_snap_avoid_fragile', 'flush_y_800', avoidFragile.pos[1], 800) && ok;
+  ok = assertEq('cad_snap_stack_strong', 'valid', stackStrong.valid, true) && ok;
+  ok = assertEq('cad_snap_stack_strong', 'pos[2]', stackStrong.pos[2], 960) && ok;
+  ok = assertEq('cad_snap_stack_strong', 'seatedOnBoxId', stackStrong.seatedOnBoxId, 'STRONG-500') && ok;
+  ok = assertEq('cad_snap_reefer_guard', 'valid', reeferGuard.valid, true) && ok;
+  ok = assertEq('cad_snap_reefer_guard', 'pos[2]', reeferGuard.pos[2], 0) && ok;
+  ok = assertEq('cad_snap_reefer_guard', 'seatedOnBoxId', reeferGuard.seatedOnBoxId, null) && ok;
   if (ok) stage6Passed++;
   else stage6Failed++;
 }
 {
-  // 4. Zero-max-load & crush/alert separation across both Air-Ride (1.5Hz) and Leaf-Spring (3.5Hz)
+  // 4. WMS CSV Snap-ON fragile 0kg avoidance vs Snap-OFF/Free intentional fragile stacking (24/0 N/A crush/alert separation across Air-Ride & Leaf-Spring)
   const parsedCsv = parseErpPayload('csv', ERP_SAMPLES.csv.payload);
   const packedCsv = packSandboxManifest(parsedCsv, parsedCsv.boxes, '40ft_hc');
   const eur001 = packedCsv.rawLayout.find((p) => p.id === 'EUR-RETAIL-001');
   const case001 = packedCsv.rawLayout.find((p) => p.id === 'CASE-DRY-001');
-  const snappedCase = snapAndSeatCrate(
+
+  // (a) Snap ON: dragging CASE-DRY-001 onto fragile 0kg EUR-RETAIL-001 MUST avoid stacking on EUR-RETAIL-001
+  const snapOnAvoid = snapAndSeatCrate(
     'CASE-DRY-001',
     eur001.pos[0],
     eur001.pos[1],
@@ -451,6 +524,44 @@ let stage6Failed = 0;
     packedCsv.rawLayout,
     packedCsv.manifest.container,
     true,
+    SNAP_THRESHOLD_MM,
+    { manifestBoxes: packedCsv.manifest.boxes },
+  );
+  const snapOnLayout = packedCsv.rawLayout.map((p) =>
+    p.id === 'CASE-DRY-001' ? { ...p, pos: snapOnAvoid.pos, size: snapOnAvoid.size } : p,
+  );
+  const snapOnVer = verifyPacking(packedCsv.container, packedCsv.manifest, snapOnLayout);
+
+  // Dragging onto the +X half of EUR-RETAIL-001 pushes out flush (0mm overlap, 0mm gap) on floor at x=6978
+  const snapOnFlushFloor = snapAndSeatCrate(
+    'CASE-DRY-001',
+    eur001.pos[0] + 400,
+    eur001.pos[1],
+    case001.size,
+    packedCsv.rawLayout,
+    packedCsv.manifest.container,
+    true,
+    SNAP_THRESHOLD_MM,
+    { manifestBoxes: packedCsv.manifest.boxes },
+  );
+  const snapOnFloorLayout = packedCsv.rawLayout.map((p) =>
+    p.id === 'CASE-DRY-001'
+      ? { ...p, pos: snapOnFlushFloor.pos, size: snapOnFlushFloor.size }
+      : p,
+  );
+  const snapOnFloorVer = verifyPacking(packedCsv.container, packedCsv.manifest, snapOnFloorLayout);
+
+  // (b) Snap OFF (Free mode / Alt-drag): intentionally allows stacking CASE-DRY-001 onto EUR-RETAIL-001 (24 kg / 0 kg max N/A test)
+  const snappedCase = snapAndSeatCrate(
+    'CASE-DRY-001',
+    eur001.pos[0],
+    eur001.pos[1],
+    case001.size,
+    packedCsv.rawLayout,
+    packedCsv.manifest.container,
+    false,
+    SNAP_THRESHOLD_MM,
+    { manifestBoxes: packedCsv.manifest.boxes },
   );
   const draggedLayout = packedCsv.rawLayout.map((p) =>
     p.id === 'CASE-DRY-001' ? { ...p, pos: snappedCase.pos } : p,
@@ -520,6 +631,19 @@ let stage6Failed = 0;
   const compoundBoxes = buildPlacedBoxesFromRaw(compoundLayout, compoundManifest, posContainer);
 
   let ok = true;
+  ok = assertEq('wms_snap_on_avoid_fragile', 'valid', snapOnAvoid.valid, true) && ok;
+  ok = assertEq('wms_snap_on_avoid_fragile', 'not_on_eur001', snapOnAvoid.seatedOnBoxId !== 'EUR-RETAIL-001', true) && ok;
+  ok = assertEq('wms_snap_on_avoid_fragile', 'overlaps', snapOnVer.overlaps.length, 0) && ok;
+  ok = assertEq('wms_snap_on_avoid_fragile', 'crushes', snapOnVer.crushes.length, 0) && ok;
+  ok = assertEq('wms_snap_on_avoid_fragile', 'passed', snapOnVer.passed, true) && ok;
+  ok = assertEq('wms_snap_on_flush_floor', 'valid', snapOnFlushFloor.valid, true) && ok;
+  ok = assertEq('wms_snap_on_flush_floor', 'pushedOut', snapOnFlushFloor.pushedOut, true) && ok;
+  ok = assertEq('wms_snap_on_flush_floor', 'pos_x_flush', snapOnFlushFloor.pos[0], eur001.pos[0] + eur001.size[0]) && ok;
+  ok = assertEq('wms_snap_on_flush_floor', 'pos_z_floor', snapOnFlushFloor.pos[2], 0) && ok;
+  ok = assertEq('wms_snap_on_flush_floor', 'passed', snapOnFloorVer.passed, true) && ok;
+  ok = assertEq('wms_snap_off_24_on_0', 'seatedOnBoxId', snappedCase.seatedOnBoxId, 'EUR-RETAIL-001') && ok;
+  ok = assertEq('wms_snap_off_24_on_0', 'pos[2]', snappedCase.pos[2], 960) && ok;
+  ok = assertEq('wms_snap_off_24_on_0', 'valid', snappedCase.valid, false) && ok;
   ok = assertEq('wms_24_on_0_verifier', 'passed', draggedVer.passed, false) && ok;
   ok = assertEq('wms_24_on_0_verifier', 'violationType', draggedVer.violationType, 'crush_fragile') && ok;
   ok = assertEq('wms_24_on_0_verifier', 'crushRatio', draggedVer.crushes[0]?.crushRatio, null) && ok;
@@ -638,7 +762,44 @@ let stage6Failed = 0;
   if (ok) stage6Passed++;
   else stage6Failed++;
 }
-console.log(`Stage 6 Regression Checks (Equipment Switch, Axle Conservation, CAD Snap, Zero-MaxLoad Crush): ${stage6Passed}/${stage6Passed + stage6Failed} PASS`);
+{
+  // 5. Weight-proportional fuel economy monotonic decrease from empty rig to heavy payload (km/L & MPG)
+  const emptyGvwKg = axleWeights(0, 6016, 12032, false, 100, 'day_cab', 3900, 10668).gvw_kg;
+  const payloads = [0, 4000, 10000, 16263, 21337];
+  const samples = payloads.map((payloadKg) =>
+    computePayloadFuelComparison({
+      payloadKg,
+      emptyGvwKg,
+      baselineMpg: 7.0,
+      uphillGradePct: 0,
+    }),
+  );
+  const flatRef = computeWeightDependentFuelEconomy(31213, 7.0, 0);
+  const uphillRef = computeWeightDependentFuelEconomy(31213, 7.0, 6.0);
+  let ok = true;
+  ok = assertApprox('fuel_empty_baseline', 'penalty_pct', samples[0].penalty_pct, 0, 1e-12) && ok;
+  ok = assertApprox('fuel_empty_baseline', 'extra_liters_per_1000km', samples[0].extra_liters_per_1000km, 0, 1e-12) && ok;
+  ok = assertApprox('fuel_ref_calibration', 'effective_mpg', flatRef.effective_mpg, 7.0, 1e-9) && ok;
+  ok = assertApprox('fuel_ref_calibration', 'km_per_liter', flatRef.km_per_liter, 7.0 * (1.609344 / 3.785411784), 1e-9) && ok;
+  ok = assertEq('fuel_uphill_penalty', 'kmL_drop', uphillRef.km_per_liter < flatRef.km_per_liter && uphillRef.effective_mpg < flatRef.effective_mpg, true) && ok;
+  for (let i = 1; i < samples.length; i++) {
+    const prev = samples[i - 1];
+    const curr = samples[i];
+    ok = assertEq(
+      `fuel_monotonic_${payloads[i - 1]}_to_${payloads[i]}`,
+      'strict_decrease_mpg_and_kmL',
+      curr.loaded.effective_mpg < prev.loaded.effective_mpg &&
+        curr.loaded.km_per_liter < prev.loaded.km_per_liter &&
+        curr.loaded.liters_per_100km > prev.loaded.liters_per_100km &&
+        curr.extra_liters_per_1000km > prev.extra_liters_per_1000km &&
+        curr.penalty_pct < prev.penalty_pct,
+      true,
+    ) && ok;
+  }
+  if (ok) stage6Passed++;
+  else stage6Failed++;
+}
+console.log(`Stage 6 Regression Checks (Equipment Switch, Axle Conservation, Smart Magnetic Docking, Zero-MaxLoad Crush, Weight Fuel Economy): ${stage6Passed}/${stage6Passed + stage6Failed} PASS`);
 
 // Verify floor-load conservation + road securement + vehicle dynamics + SHA-256 commit/geometry hash across all 3 epochs & attacks
 let epochChecksPassed = 0;

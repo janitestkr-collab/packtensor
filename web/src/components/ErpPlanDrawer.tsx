@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Fuel,
   Play,
   Plus,
   RotateCcw,
@@ -52,7 +53,9 @@ import {
 import {
   BRIDGE_GROUP_ORDER,
   GRADE_ORDER,
+  axleWeights,
   carbonSavings,
+  computePayloadFuelComparison,
   computeWeightDependentFuelEconomy,
 } from '../engine/vehicleDynamics';
 import type { DriveManeuverId } from './ContainerArena3D';
@@ -322,12 +325,26 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
     scenario.miners.beam_lns.ssotTrucks,
   ]);
 
-  const gvwFuelEconomy = useMemo(() => {
+  const gvwFuelComparison = useMemo(() => {
     const safeMpg = Number.isFinite(fleetMpg) && fleetMpg > 0 ? Math.min(fleetMpg, 100) : null;
     if (safeMpg === null || !activeFuelState) return null;
-    const uphillPct = driveSimActive && driveManeuver === 'uphill' ? 6.0 : 0;
-    return computeWeightDependentFuelEconomy(activeFuelState.axles.gvw_kg, safeMpg, uphillPct);
-  }, [fleetMpg, activeFuelState, driveSimActive, driveManeuver]);
+    const uphillPct = driveSimActive
+      ? driveManeuver === 'uphill'
+        ? 6.0
+        : 0
+      : activeGrade.grade_pct;
+    const ax = activeFuelState.axles;
+    const emptyGvw = ax.tractor_kg + 3040 + ax.container_kg + ax.reefer_diesel_kg;
+    const payloadKg = Math.max(0, ax.gvw_kg - emptyGvw);
+    return computePayloadFuelComparison({
+      payloadKg,
+      emptyGvwKg: emptyGvw,
+      baselineMpg: safeMpg,
+      uphillGradePct: uphillPct,
+    });
+  }, [fleetMpg, activeFuelState, driveSimActive, driveManeuver, activeGrade.grade_pct]);
+
+  const gvwFuelEconomy = gvwFuelComparison?.loaded ?? null;
 
   const uphillFuelEconomy = useMemo(() => {
     const safeMpg = Number.isFinite(fleetMpg) && fleetMpg > 0 ? Math.min(fleetMpg, 100) : null;
@@ -409,6 +426,31 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
     () => editedErpBoxes.reduce((acc, b) => acc + b.kg, 0),
     [editedErpBoxes],
   );
+
+  const sandboxEmptyGvwKg = useMemo(
+    () =>
+      axleWeights(
+        0,
+        resolvedErpPreset.lengthMm * 0.5,
+        resolvedErpPreset.lengthMm,
+        resolvedErpPreset.reeferMaxLoadHeightMm !== null,
+        fuelPct,
+        cabType,
+        resolvedErpPreset.tareKg,
+        resolvedErpPreset.trailerRearMm,
+      ).gvw_kg,
+    [resolvedErpPreset, fuelPct, cabType],
+  );
+
+  const sandboxFuelComparison = useMemo(() => {
+    const safeMpg = Number.isFinite(fleetMpg) && fleetMpg > 0 ? Math.min(fleetMpg, 100) : 7;
+    return computePayloadFuelComparison({
+      payloadKg: editedTotalMassKg,
+      emptyGvwKg: sandboxEmptyGvwKg,
+      baselineMpg: safeMpg,
+      uphillGradePct: 0,
+    });
+  }, [editedTotalMassKg, sandboxEmptyGvwKg, fleetMpg]);
 
   const hasBoxOverrides = customRows !== null;
 
@@ -941,6 +983,42 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                         {editedTotalMassKg.toLocaleString()} kg,{' '}
                         {new Set(editedErpBoxes.map((b) => b.stop_seq ?? 1)).size} stops
                       </span>
+                    </div>
+
+                    <div
+                      className="sandbox-fuel-bar"
+                      role="status"
+                      aria-live="polite"
+                      aria-label="Live sandbox fuel economy"
+                    >
+                      <div className="sandbox-fuel-bar__head">
+                        <span className="sandbox-fuel-bar__title">
+                          <Fuel size={12} aria-hidden="true" />
+                          <span>Live Fuel Economy</span>
+                        </span>
+                        <span className="sandbox-fuel-bar__gvw mono">
+                          {Math.round(sandboxFuelComparison.loaded_gvw_kg).toLocaleString()} kg GVW
+                        </span>
+                      </div>
+                      <div className="sandbox-fuel-bar__metrics mono">
+                        <strong className="sandbox-fuel-bar__kml">
+                          {sandboxFuelComparison.loaded.km_per_liter.toFixed(2)} km/L
+                        </strong>
+                        <span>{sandboxFuelComparison.loaded.effective_mpg.toFixed(2)} MPG</span>
+                        <span>
+                          {sandboxFuelComparison.loaded.liters_per_100km.toFixed(1)} L/100km
+                        </span>
+                      </div>
+                      <div className="sandbox-fuel-bar__delta mono">
+                        <span>
+                          Empty {sandboxFuelComparison.empty.km_per_liter.toFixed(2)} →{' '}
+                          {sandboxFuelComparison.loaded.km_per_liter.toFixed(2)} km/L (
+                          {sandboxFuelComparison.penalty_pct.toFixed(1)}%)
+                        </span>
+                        <span className="sandbox-fuel-bar__penalty">
+                          +{Math.round(sandboxFuelComparison.extra_liters_per_1000km)} L/1000km
+                        </span>
+                      </div>
                     </div>
 
                     <div className="sandbox-editor-head">
@@ -1607,26 +1685,32 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                       </label>
                     </div>
 
-                    {gvwFuelEconomy && (
+                    {gvwFuelEconomy && gvwFuelComparison && (
                       <div className="co2-gvw-card" aria-label="GVW-adjusted effective fuel economy">
                         <div className="co2-gvw-card__head">
                           <span className="co2-gvw-card__title">GVW-Adjusted Fuel Economy</span>
                           <span className="co2-gvw-card__metric mono">
-                            <strong>{gvwFuelEconomy.effective_mpg.toFixed(2)} MPG</strong>
-                            <span>· {gvwFuelEconomy.liters_per_100km.toFixed(1)} L/100km</span>
+                            <strong>{gvwFuelEconomy.km_per_liter.toFixed(2)} km/L</strong>
+                            <span>{gvwFuelEconomy.effective_mpg.toFixed(2)} MPG</span>
+                            <span>{gvwFuelEconomy.liters_per_100km.toFixed(1)} L/100km</span>
                           </span>
                         </div>
                         <div className="co2-gvw-card__meta mono">
                           <span>
-                            {gvwFuelEconomy.delta_pct >= 0 ? '+' : ''}
-                            {gvwFuelEconomy.delta_pct.toFixed(1)}% vs {gvwFuelEconomy.baseline_mpg.toFixed(1)} base
+                            Empty {gvwFuelComparison.empty.km_per_liter.toFixed(2)} →{' '}
+                            {gvwFuelEconomy.km_per_liter.toFixed(2)} km/L (
+                            {gvwFuelComparison.penalty_pct.toFixed(1)}%, +
+                            {Math.round(gvwFuelComparison.extra_liters_per_1000km)} L/1000km)
                           </span>
                           {uphillFuelEconomy && gvwFuelEconomy.uphill_grade_pct === 0 && (
-                            <span>+6% climb: {uphillFuelEconomy.effective_mpg.toFixed(2)} MPG</span>
+                            <span>
+                              +6% climb: {uphillFuelEconomy.km_per_liter.toFixed(2)} km/L (
+                              {uphillFuelEconomy.effective_mpg.toFixed(2)} MPG)
+                            </span>
                           )}
                         </div>
                         <p className="co2-gvw-card__note">
-                          Physics-adjusted from GVW ({Math.round(gvwFuelEconomy.gvw_kg).toLocaleString()} kg) + Aero ({gvwFuelEconomy.p_aero_kw.toFixed(1)} kW) + Roll ({gvwFuelEconomy.p_roll_kw.toFixed(1)} kW, C_rr {gvwFuelEconomy.c_rr}){gvwFuelEconomy.p_grade_kw > 0 ? ` + +6% Grade (${gvwFuelEconomy.p_grade_kw.toFixed(1)} kW)` : ''}.
+                          Physics-adjusted from GVW ({Math.round(gvwFuelEconomy.gvw_kg).toLocaleString()} kg) + Aero ({gvwFuelEconomy.p_aero_kw.toFixed(1)} kW) + Roll ({gvwFuelEconomy.p_roll_kw.toFixed(1)} kW, C_rr {gvwFuelEconomy.c_rr}){gvwFuelEconomy.p_grade_kw > 0 ? ` + +${gvwFuelEconomy.uphill_grade_pct.toFixed(1)}% Grade (${gvwFuelEconomy.p_grade_kw.toFixed(1)} kW)` : ''}.
                         </p>
                       </div>
                     )}

@@ -892,13 +892,16 @@ export function evaluateDriveCycle(
 export const TIRE_CRR = 0.0055; // Double Coin 295/75R22.5 Load Range G highway rolling resistance
 export const REFERENCE_GVW_KG = 31213; // Reference Class-8 40ft freight GVW at flat cruise calibration
 const US_MPG_TO_L_PER_100KM = (3.785411784 / 1.609344) * 100; // 235.214583...
+const US_MPG_TO_KM_PER_L = 1.609344 / 3.785411784; // 0.42514370743...
 
 export interface WeightDependentFuelEconomy {
   gvw_kg: number;
   reference_gvw_kg: number;
   baseline_mpg: number;
   effective_mpg: number;
+  km_per_liter: number;
   liters_per_100km: number;
+  liters_per_1000km: number;
   delta_pct: number;
   uphill_grade_pct: number;
   c_rr: number;
@@ -909,8 +912,21 @@ export interface WeightDependentFuelEconomy {
   p_ref_kw: number;
 }
 
+export interface PayloadFuelComparison {
+  empty_gvw_kg: number;
+  loaded_gvw_kg: number;
+  payload_kg: number;
+  empty: WeightDependentFuelEconomy;
+  loaded: WeightDependentFuelEconomy;
+  mpg_delta: number;
+  km_per_liter_delta: number;
+  penalty_pct: number;
+  extra_liters_per_100km: number;
+  extra_liters_per_1000km: number;
+}
+
 /**
- * Live physics-adjusted fuel economy (MPG & L/100km) from real GVW, SAE J1252
+ * Live physics-adjusted fuel economy (km/L, MPG & L/100km) from real GVW, SAE J1252
  * cruise aero drag (100 km/h), 295/75R22.5 rolling resistance (C_rr = 0.0055),
  * and uphill climb power, normalized to the user's baseline fleet MPG at
  * reference 31,213 kg flat interstate cruise.
@@ -935,7 +951,9 @@ export function computeWeightDependentFuelEconomy(
   const pTotalKw = Math.max(1e-6, pAeroKw + pRollKw + pGradeKw);
 
   const effectiveMpg = safeBaseline * (pRefKw / pTotalKw);
+  const kmPerLiter = effectiveMpg * US_MPG_TO_KM_PER_L;
   const litersPer100Km = US_MPG_TO_L_PER_100KM / Math.max(0.1, effectiveMpg);
+  const litersPer1000Km = litersPer100Km * 10;
   const deltaPct = ((effectiveMpg - safeBaseline) / safeBaseline) * 100;
 
   return {
@@ -943,7 +961,9 @@ export function computeWeightDependentFuelEconomy(
     reference_gvw_kg: REFERENCE_GVW_KG,
     baseline_mpg: safeBaseline,
     effective_mpg: effectiveMpg,
+    km_per_liter: kmPerLiter,
     liters_per_100km: litersPer100Km,
+    liters_per_1000km: litersPer1000Km,
     delta_pct: deltaPct,
     uphill_grade_pct: safeGradePct,
     c_rr: TIRE_CRR,
@@ -952,6 +972,46 @@ export function computeWeightDependentFuelEconomy(
     p_grade_kw: pGradeKw,
     p_total_kw: pTotalKw,
     p_ref_kw: pRefKw,
+  };
+}
+
+/**
+ * Compares empty rig (0 kg payload) vs loaded rig (emptyGvwKg + payloadKg) fuel economy
+ * using the exact rolling-resistance + SAE J1252 aero + grade physics model.
+ */
+export function computePayloadFuelComparison(params: {
+  payloadKg: number;
+  emptyGvwKg: number;
+  baselineMpg?: number;
+  uphillGradePct?: number;
+}): PayloadFuelComparison {
+  const safePayload = Number.isFinite(params.payloadKg) ? Math.max(0, params.payloadKg) : 0;
+  const safeEmpty =
+    Number.isFinite(params.emptyGvwKg) && params.emptyGvwKg > 0 ? params.emptyGvwKg : 14950;
+  const baselineMpg = params.baselineMpg ?? 7;
+  const uphillGradePct = params.uphillGradePct ?? 0;
+
+  const empty = computeWeightDependentFuelEconomy(safeEmpty, baselineMpg, uphillGradePct);
+  const loadedGvw = safeEmpty + safePayload;
+  const loaded = computeWeightDependentFuelEconomy(loadedGvw, baselineMpg, uphillGradePct);
+
+  const mpgDelta = loaded.effective_mpg - empty.effective_mpg;
+  const kmPerLiterDelta = loaded.km_per_liter - empty.km_per_liter;
+  const penaltyPct = empty.effective_mpg > 0 ? (mpgDelta / empty.effective_mpg) * 100 : 0;
+  const extraLitersPer100Km = loaded.liters_per_100km - empty.liters_per_100km;
+  const extraLitersPer1000Km = loaded.liters_per_1000km - empty.liters_per_1000km;
+
+  return {
+    empty_gvw_kg: safeEmpty,
+    loaded_gvw_kg: loadedGvw,
+    payload_kg: safePayload,
+    empty,
+    loaded,
+    mpg_delta: mpgDelta,
+    km_per_liter_delta: kmPerLiterDelta,
+    penalty_pct: penaltyPct,
+    extra_liters_per_100km: extraLitersPer100Km,
+    extra_liters_per_1000km: extraLitersPer1000Km,
   };
 }
 

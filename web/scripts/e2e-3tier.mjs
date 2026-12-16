@@ -322,6 +322,9 @@ try {
     pipCaption: document.querySelector('.pip-caption__main')?.textContent?.trim(),
     dockButtons: [...document.querySelectorAll('.cad-toolbar .cad-pill-btn')].map(b => b.textContent?.trim()),
     erpBtnText: document.querySelector('.erp-plan-btn')?.textContent?.trim(),
+    fuelHudText: document.querySelector('.fuel-hud')?.textContent?.trim() ?? '',
+    fuelHudKmL: document.querySelector('.fuel-hud__kml')?.textContent?.trim() ?? '',
+    fuelHudMpg: document.querySelector('.fuel-hud__mpg')?.textContent?.trim() ?? '',
     faviconHref: document.querySelector('link[rel="icon"]')?.getAttribute('href')?.slice(0, 32),
     overflowX: document.documentElement.scrollWidth > window.innerWidth,
   }))()`);
@@ -338,6 +341,14 @@ try {
   );
   assert(cold1440.diagnosticsToggleText?.includes('10/10 Invariants Pass'), `Unexpected diagnostics toggle: ${cold1440.diagnosticsToggleText}`);
   assert(cold1440.erpBtnText === 'ERP / Plan', `Unexpected ERP button text: ${cold1440.erpBtnText}`);
+  assert(
+    cold1440.fuelHudKmL.includes('km/L') &&
+      cold1440.fuelHudMpg.includes('MPG') &&
+      cold1440.fuelHudText.includes('L/100km') &&
+      cold1440.fuelHudText.includes('Empty') &&
+      cold1440.fuelHudText.includes('L/1000km'),
+    `Always-visible Main HUD fuel economy strip missing expected metrics: ${JSON.stringify(cold1440)}`,
+  );
   assert(cold1440.faviconHref?.startsWith('data:image/svg+xml'), 'Favicon data URI missing');
   assert(!cold1440.overflowX, 'Horizontal overflow on 1440px cold load');
   report.pass1_macro.coldLoad = cold1440;
@@ -981,20 +992,26 @@ try {
   assert(erpClosed, 'ERP / Plan dialog failed to close');
   report.pass2_meso.erpPlanDialog = { ...erpPlanTest, closedAfterClick: erpClosed };
 
-  // 5A. Stage 5.12 Live Interactive Cargo Sandbox (Custom L/W/H/kg/Qty/+Add Box -> 10/10 Pass -> Class 3+5.1 Hazmat Rejection -> Return to Verified Epoch)
+  // 5A. Stage 5.12 Live Interactive Cargo Sandbox + Instantaneous Live Fuel Economy Weight Change
   const sandboxPassTest = await cdp.eval(`(async () => {
+    const parseKmL = (txt) => Number.parseFloat(txt ?? '');
+    const epochFuelKmL = parseKmL(document.querySelector('.fuel-hud__kml')?.textContent);
+
     document.querySelector('.erp-plan-btn')?.click();
     await new Promise(r => setTimeout(r, 350));
     const dialog = document.querySelector('dialog.erp-dialog');
     dialog?.querySelector('#tab-erp-sandbox')?.click();
     await new Promise(r => setTimeout(r, 200));
 
+    const sandboxFuelBeforeText = dialog?.querySelector('.sandbox-fuel-bar')?.textContent?.trim() ?? '';
+    const sandboxFuelBeforeKmL = parseKmL(dialog?.querySelector('.sandbox-fuel-bar__kml')?.textContent);
+
     const initialRows = dialog?.querySelectorAll('.sandbox-row').length ?? 0;
     dialog?.querySelector('.sandbox-add-btn')?.click();
     await new Promise(r => setTimeout(r, 150));
     const afterAddRows = dialog?.querySelectorAll('.sandbox-row').length ?? 0;
 
-    // Edit custom box dimensions, kg, and qty on the newly added CUSTOM-1 row
+    // Edit custom box dimensions, kg, and qty on the newly added CUSTOM-1 row (+8,000 kg -> clear fuel economy drop!)
     const rows = [...(dialog?.querySelectorAll('.sandbox-row') ?? [])];
     const customRow = rows[rows.length - 1];
     const setNum = (el, val) => {
@@ -1011,9 +1028,16 @@ try {
     }
     const kgInput = customRow?.querySelector('.sandbox-kg-input');
     const qtyInput = customRow?.querySelector('.sandbox-qty-input');
-    if (kgInput) setNum(kgInput, '410');
+    if (kgInput) setNum(kgInput, '2400');
     if (qtyInput) setNum(qtyInput, '2');
     await new Promise(r => setTimeout(r, 150));
+
+    const sandboxFuelHeavyKmL = parseKmL(dialog?.querySelector('.sandbox-fuel-bar__kml')?.textContent);
+
+    // Lower back to 410 kg x 2 so manifest stays light & valid 10/10 Pass
+    if (kgInput) setNum(kgInput, '410');
+    await new Promise(r => setTimeout(r, 150));
+    const sandboxFuelAfterKmL = parseKmL(dialog?.querySelector('.sandbox-fuel-bar__kml')?.textContent);
 
     // Pack & Verify in 3D (valid custom manifest -> 10/10 Pass)
     dialog?.querySelector('.sandbox-pack-btn')?.click();
@@ -1023,6 +1047,7 @@ try {
     const passVerdict = document.querySelector('.verdict-pill--pass')?.textContent?.trim();
     const hasReturnPill = !!document.querySelector('.sandbox-return-btn');
     const passDiagText = document.querySelector('.diagnostics-toggle__label')?.textContent?.trim();
+    const mainHudSandboxKmL = parseKmL(document.querySelector('.fuel-hud__kml')?.textContent);
 
     // Now test instant 49 CFR §177.848 Hazmat rejection (Class 3 + Class 5.1)
     document.querySelector('.erp-plan-btn')?.click();
@@ -1040,6 +1065,12 @@ try {
     const failCallouts = [...document.querySelectorAll('.scene-callout')].map(el => el.textContent?.trim());
     const failDiagText = document.querySelector('.diagnostics-toggle__label')?.textContent?.trim();
     return {
+      epochFuelKmL,
+      sandboxFuelBeforeText,
+      sandboxFuelBeforeKmL,
+      sandboxFuelHeavyKmL,
+      sandboxFuelAfterKmL,
+      mainHudSandboxKmL,
       initialRows,
       afterAddRows,
       dialogClosedOnPack,
@@ -1055,6 +1086,12 @@ try {
   })()`);
   assert(
     sandboxPassTest.afterAddRows === sandboxPassTest.initialRows + 1 &&
+      sandboxPassTest.sandboxFuelBeforeText.includes('km/L') &&
+      sandboxPassTest.sandboxFuelBeforeText.includes('MPG') &&
+      sandboxPassTest.sandboxFuelBeforeText.includes('L/1000km') &&
+      sandboxPassTest.sandboxFuelHeavyKmL < sandboxPassTest.sandboxFuelBeforeKmL &&
+      sandboxPassTest.sandboxFuelAfterKmL > sandboxPassTest.sandboxFuelHeavyKmL &&
+      sandboxPassTest.mainHudSandboxKmL !== sandboxPassTest.epochFuelKmL &&
       sandboxPassTest.dialogClosedOnPack &&
       sandboxPassTest.passHeadline === 'Sandbox Verified' &&
       sandboxPassTest.passVerdict === '10/10 Pass' &&
@@ -1062,7 +1099,7 @@ try {
       sandboxPassTest.failHeadline === 'Sandbox Rejected' &&
       sandboxPassTest.failSub?.includes('Law 10 3PL Hazmat') &&
       sandboxPassTest.failCallouts.some((c) => c?.includes('3PL Hazmat Policy')),
-    `Live Cargo Sandbox test failed: ${JSON.stringify(sandboxPassTest)}`,
+    `Live Cargo Sandbox / Fuel Economy weight change test failed: ${JSON.stringify(sandboxPassTest)}`,
   );
   // Capture Stage 5.12 Live Cargo Sandbox 49 CFR §177.848 Hazmat Rejection 3D screenshot!
   report.screenshots.push(await cdp.screenshot('preview-stage512-sandbox.png'));
@@ -1592,7 +1629,44 @@ try {
     `Could not locate CASE-DRY-001 (${caseDryHits.length} hits) or EUR-RETAIL-001 (${eurRetailHits.length} hits) in Top view`,
   );
 
-  // Real 3D mouse drag: CASE-DRY-001 (24 kg) onto EUR-RETAIL-001 (max_load_kg = 0)
+  // 5D-1. Smart Collision-Free Magnetic Docking (Snap ON): Dragging CASE-DRY-001 (24 kg) onto fragile EUR-RETAIL-001 (0 kg max)
+  // MUST avoid crushing EUR-RETAIL-001 and dock cleanly collision-free (10/10 Pass, 0 crush violations)!
+  await cdp.drag(caseDryPt.x, caseDryPt.y, eurRetailPt.x, eurRetailPt.y, 16);
+  await sleep(450);
+
+  const afterSnapOnDrag = await cdp.eval(`(async () => {
+    const pos = document.querySelector('.box-inspector__pos')?.textContent?.trim() ?? '';
+    const headline = document.querySelector('.inspector-card__headline')?.textContent?.trim() ?? '';
+    const diag = document.querySelector('.diagnostics-toggle__label')?.textContent?.trim() ?? '';
+    const editCallouts = [...document.querySelectorAll('.scene-callout')].map((el) => el.textContent?.trim() ?? '');
+
+    // Undo so CASE-DRY-001 returns cleanly to its original floor position, then toggle Snap OFF for intentional Free-mode violation test
+    const pop = document.querySelector('.edit-popover');
+    const getTool = (txt) => [...(pop?.querySelectorAll('.edit-tool-btn') ?? [])].find((b) => b.textContent?.includes(txt));
+    getTool('Undo')?.click();
+    await new Promise(r => setTimeout(r, 320));
+    const snapBtn = getTool('Snap');
+    snapBtn?.click();
+    await new Promise(r => setTimeout(r, 150));
+    return {
+      pos,
+      headline,
+      diag,
+      editCallouts,
+      snapOffAfterToggle: snapBtn?.getAttribute('aria-pressed') === 'false',
+    };
+  })()`);
+  assert(
+    afterSnapOnDrag.headline === 'Hand-Edited Pass' &&
+      afterSnapOnDrag.diag.includes('10/10 Invariants Pass') &&
+      !afterSnapOnDrag.pos.includes('960 mm') &&
+      !afterSnapOnDrag.editCallouts.some((c) => c.includes('Crush Violation')) &&
+      afterSnapOnDrag.snapOffAfterToggle,
+    `Snap-ON collision-free fragile avoidance failed: ${JSON.stringify(afterSnapOnDrag)}`,
+  );
+
+  // 5D-2. Snap OFF (Free mode): Real 3D mouse drag of CASE-DRY-001 (24 kg) onto EUR-RETAIL-001 (max_load_kg = 0)
+  // Intentionally stacks onto 0 kg fragile box to verify 10-law physics & N/A 24 kg / 0 kg max!
   await cdp.drag(caseDryPt.x, caseDryPt.y, eurRetailPt.x, eurRetailPt.y, 16);
   await sleep(450);
 
@@ -1601,6 +1675,15 @@ try {
     const headline = document.querySelector('.inspector-card__headline')?.textContent?.trim() ?? '';
     const sub = document.querySelector('.inspector-card__sub')?.textContent?.trim() ?? '';
     const editCallouts = [...document.querySelectorAll('.scene-callout')].map((el) => el.textContent?.trim() ?? '');
+
+    // Restore Snap back ON before leaving Edit mode
+    const snapBtn = [...document.querySelectorAll('.edit-popover .edit-tool-btn')].find((b) =>
+      b.textContent?.includes('Snap'),
+    );
+    if (snapBtn?.getAttribute('aria-pressed') === 'false') {
+      snapBtn.click();
+      await new Promise(r => setTimeout(r, 120));
+    }
 
     // Return to ISO camera before opening Drive Sim
     const isoBtn = [...document.querySelectorAll('.cad-pill-btn')].find((b) => b.textContent?.trim() === 'ISO');
@@ -1746,6 +1829,7 @@ try {
     wmsPackRes,
     caseDryPt,
     eurRetailPt,
+    afterSnapOnDrag,
     afterZeroLoadDrag,
     bumpAir: bumpAirAndCleanup.bumpAir,
   };
