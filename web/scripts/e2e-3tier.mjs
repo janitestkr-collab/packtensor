@@ -484,7 +484,12 @@ try {
       wtHas782,
       hasSybilSvg: !!dialog?.querySelector('.sybil-chart'),
       hasSybilScopeAboveFold: !!dialog?.querySelector('.sybil-scope-note'),
-      hasHonestNetuid: aboveText.includes('No live NetUID yet'),
+      hasHonestNetuid:
+        aboveText.includes('NetUID 730 · test.finney') &&
+        txt.includes('NetUID 730 (test.finney)') &&
+        txt.includes('8,674,015') &&
+        txt.includes('WeightsRevealed') &&
+        txt.includes('0xff42b696'),
       attackChipCount: dialog?.querySelectorAll('.attack-chip-btn').length ?? 0,
       initiallyCollapsed,
       expandedOpen,

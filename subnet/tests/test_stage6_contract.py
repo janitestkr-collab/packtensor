@@ -1,4 +1,5 @@
 """Stage 6 equipment contract and independent numerical checks."""
+import hashlib
 import json
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from packtensor.erp import law_results
 from packtensor.protocol import validate
 from packtensor.vehicle_dynamics import bridge_limit_lb
 from packtensor.verifier import verify
+from scripts import testnet_deploy as deploy
 
 EXPORTS = Path(__file__).parents[1]/"exports"
 VECTORS = json.loads((EXPORTS/"verifier_vectors.json").read_bytes())
@@ -113,9 +115,31 @@ def test_fhwa_table_halfway_and_neighbors():
         assert bridge_limit_lb(**v["inputs"]) == v["expected"]
 
 
+def test_live_netuid_730_receipt():
+    # Offline verification against the independently checked test.finney receipt.
+    # bind_onchain in dry-run mode validates both hashes per step and the UTC binding.
+    live = deploy.bind_onchain(EXPORTS, dry_run=True)["onchain_live"]
+    proof = json.loads((EXPORTS/"onchain_proof.json").read_bytes())
+    deploy.assert_no_secrets(live)
+    deploy.assert_no_secrets(proof)
+    assert live.keys() == deploy._proof_summary(proof).keys() | {"verified_at_utc"}
+    assert live["netuid"] == proof["netuid"] == 730
+    assert proof["mode"] == "hash-reveal" and proof["source"] == "live-runtime"
+    commit, reveal = proof["steps"]
+    assert commit["block_number"] < reveal["block_number"] == live["finalized_block"] == 8674015
+    assert live["extrinsic_hashes"] == [commit["extrinsic_hash"], reveal["extrinsic_hash"]]
+    assert live["uid_count"] == 4 and proof["validator_uid"] == 0
+    assert sorted(proof["weights_readback"]) == [[1, 65535], [2, 65535]]
+    # Pin the complete public receipt, including both block and extrinsic hashes.
+    canonical = json.dumps(proof, sort_keys=True, separators=(",", ":")).encode()
+    assert hashlib.sha256(canonical).hexdigest() == (
+        "6eaa66a116d6a4a70f4992043385cf1f876ab9da2568ec42d804644a6c22acf3"
+    )
+
+
 def test_policy_and_local_replay_boundary():
     data = json.loads((EXPORTS/"epochs.json").read_bytes())
-    assert data["onchain_live"] is None and data["signed"] is data["broadcast"] is False
+    assert data["signed"] is data["broadcast"] is False
     assert all(e["weights_plan"]["broadcast"] is False for e in data["epochs"])
     attack = data["attacks"]["hazmat_segregation"]
     policy = data["hazmat_policy"]

@@ -1,0 +1,69 @@
+{
+  "steps": [
+    {
+      "call_module": "SubtensorModule",
+      "call_function": "commit_weights",
+      "call_index": "0x0760",
+      "scale_bytes": 36,
+      "decoded_roundtrip_ok": true,
+      "signer": "5FyRRgEzZj34TaJcPo7i8nR6fyGbK4sh5b3HWafojYdW5xHR",
+      "principal_rao": 0,
+      "estimated_fee_rao": 0,
+      "block_hash": "0xf0651d0affe27c869f6756468b532db28ee109f7163447cb8f3a456da661930a",
+      "extrinsic_hash": "0x3189edbba6c7d87a4bd01f65f2dea9e6add45af7b7f78fd8b0b3e35b528f8fef",
+      "block_number": 8673840,
+      "event": "WeightsCommitted",
+      "attributes": [
+        "5FyRRgEzZj34TaJcPo7i8nR6fyGbK4sh5b3HWafojYdW5xHR",
+        730,
+        "0x5c93dd50a35e1896d5694e6ad17e7ab9cb6f1cb8ebd08e855925bcc09bd53137"
+      ]
+    },
+    {
+      "call_module": "SubtensorModule",
+      "call_function": "reveal_weights",
+      "call_index": "0x0761",
+      "scale_bytes": 39,
+      "decoded_roundtrip_ok": true,
+      "signer": "5FyRRgEzZj34TaJcPo7i8nR6fyGbK4sh5b3HWafojYdW5xHR",
+      "principal_rao": 0,
+      "estimated_fee_rao": 0,
+      "block_hash": "0x6dc47e2ff7b7bc086d66bf8876bdcc9ad3c771863654efd0c324b2a8544e1ee4",
+      "extrinsic_hash": "0xff42b69657d02aab0af86a5ac67b5c3fb3844be9fec4c4cdacd0b497639118f9",
+      "block_number": 8674015,
+      "event": "WeightsRevealed",
+      "attributes": [
+        "5FyRRgEzZj34TaJcPo7i8nR6fyGbK4sh5b3HWafojYdW5xHR",
+        730,
+        "0x5c93dd50a35e1896d5694e6ad17e7ab9cb6f1cb8ebd08e855925bcc09bd53137"
+      ]
+    }
+  ],
+  "completed": true,
+  "network": "test.finney",
+  "genesis": "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105",
+  "netuid": 730,
+  "version": 4,
+  "scenario_index": 2,
+  "epoch": 4,
+  "source": "live-runtime",
+  "validator_uid": 0,
+  "miner_uids": {
+    "B": 2,
+    "C": 1,
+    "A": 3
+  },
+  "weights_readback": [
+    [
+      2,
+      65535
+    ],
+    [
+      1,
+      65535
+    ]
+  ],
+  "signed": true,
+  "broadcast": true,
+  "mode": "hash-reveal"
+}

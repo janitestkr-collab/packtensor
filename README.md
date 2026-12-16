@@ -40,9 +40,24 @@ PackTensor is a deterministic, physics-verified Bittensor subnet where competing
 - **Interactive 3D CAD Tools (`web/`):**
   - Direct 3D mouse crate drag-and-drop (`Edit` mode: `40 mm` magnetic snap, `R` `90°` rotate, `Ctrl+Z/Y` undo/redo, `Auto-Fix`, CSV/JSON forklift plan export), 5 real ISO/US container sizes (`20ft Std` · `40ft Std` · `40ft HC` · `40ft Reefer` · `53ft Van`), live custom box / EDI 204 / Shopify / WMS CSV sandbox, and live 60fps 3D `Drive Sim` & `Compare` modes.
 - **Automated Verification:**
-  - `pytest` (`subnet/`): **`273/273 PASS`**
+  - `pytest` (`subnet/`): **`274/274 PASS`**
   - Python ↔ TypeScript parity (`web/`): **`69/69` verifier + `3/3` carbon + `3/3` bridge + `3/3` Stage 6 regression + `36/36` epoch/SHA-256 PASS**
   - `tsc --noEmit` & `vite build`: **0 errors** · `hallmark sloplint`: **0 FAIL / 0 REFLEX / 0 WARN** · 3-Tier Live Chrome E2E (`1440×900`, `390×844`, `360×800`): **3/3 PASS**
+
+---
+
+### Live Bittensor Testnet (`test.finney`) — NetUID 730 Finalized Proof
+
+Live `wss://test.finney.opentensor.ai:443` deployment completed and bound into `epochs.json` (`onchain_live`, SHA-256 `d3b670251dc1c86ab63710ecfd6adf4e7c6394c754b2acd153803b26349d1c32`, Validator UID `0` + 3 distinct Miner UIDs `1`–`3`, 1 finalized commit-reveal epoch):
+
+| Step | Extrinsic / Event | Block | Proof / Details |
+| :--- | :--- | :---: | :--- |
+| Subnet Registration | `SubtensorModule.register_network` (`NetworkAdded`) | `#8,672,920` | NetUID `730` · `0x24f2d6a806959f11941212f16bc761ddcde4af309f8ce1be7648403fb5f1a40f` |
+| Subnet Activation | `SubtensorModule.start_call` (`FirstEmissionBlockNumberSet`) | `#8,672,940` | NetUID `730` · `0x4d83557c414866d123fb93540eea3f6ac432f44bff1d946a2158c9e58a97a19d` |
+| Validator Stake | `SubtensorModule.add_stake` (`StakeAdded`) | `#8,672,944` | UID `0` · `0xea3e6cbe61823cee357c451ead241ff613f058ad782bd61ecaa13dc3ad66e035` |
+| Miner Registrations | `SubtensorModule.burned_register` (UID `1`–`3`) | `#8,673,812` / `#8,673,816` / `#8,673,821` | 3 distinct miner hotkeys (Miner C=UID `1`, Miner B=UID `2`, Miner A=UID `3`) |
+| Commit Weights | `SubtensorModule.commit_weights` (`WeightsCommitted`) | `#8,673,840` | `0x3189edbba6c7d87a4bd01f65f2dea9e6add45af7b7f78fd8b0b3e35b528f8fef` |
+| Reveal Weights | `SubtensorModule.reveal_weights` (`WeightsRevealed`) | `#8,674,015` | `0xff42b69657d02aab0af86a5ac67b5c3fb3844be9fec4c4cdacd0b497639118f9` · readback `[(2, 65535), (1, 65535)]` |
 
 ---
 
@@ -65,7 +80,7 @@ Full subnet architecture, distributed multi-process validator/miner protocol, co
 ### Local Development
 
 ```bash
-# 1. Run Python subnet test suite (236 tests)
+# 1. Run Python subnet test suite (274 tests)
 cd subnet
 pip install -r requirements.txt
 pytest -q
@@ -78,5 +93,5 @@ npm run dev
 ```
 
 ### Scope & Testnet Status (Honest Disclosure)
-- **Live Testnet (`test.finney`)**: `subnet/scripts/testnet_deploy.py` is verified against live `wss://test.finney.opentensor.ai:443` (`--status` and `--dry-run` 7/7 SCALE-encoded extrinsics validated with `signed=false, broadcast=false`). Live NetUID registration (`--execute --confirm-live-testnet`) is pending faucet `testTAO` funding; `epochs.json` honestly records `onchain_live: null` until funded and executed.
+- **Live Testnet (`test.finney`)**: PackTensor is registered and finalized live on `wss://test.finney.opentensor.ai:443` as **NetUID `730`** (`#8,672,920` register, `#8,672,940` activate, `#8,672,944` stake, `#8,673,812`/`#8,673,816`/`#8,673,821` miner UIDs `1`–`3`, `#8,673,840` `WeightsCommitted`, `#8,674,015` `WeightsRevealed` `0xff42b696...`). The live finalized proof is bound into `subnet/exports/epochs.json` and mirrored verbatim into `web/src/data/epochs.json` (SHA-256 `d3b670251dc1c86ab63710ecfd6adf4e7c6394c754b2acd153803b26349d1c32`, 4 UIDs, 1 finalized epoch).
 - **Engineering Scope**: All physical checks, vehicle dynamics, EPA/GLEC carbon estimates, and crosswind/grade advisories are deterministic engineering models for optimization benchmarking and do not constitute carrier-audited Scope 3 or DOT/FMCSA road-safety certifications.

@@ -350,6 +350,11 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                   className={`proof-netuid-tag ${
                     onchainLive ? 'proof-netuid-tag--live' : ''
                   }`}
+                  title={
+                    onchainLive
+                      ? `Finalized on ${onchainLive.network} at block #${onchainLive.finalized_block.toLocaleString()} (${onchainLive.uid_count} UIDs, ${onchainLive.epochs_finalized} epoch)`
+                      : undefined
+                  }
                 >
                   {onchainLive
                     ? `NetUID ${onchainLive.netuid} · ${onchainLive.network}`
@@ -702,30 +707,54 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                         {onchainLive.finalized_block.toLocaleString()}
                       </span>
                       <span className="proof-status proof-status--emerald mono">
-                        {onchainLive.uid_count} UIDs, {onchainLive.epochs_finalized} Epoch
+                        {onchainLive.uid_count} UIDs (0 to {Math.max(0, onchainLive.uid_count - 1)}),{' '}
+                        {onchainLive.epochs_finalized}{' '}
+                        {onchainLive.epochs_finalized === 1 ? 'Epoch' : 'Epochs'} (WeightsRevealed)
                       </span>
                     </div>
                     {onchainLive.extrinsic_hashes.length > 0 && (
                       <div className="onchain-live-card__hashes">
-                        {onchainLive.extrinsic_hashes.map((hash, idx) => (
-                          <div key={hash} className="onchain-hash-row mono">
-                            <span title={hash}>
-                              tx #{idx + 1} {shortHash(hash, 10, 8)}
-                            </span>
-                            <button
-                              type="button"
-                              className="inline-copy-btn"
-                              aria-label={`Copy extrinsic hash ${idx + 1}`}
-                              onClick={() => copyText(`tx-${idx}`, hash)}
-                            >
-                              {copiedKey === `tx-${idx}` ? (
-                                <Check size={11} aria-hidden="true" />
-                              ) : (
-                                <Copy size={11} aria-hidden="true" />
-                              )}
-                            </button>
-                          </div>
-                        ))}
+                        {onchainLive.extrinsic_hashes.map((hash, idx) => {
+                          const txLabel =
+                            onchainLive.extrinsic_hashes.length === 2
+                              ? idx === 0
+                                ? 'commit_weights'
+                                : `reveal_weights (#${onchainLive.finalized_block.toLocaleString()})`
+                              : `tx #${idx + 1}`;
+                          return (
+                            <div key={hash} className="onchain-hash-row mono">
+                              <span title={hash}>
+                                {txLabel} {shortHash(hash, 10, 8)}
+                              </span>
+                              <button
+                                type="button"
+                                className="inline-copy-btn"
+                                aria-label={`Copy ${txLabel} extrinsic hash`}
+                                onClick={() => copyText(`tx-${idx}`, hash)}
+                              >
+                                {copiedKey === `tx-${idx}` ? (
+                                  <Check size={11} aria-hidden="true" />
+                                ) : (
+                                  <Copy size={11} aria-hidden="true" />
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {copyFallback?.key.startsWith('tx-') && (
+                      <div className="copy-fallback">
+                        <span className="copy-fallback__hint">
+                          Clipboard unavailable, select and copy:
+                        </span>
+                        <input
+                          className="copy-fallback__input mono"
+                          type="text"
+                          readOnly
+                          value={copyFallback.text}
+                          onFocus={(e) => e.currentTarget.select()}
+                        />
                       </div>
                     )}
                   </div>

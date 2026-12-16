@@ -1,0 +1,74 @@
+{
+  "steps": [
+    {
+      "call_module": "SubtensorModule",
+      "call_function": "register_network",
+      "call_index": "0x073b",
+      "scale_bytes": 34,
+      "decoded_roundtrip_ok": true,
+      "signer": "5EFeaqnaWgs72V9vsJE33Pu3wfqqEXfz5tVB8Dgt4Ug6fnzx",
+      "principal_rao": 1000000000,
+      "estimated_fee_rao": 1731778,
+      "block_hash": "0x13e6236e12cbd0688ce757b24d2286a731ae94b65d3880013545179a83462b48",
+      "extrinsic_hash": "0x24f2d6a806959f11941212f16bc761ddcde4af309f8ce1be7648403fb5f1a40f",
+      "block_number": 8672920,
+      "event": "NetworkAdded",
+      "attributes": [
+        730,
+        1
+      ]
+    },
+    {
+      "call_module": "SubtensorModule",
+      "call_function": "start_call",
+      "call_index": "0x075c",
+      "scale_bytes": 4,
+      "decoded_roundtrip_ok": true,
+      "signer": "5EFeaqnaWgs72V9vsJE33Pu3wfqqEXfz5tVB8Dgt4Ug6fnzx",
+      "principal_rao": 0,
+      "estimated_fee_rao": 172343,
+      "block_hash": "0x341fe222eb7f23d4a8dfce5524525706cd9febba959f97e2c05488a5f92822b9",
+      "extrinsic_hash": "0x4d83557c414866d123fb93540eea3f6ac432f44bff1d946a2158c9e58a97a19d",
+      "block_number": 8672940,
+      "event": "FirstEmissionBlockNumberSet",
+      "attributes": [
+        730,
+        8672941
+      ]
+    },
+    {
+      "call_module": "SubtensorModule",
+      "call_function": "add_stake",
+      "call_index": "0x0702",
+      "scale_bytes": 44,
+      "decoded_roundtrip_ok": true,
+      "signer": "5EFeaqnaWgs72V9vsJE33Pu3wfqqEXfz5tVB8Dgt4Ug6fnzx",
+      "principal_rao": 100000000,
+      "estimated_fee_rao": 831472,
+      "block_hash": "0x0307197b98c8d36d3320e31907abe8e02bd93d8e060e1451a40f6fbbf0628403",
+      "extrinsic_hash": "0xea3e6cbe61823cee357c451ead241ff613f058ad782bd61ecaa13dc3ad66e035",
+      "block_number": 8672944,
+      "event": "StakeAdded",
+      "attributes": [
+        "5EFeaqnaWgs72V9vsJE33Pu3wfqqEXfz5tVB8Dgt4Ug6fnzx",
+        "5FyRRgEzZj34TaJcPo7i8nR6fyGbK4sh5b3HWafojYdW5xHR",
+        100000000,
+        173754751124,
+        730,
+        50354
+      ]
+    }
+  ],
+  "completed": false,
+  "network": "test.finney",
+  "genesis": "0x8f9cf856bf558a14440e75569c9e58594757048d7b3a84b5d25f6bd978263105",
+  "netuid": 730,
+  "version": 4,
+  "scenario_index": 2,
+  "epoch": 4,
+  "source": "live-runtime",
+  "validator_uid": 0,
+  "initial_balance_rao": 10000000000,
+  "balance_rao": 8897264407,
+  "runtime_proof": "live_deploy_runtime_proof.json"
+}

@@ -3959,10 +3959,15 @@
   }
 
   .proof-netuid-tag--live {
-    color: var(--emerald);
-    border-color: var(--emerald-border);
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--emerald-border);
     background-color: var(--emerald-soft);
+    color: var(--emerald);
     font-weight: 600;
+    white-space: nowrap;
   }
 
   .miner-cli-block {

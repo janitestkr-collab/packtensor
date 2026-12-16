@@ -46826,7 +46826,18 @@
       }
     }
   ],
-  "onchain_live": null,
+  "onchain_live": {
+    "netuid": 730,
+    "network": "test.finney",
+    "finalized_block": 8674015,
+    "extrinsic_hashes": [
+      "0x3189edbba6c7d87a4bd01f65f2dea9e6add45af7b7f78fd8b0b3e35b528f8fef",
+      "0xff42b69657d02aab0af86a5ac67b5c3fb3844be9fec4c4cdacd0b497639118f9"
+    ],
+    "uid_count": 4,
+    "epochs_finalized": 1,
+    "verified_at_utc": "2026-12-16T14:47:25.987490+00:00"
+  },
   "signed": false,
   "broadcast": false,
   "hazmat_policy": {

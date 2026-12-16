@@ -1323,7 +1323,9 @@ export const App: React.FC = () => {
 
   const finneyTitle =
     finney.status === 'live' && finney.blockNumber
-      ? `Live ${DEFAULT_DATASET.chain.source} head #${finney.blockNumber.toLocaleString()} (RPC head only). Click for Verification Proof.`
+      ? DEFAULT_DATASET.onchainLive
+        ? `Live ${DEFAULT_DATASET.chain.source} head #${finney.blockNumber.toLocaleString()} · NetUID ${DEFAULT_DATASET.onchainLive.netuid} finalized #${DEFAULT_DATASET.onchainLive.finalized_block.toLocaleString()}. Click for Verification Proof.`
+        : `Live ${DEFAULT_DATASET.chain.source} head #${finney.blockNumber.toLocaleString()} (RPC head only). Click for Verification Proof.`
       : finney.status === 'connecting'
         ? `Connecting to ${DEFAULT_DATASET.chain.source} RPC… Click for Verification Proof.`
         : `Offline local replay snapshot (${shortHash(DEFAULT_DATASET.chain.blockHash, 8, 6)}). Click for Verification Proof.`;
