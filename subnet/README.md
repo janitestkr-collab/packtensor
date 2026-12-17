@@ -1,5 +1,20 @@
 # PackTensor engine
 
+## Verification & Portfolio-v1 Summary
+
+Run from `subnet/` with Python 3.12 and single-threaded BLAS (`OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1`):
+
+    python -m pytest -q
+    python -m packtensor.benchmark_suite --check
+    python -m packtensor.replay_portfolio --check exports/portfolio_v1/index.json
+    python examples/portfolio_guest.py --self-test
+
+- **Test suite (`335/335 PASS`):** `307` prior (`268` direct + `39` mocked-wallet/signature, including `30` adversarial defense regressions in `tests/test_adversarial_gaming_defense.py` and `3` benchmark suite checks in `tests/test_competitive_benchmark.py`) + `28` new `portfolio-v1` tests (`tests/test_bounds.py`, `tests/test_portfolio.py`, `tests/test_season.py`).
+- **23-order benchmark (`benchmark_suite --check`, SHA-256 `a295af8820bff6a7acd8e12674fec5dc2c1eb0a395d601bd0ef98b7dd0e0f803`):** `Beam+LNS` vs `FFD` `7W/16T/0L` (`-7` bins), vs `BFD` `6W/17T/0L` (`-6`), vs `EP-Greedy` `4W/19T/0L` (`-4`; all 3 synthetic truck scenarios tie `EP-Greedy`). `SA+EP` vs `FFD` `5/18/0`, vs `BFD` `4/19/0`, vs `EP-Greedy` `2/21/0`. Single-bin `verify()` pooled median is `0.404300 ms` across `4,284` warm calls (`3/115` solver-instance medians `>= 1 ms`), reported separately from full-order solve time (`1.184–135.547 ms`).
+- **`portfolio-v1` offline 30-seed pilot (`exports/portfolio_v1/`, `FIXTURE`, `signed=false`, `broadcast=false`):** `354/360` (`98.33%`) comparable orders (`FFD: 1`, `BFD: 3`, `EP-Greedy: 2` failures), `192/354` mathematically proven minimum (`U == LB`), `P0 528 -> Portfolio 527` trucks (`354/354` match vs centralized single-host union), `1/30` positive round (seed 28 case 5: `2 -> 1` truck, `U = LB = 1`, `UID 2 q = 65535`), `29/30` abstained rounds (`ABSTAIN`), `0` non-example multi-pattern cooperative orders -> honestly **`FROZEN_OFFLINE`** (never broadcast to NetUID 730).
+- **Mandatory synthetic 6-box witness (`fixture_6box.json`, `FIXTURE`, excluded from pilot/chain samples):** `[6,5,3,2,2,2]x1000 mm` in `10000x1000x1000 mm` gives `b = 3`, `B({B}) = B({C}) = 3`, `U = LB = 2` (`Minimum proven under this model`), `phi_B = phi_C = 1/2`, `phi_A = 0`, `Delta_B = Delta_C = 1`.
+- **Evidence tiers:** `FIXTURE` (unsigned), `REPLAY` (sr25519 transcript verified offline), `ANCHORED` (hash-reveal chain events + storage readback verified). Historical `v1` NetUID 730 `#8,673,840 -> #8,674,015` is not retroactively linked to `portfolio-v1`.
+
 ## Quickstart
 
     python -m pip install -r requirements.txt

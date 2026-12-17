@@ -26,6 +26,7 @@ import {
   formatCargoBadgeDetail,
 } from '../src/engine/cargoSafety.ts';
 import { recomputeCommitHash, recomputeCanonicalGeometryHash } from '../src/engine/cryptoProof.ts';
+import { runPortfolioParityTests } from '../src/lib/portfolio.test.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const vectorsPath = resolve(__dirname, '../../subnet/exports/verifier_vectors.json');
@@ -933,6 +934,44 @@ if (epochs.attacks?.hazmat_segregation) {
 
 console.log(`Epoch Floor-DAG, Road/Grade, Bridge, Carbon, Hazmat, Attack & SHA-256 Checks: ${epochChecksPassed}/${epochChecksPassed + epochChecksFailed} PASS`);
 
-if (failed > 0 || carbonFailed > 0 || bridgeFailed > 0 || stage6Failed > 0 || epochChecksFailed > 0) {
+// Portfolio-v1 BigInt DP, Dual-Grid Bounds, Shapley, Quantization, SHA-256 & Mirror Parity Checks
+let portfolioFailed = 0;
+let portfolioPassed = 0;
+{
+  const subnetPortDir = resolve(__dirname, '../../subnet/exports/portfolio_v1');
+  const webPortDir = resolve(__dirname, '../src/data/portfolio_v1');
+  const mirroredFiles = [
+    'index.json',
+    'policy.json',
+    'fixture_6box.json',
+    'pilot_summary.json',
+    'rounds/round_00.json',
+    'rounds/round_28.json',
+  ];
+  for (const rel of mirroredFiles) {
+    const subRaw = readFileSync(resolve(subnetPortDir, rel));
+    const webRaw = readFileSync(resolve(webPortDir, rel));
+    const sSha = createHash('sha256').update(subRaw).digest('hex');
+    const wSha = createHash('sha256').update(webRaw).digest('hex');
+    if (sSha !== wSha) {
+      console.error(`  [FAIL] portfolio_v1 mirror mismatch for ${rel}: subnet=${sSha} vs web=${wSha}`);
+      portfolioFailed++;
+    } else {
+      portfolioPassed++;
+    }
+  }
+  const fixture6Box = JSON.parse(readFileSync(resolve(webPortDir, 'fixture_6box.json'), 'utf8'));
+  const round00 = JSON.parse(readFileSync(resolve(webPortDir, 'rounds/round_00.json'), 'utf8'));
+  const round28 = JSON.parse(readFileSync(resolve(webPortDir, 'rounds/round_28.json'), 'utf8'));
+  const summary = await runPortfolioParityTests({
+    fixture6Box,
+    pilotRounds: [round00, round28],
+  });
+  portfolioPassed += summary.passed;
+  portfolioFailed += summary.failed;
+  console.log(`Portfolio-v1 BigInt DP, Bounds, Shapley, Corrupt Rejection & Mirror Parity: ${portfolioPassed}/${portfolioPassed + portfolioFailed} PASS`);
+}
+
+if (failed > 0 || carbonFailed > 0 || bridgeFailed > 0 || stage6Failed > 0 || epochChecksFailed > 0 || portfolioFailed > 0) {
   process.exit(1);
 }

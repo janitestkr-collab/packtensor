@@ -76,6 +76,7 @@ import {
   StructuralStressSnapshot,
 } from './components/ContainerArena3D';
 import { CompanionCard, CompanionMode } from './components/CompanionCard';
+import { ContributionReplay } from './components/ContributionReplay';
 import { EpochProofDrawer } from './components/EpochProofDrawer';
 import { ErpPlanDrawer } from './components/ErpPlanDrawer';
 import {
@@ -194,6 +195,7 @@ export const App: React.FC = () => {
   const [hoveredBox, setHoveredBox] = useState<PlacedBox | null>(null);
   const [proofOpen, setProofOpen] = useState<boolean>(false);
   const [erpPlanOpen, setErpPlanOpen] = useState<boolean>(false);
+  const [portfolioOpen, setPortfolioOpen] = useState<boolean>(false);
   const [loadingStepLimit, setLoadingStepLimit] = useState<number | null>(null);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState<boolean>(false);
   const [companionOverride, setCompanionOverride] = useState<CompanionMode | null>(null);
@@ -1501,6 +1503,17 @@ export const App: React.FC = () => {
         <div className="top-bar__right">
           <button
             type="button"
+            className="portfolio-btn"
+            aria-expanded={portfolioOpen}
+            title="Open Portfolio Counterfactual Replay and Lower-Bound Proof"
+            onClick={() => setPortfolioOpen(true)}
+          >
+            <Scale size={13} aria-hidden="true" />
+            <span>Portfolio</span>
+          </button>
+
+          <button
+            type="button"
             className="erp-plan-btn"
             aria-expanded={erpPlanOpen}
             title="Open step-by-step Forklift Loading Plan and Real ERP Sandbox"
@@ -1546,7 +1559,7 @@ export const App: React.FC = () => {
           cameraResetNonce={cameraResetNonce}
           cameraFocusZone={cameraFocusZone}
           cameraFocusNonce={cameraFocusNonce}
-          proofOpen={proofOpen || erpPlanOpen}
+          proofOpen={proofOpen || erpPlanOpen || portfolioOpen}
           selectedBoxId={liveSelectedBox?.id ?? null}
           activeStepBoxId={activeStepBoxId}
           driveSim={driveSimConfig}
@@ -2328,6 +2341,17 @@ export const App: React.FC = () => {
         finney={finney}
         activeAttack={resolvedAttack}
         onInspectAttack={handleInspectAttackFromDrawer}
+        onOpenPortfolio={() => {
+          setProofOpen(false);
+          setPortfolioOpen(true);
+        }}
+      />
+
+      {/* Native <dialog> Portfolio-v1 Counterfactual & Dual-Grid Lower-Bound Replay */}
+      <ContributionReplay
+        open={portfolioOpen}
+        onClose={() => setPortfolioOpen(false)}
+        onchainLive={DEFAULT_DATASET.onchainLive}
       />
 
       {/* Native <dialog> Forklift Loading Plan, Vehicle & Physics, & Real ERP Sandbox Sheet */}

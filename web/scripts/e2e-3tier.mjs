@@ -1922,6 +1922,100 @@ try {
   assert(copyRes.before === 'Copy' && (copyRes.after === 'Copied' || copyRes.fallbackVisible), 'Copy command failed');
   report.pass2_meso.copyCommand = copyRes;
 
+  // 9. Portfolio-v1 Counterfactual Replay ("Remove -> truck comes back / Restore -> Minimum Proven U=LB")
+  const portfolioOpen = await cdp.eval(`(async () => {
+    document.querySelector('.portfolio-btn')?.click();
+    await new Promise(r => setTimeout(r, 700));
+    const dialog = document.querySelector('dialog.portfolio-dialog');
+    const txt = dialog?.textContent ?? '';
+    const truckCountBefore = dialog?.querySelectorAll('.portfolio-truck-card').length ?? 0;
+    const lockedBefore = dialog?.querySelector('.portfolio-locked-strip')?.textContent?.trim() ?? '';
+    return {
+      isOpen: dialog?.open ?? false,
+      hasLocalMatch: txt.includes('Local match (Fixture'),
+      has3to2: txt.includes('3 to 2 Trucks'),
+      hasMinimumProven: txt.includes('Minimum proven under this model'),
+      hasSyntheticMark: txt.includes('Synthetic Example'),
+      truckCountBefore,
+      lockedBefore,
+    };
+  })()`);
+  assert(
+    portfolioOpen.isOpen &&
+      portfolioOpen.hasLocalMatch &&
+      portfolioOpen.has3to2 &&
+      portfolioOpen.hasMinimumProven &&
+      portfolioOpen.hasSyntheticMark &&
+      portfolioOpen.truckCountBefore === 2,
+    `Portfolio initial state failed: ${JSON.stringify(portfolioOpen)}`,
+  );
+  report.screenshots.push(await cdp.screenshot('preview-portfolio-full.png'));
+
+  const portfolioCounterfactual = await cdp.eval(`(async () => {
+    const dialog = document.querySelector('dialog.portfolio-dialog');
+    // Click Remove on UID 2 (Miner B)
+    const rows = [...(dialog?.querySelectorAll('.portfolio-miner-row') ?? [])];
+    const rowB = rows.find(r => r.textContent?.includes('UID 2'));
+    rowB?.querySelector('.portfolio-toggle-btn')?.click();
+    await new Promise(r => setTimeout(r, 250));
+    const txtRemoved = dialog?.textContent ?? '';
+    const truckCountRemoved = dialog?.querySelectorAll('.portfolio-truck-card').length ?? 0;
+    const lockedDuringRemoval = dialog?.querySelector('.portfolio-locked-strip')?.textContent?.trim() ?? '';
+    return {
+      has3to3: txtRemoved.includes('3 to 3 Trucks'),
+      hasTruckReturned: txtRemoved.includes('+1 truck returned'),
+      truckCountRemoved,
+      lockedDuringRemoval,
+    };
+  })()`);
+  assert(
+    portfolioCounterfactual.has3to3 &&
+      portfolioCounterfactual.hasTruckReturned &&
+      portfolioCounterfactual.truckCountRemoved === 3 &&
+      portfolioCounterfactual.lockedDuringRemoval === portfolioOpen.lockedBefore,
+    `Portfolio counterfactual removal failed: ${JSON.stringify(portfolioCounterfactual)}`,
+  );
+  report.screenshots.push(await cdp.screenshot('preview-portfolio-removed.png'));
+
+  const portfolioRestoreAndPilot = await cdp.eval(`(async () => {
+    const dialog = document.querySelector('dialog.portfolio-dialog');
+    dialog?.querySelector('.portfolio-restore-all-btn')?.click();
+    await new Promise(r => setTimeout(r, 200));
+    const restoredTxt = dialog?.textContent ?? '';
+    const restoredMinProven = restoredTxt.includes('3 to 2 Trucks') && restoredTxt.includes('Minimum proven under this model');
+
+    // Switch to Pilot Round 28 (Win) and verify 2 to 1 Truck + LB=1
+    const presetBtns = [...(dialog?.querySelectorAll('.portfolio-preset-btn') ?? [])];
+    const r28Btn = presetBtns.find(b => b.textContent?.includes('Pilot Round 28'));
+    r28Btn?.click();
+    await new Promise(r => setTimeout(r, 650));
+    const r28Txt = dialog?.textContent ?? '';
+    const r28Ok = r28Txt.includes('2 to 1 Truck') && r28Txt.includes('Minimum proven under this model') && r28Txt.includes('UID 2: 65535');
+
+    // Switch to Pilot Round 00 (Abstain) and verify ABSTAIN
+    const r00Btn = presetBtns.find(b => b.textContent?.includes('Pilot Round 00'));
+    r00Btn?.click();
+    await new Promise(r => setTimeout(r, 650));
+    const r00Txt = dialog?.textContent ?? '';
+    const r00Ok = r00Txt.includes('ABSTAIN') && r00Txt.includes('No weights broadcast');
+
+    dialog?.querySelector('.proof-close-btn')?.click();
+    await new Promise(r => setTimeout(r, 200));
+    return { restoredMinProven, r28Ok, r00Ok, closed: !(dialog?.open ?? false) };
+  })()`);
+  assert(
+    portfolioRestoreAndPilot.restoredMinProven &&
+      portfolioRestoreAndPilot.r28Ok &&
+      portfolioRestoreAndPilot.r00Ok &&
+      portfolioRestoreAndPilot.closed,
+    `Portfolio restore/pilot rounds failed: ${JSON.stringify(portfolioRestoreAndPilot)}`,
+  );
+  report.pass2_meso.portfolioReplay = {
+    portfolioOpen,
+    portfolioCounterfactual,
+    portfolioRestoreAndPilot,
+  };
+
   // =========================================================================
   // PASS 3: MICRO / ADVERSARIAL (Keyboard Enter/Tab/Escape on dialogs, XSS, Offline RPC, Multi-Viewport)
   // =========================================================================

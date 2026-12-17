@@ -104,12 +104,14 @@ def settle(row):
 
 
 class Validator:
-    def __init__(self, key, nodes, timeout=8):
+    def __init__(self, key, nodes, timeout=8, *, transport=None, record_transcript=False):
         if (not 1 <= len(nodes) <= 64 or len({p.uid for p in nodes}) != len(nodes)
                 or len({p.address for p in nodes} | {key.ss58_address}) != len(nodes)+1
                 or not math.isfinite(timeout) or not 0 < timeout <= 25):
             raise ValueError("invalid roster or phase timeout")
         self.key, self.nodes, self.timeout = key, nodes, timeout
+        self.transport = transport or exchange
+        self.record_transcript = bool(record_transcript)
 
     async def run(self, m):
         validate(m)
@@ -119,6 +121,7 @@ class Validator:
         order = []
         row = dict(manifest=m, nonce=nonce, challenge=cid, miners=miners, commit_order=order,
                    started_at=int(time.time()), phase_timeout_s=self.timeout)
+        transcript_packets = {} if self.record_transcript else None
 
         async def round_trip(phase, peer, start):
             record = miners[str(peer.uid)]
@@ -131,7 +134,9 @@ class Validator:
                 record["reveal_nonce"] = token
             try:
                 packet = sign(self.key, phase, request)
-                response = await exchange(peer, phase, packet)
+                if transcript_packets is not None:
+                    transcript_packets.setdefault(str(peer.uid), {})[phase + "_request"] = packet
+                response = await self.transport(peer, phase, packet)
                 check_reply(peer, phase, response, cid, token)
                 if time.perf_counter() - start >= self.timeout:
                     raise TimeoutError()
@@ -160,6 +165,10 @@ class Validator:
 
         await phase("commit", self.nodes)
         row["closed_at_ns"] = time.time_ns()
+        pre_close_seals = (
+            {str(uid): miners[str(uid)]["commit"]["data"]["commit"] for uid in order}
+            if self.record_transcript else None
+        )
         await phase("reveal", [p for p in self.nodes if p.uid in order])
         results = settle(row)
         scores = []
@@ -176,6 +185,23 @@ class Validator:
             scores.append(r["score"])
         row["weights"] = dict(zip(miners, yuma([scores], [1])))
         row["abstained"] = not any(scores)
+        if self.record_transcript:
+            row["transcript"] = {
+                "validator_address": self.key.ss58_address,
+                "roster_snapshot": [
+                    {"uid": p.uid, "address": p.address} for p in self.nodes
+                ],
+                "commit_order": list(order),
+                "pre_close_seals": pre_close_seals,
+                "requests": transcript_packets,
+                "status_by_uid": {
+                    str(p.uid): {
+                        "valid": miners[str(p.uid)]["valid"],
+                        "error": miners[str(p.uid)].get("error"),
+                    }
+                    for p in self.nodes
+                },
+            }
         return row
 
 

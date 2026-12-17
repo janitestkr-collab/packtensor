@@ -29,6 +29,7 @@ interface EpochProofDrawerProps {
   finney: FinneyLiveState;
   activeAttack: AttackId;
   onInspectAttack: (attackId: AttackId) => void;
+  onOpenPortfolio?: () => void;
 }
 
 type BenchmarkDatasetKey = 'bed_bpp' | 'wtpack';
@@ -61,6 +62,7 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
   finney,
   activeAttack,
   onInspectAttack,
+  onOpenPortfolio,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -346,6 +348,15 @@ export const EpochProofDrawer: React.FC<EpochProofDrawerProps> = ({
                   <Terminal size={11} aria-hidden="true" />
                   <span>Join as Miner (30s)</span>
                 </button>
+                {onOpenPortfolio && (
+                  <button
+                    type="button"
+                    className="portfolio-drawer-link"
+                    onClick={onOpenPortfolio}
+                  >
+                    <span>Portfolio Proof</span>
+                  </button>
+                )}
                 <span
                   className={`proof-netuid-tag ${
                     onchainLive ? 'proof-netuid-tag--live' : ''
