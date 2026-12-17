@@ -184,7 +184,8 @@ export interface QuantizedWeightsResult {
 export interface BrowserAuditResult {
   ok: boolean;
   error: string | null;
-  evidenceTag: EvidenceTag | 'INVALID';
+  evidenceTag: 'LOCAL_MATCH' | 'INVALID';
+  declaredEvidenceTag: EvidenceTag | 'INVALID';
   verifiedScope: 'LOCAL_MATCH' | 'INVALID';
   scopeLabel: string;
   caseDigestMatch: boolean;
@@ -1133,10 +1134,136 @@ export function evaluateCounterfactualSubset(
   };
 }
 
+const HEX64_RE = /^[0-9a-f]{64}$/;
+const HASH0X_RE = /^0x[0-9a-f]{64}$/;
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
+function hasPopulatedSignedTranscript(
+  transcript: unknown,
+  rosterUids: number[],
+): boolean {
+  if (!isPlainObject(transcript)) return false;
+  if (
+    typeof transcript.validator_address !== 'string' ||
+    transcript.validator_address.length === 0 ||
+    typeof transcript.nonce !== 'string' ||
+    transcript.nonce.length === 0 ||
+    typeof transcript.challenge !== 'string' ||
+    !HEX64_RE.test(transcript.challenge) ||
+    !Array.isArray(transcript.commit_order) ||
+    !Array.isArray(transcript.roster_snapshot) ||
+    transcript.roster_snapshot.length !== rosterUids.length ||
+    !isPlainObject(transcript.pre_close_seals) ||
+    !isPlainObject(transcript.miners)
+  ) {
+    return false;
+  }
+  const miners = transcript.miners;
+  if (Object.keys(miners).length !== rosterUids.length) return false;
+  for (const uid of rosterUids) {
+    const rec = miners[String(uid)];
+    if (!isPlainObject(rec)) return false;
+    if (typeof rec.address !== 'string' || rec.address.length === 0) return false;
+    if (!isPlainObject(rec.commit_request) || Object.keys(rec.commit_request).length === 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function hasPopulatedAnchorRecord(anchor: unknown): boolean {
+  if (!isPlainObject(anchor)) return false;
+  if (
+    typeof anchor.network !== 'string' ||
+    anchor.network.length === 0 ||
+    !Number.isInteger(anchor.netuid) ||
+    typeof anchor.signer !== 'string' ||
+    anchor.signer.length === 0 ||
+    !Number.isInteger(anchor.version_key) ||
+    typeof anchor.r_hex !== 'string' ||
+    !HEX64_RE.test(anchor.r_hex) ||
+    typeof anchor.commit_hash !== 'string' ||
+    !HASH0X_RE.test(anchor.commit_hash) ||
+    !Array.isArray(anchor.salt) ||
+    anchor.salt.length !== 16 ||
+    !anchor.salt.every(
+      (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 65535,
+    )
+  ) {
+    return false;
+  }
+  const ce = anchor.commit_event;
+  const reEv = anchor.reveal_event;
+  const readback = anchor.storage_readback;
+  if (!isPlainObject(ce) || !isPlainObject(reEv) || !isPlainObject(readback)) {
+    return false;
+  }
+  if (
+    ce.success !== true ||
+    reEv.success !== true ||
+    !Number.isInteger(ce.block_number) ||
+    !Number.isInteger(reEv.block_number) ||
+    (reEv.block_number as number) <= (ce.block_number as number) ||
+    typeof ce.block_hash !== 'string' ||
+    !HASH0X_RE.test(ce.block_hash) ||
+    typeof reEv.block_hash !== 'string' ||
+    !HASH0X_RE.test(reEv.block_hash) ||
+    ce.commit_hash !== anchor.commit_hash ||
+    reEv.commit_hash !== anchor.commit_hash
+  ) {
+    return false;
+  }
+  if (
+    readback.block_hash !== reEv.block_hash ||
+    !Array.isArray(readback.weights) ||
+    readback.weights.length === 0
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Top header badge formatter strictly anchored to browser verification scope.
+ * NEVER renders any declared bundle evidence_tag (such as ANCHORED or REPLAY) as a verified badge.
+ */
+export function formatPortfolioHeaderBadge(
+  audit: BrowserAuditResult | null,
+  isExample: boolean,
+): string {
+  if (!audit) return 'Verifying';
+  if (!audit.ok) return 'Unverified bundle';
+  return `Local match — Browser Recompute · ${isExample ? 'Synthetic Example' : 'Offline Pilot'}`;
+}
+
+/**
+ * Explicit unverified disclosure for a bundle's self-declared evidence tag.
+ */
+export function formatDeclaredBundleTagNotice(
+  doc: Pick<PortfolioRoundDoc, 'evidence_tag' | 'signed' | 'broadcast'>,
+): string {
+  return `Declared tag: ${doc.evidence_tag} — unverified in browser; CLI --check required (signed=${String(doc.signed)}, broadcast=${String(doc.broadcast)}).`;
+}
+
+/**
+ * Order selector option formatter: hides raw b/u truck counts while verification is pending or failed.
+ */
+export function formatOrderSelectorOptionLabel(
+  caseData: Pick<PortfolioCaseData, 'case_j' | 'manifest' | 'b' | 'u'>,
+  isVerified: boolean,
+): string {
+  const baseLabel = `Case ${caseData.case_j}: ${caseData.manifest.name}`;
+  if (!isVerified) return baseLabel;
+  return `${baseLabel} (${caseData.b ?? '?'} to ${caseData.u ?? '?'} trucks)`;
+}
+
 /**
  * End-to-end in-browser BigInt verification of a round & selected case.
  * Returns structured failure reason on malformed/corrupted/inconsistent bundles
- * and reports ONLY "Local match" (never promotes unsigned fixtures to Anchored).
+ * and reports ONLY "Local match" (never promotes unsigned or unverified bundles to Anchored).
  */
 export async function verifyPortfolioRoundInBrowser(
   roundDoc: PortfolioRoundDoc,
@@ -1144,7 +1271,7 @@ export async function verifyPortfolioRoundInBrowser(
 ): Promise<BrowserAuditResult> {
   const pythonOnlyNotice =
     'Browser verifies local bundle consistency only ("Local match": BigInt DP, dual-grid LB, Shapley phi, uint16 q, and SHA-256). ' +
-    'sr25519 signatures (REPLAY) and verified chain anchor proofs (ANCHORED) require Python replay_portfolio --check.';
+    'sr25519 signatures (REPLAY) require Python replay_portfolio --check; live ANCHORED verification additionally requires a runtime commitment verifier and external chain verifier (plain --check alone cannot verify live ANCHORED).';
 
   try {
     if (
@@ -1167,34 +1294,6 @@ export async function verifyPortfolioRoundInBrowser(
       throw new Error(`Case index out of range: ${caseIndex}`);
     }
 
-    // Enforce strict evidence-tag vs signed/broadcast/transcript/anchor consistency (P0-01).
-    const allHaveTranscript = roundDoc.cases.every(
-      (cw) => Boolean(cw?.data?.transcript && typeof cw.data.transcript === 'object'),
-    );
-    if (tag === 'FIXTURE') {
-      if (roundDoc.signed !== false || roundDoc.broadcast !== false) {
-        throw new Error('FIXTURE round cannot declare signed=true or broadcast=true');
-      }
-    } else if (tag === 'REPLAY') {
-      if (roundDoc.signed !== true || roundDoc.broadcast !== false || !allHaveTranscript) {
-        throw new Error('Declared REPLAY tag rejected: unsigned round or missing signed transcripts');
-      }
-    } else if (tag === 'ANCHORED') {
-      if (
-        roundDoc.signed !== true ||
-        roundDoc.broadcast !== true ||
-        !allHaveTranscript ||
-        roundDoc.decision !== 'SET_WEIGHTS' ||
-        roundDoc.q.uids.length === 0 ||
-        !roundDoc.anchor ||
-        typeof roundDoc.anchor !== 'object'
-      ) {
-        throw new Error(
-          'Declared ANCHORED tag rejected: requires signed SET_WEIGHTS round with transcripts and anchor record',
-        );
-      }
-    }
-
     const rosterUids = roundDoc.roster.map((r) => r.uid);
     if (rosterUids.length === 0 || new Set(rosterUids).size !== rosterUids.length) {
       throw new Error('Round roster must contain unique non-empty miner UIDs');
@@ -1204,10 +1303,49 @@ export async function verifyPortfolioRoundInBrowser(
         throw new Error(`Forbidden or out-of-range miner UID in roster: ${uid}`);
       }
     }
+
+    // Enforce strict evidence-tag vs signed/broadcast/populated transcript/anchor consistency (P0-01).
+    const allHavePopulatedTranscript = roundDoc.cases.every((cw) =>
+      hasPopulatedSignedTranscript(cw?.data?.transcript, rosterUids),
+    );
+    if (tag === 'FIXTURE') {
+      if (
+        roundDoc.signed !== false ||
+        roundDoc.broadcast !== false ||
+        (roundDoc.anchor !== undefined && roundDoc.anchor !== null)
+      ) {
+        throw new Error('FIXTURE round cannot declare signed=true, broadcast=true, or anchor record');
+      }
+    } else if (tag === 'REPLAY') {
+      if (
+        roundDoc.signed !== true ||
+        roundDoc.broadcast !== false ||
+        !allHavePopulatedTranscript ||
+        (roundDoc.anchor !== undefined && roundDoc.anchor !== null)
+      ) {
+        throw new Error(
+          'Declared REPLAY tag rejected: requires signed=true, broadcast=false, and populated signed transcripts',
+        );
+      }
+    } else if (tag === 'ANCHORED') {
+      if (
+        roundDoc.signed !== true ||
+        roundDoc.broadcast !== true ||
+        !allHavePopulatedTranscript ||
+        roundDoc.decision !== 'SET_WEIGHTS' ||
+        roundDoc.q.uids.length === 0 ||
+        !hasPopulatedAnchorRecord(roundDoc.anchor)
+      ) {
+        throw new Error(
+          'Declared ANCHORED tag rejected: requires signed SET_WEIGHTS round with populated transcripts and complete anchor record',
+        );
+      }
+    }
     const roundScores: Record<string, BigRational> = {};
     for (const uid of rosterUids) roundScores[String(uid)] = makeRat(0n, 1n);
 
     let allCaseDigestsMatch = true;
+    let allCasesDpMatch = true;
     const recomputedDigests: string[] = [];
 
     let selectedBoundMatch = false;
@@ -1268,6 +1406,12 @@ export async function verifyPortfolioRoundInBrowser(
           throw new Error(`Impossible bound contradiction: LB=${data.bound.lb} > U=${uCost}`);
         }
 
+        let caseDpOk = data.b === bCost && data.u === uCost;
+        for (const [mKey, cVal] of subsetCosts.entries()) {
+          if (data.subset_costs[String(mKey)] !== cVal) caseDpOk = false;
+        }
+        if (!caseDpOk) allCasesDpMatch = false;
+
         const shp = computeShapleyBigInt(
           subsetCosts,
           novel.length,
@@ -1280,12 +1424,7 @@ export async function verifyPortfolioRoundInBrowser(
           selectedU = uCost;
           selectedPhiByUid = shp.phiByUid;
           selectedDeltaByUid = shp.deltaByUid;
-
-          let dpOk = data.b === bCost && data.u === uCost;
-          for (const [mKey, cVal] of subsetCosts.entries()) {
-            if (data.subset_costs[String(mKey)] !== cVal) dpOk = false;
-          }
-          selectedDpMatch = dpOk;
+          selectedDpMatch = caseDpOk;
 
           let shpOk = true;
           for (const uid of rosterUids) {
@@ -1304,12 +1443,15 @@ export async function verifyPortfolioRoundInBrowser(
         for (const uid of rosterUids) {
           roundScores[String(uid)] = addRat(roundScores[String(uid)], shp.phiByUid[String(uid)]);
         }
-      } else if (i === caseIndex) {
-        selectedDpMatch = !data.scored;
-        selectedShapleyMatch = !data.scored;
-        for (const uid of rosterUids) {
-          selectedPhiByUid[String(uid)] = makeRat(0n, 1n);
-          selectedDeltaByUid[String(uid)] = 0;
+      } else {
+        if (data.scored) allCasesDpMatch = false;
+        if (i === caseIndex) {
+          selectedDpMatch = !data.scored;
+          selectedShapleyMatch = !data.scored;
+          for (const uid of rosterUids) {
+            selectedPhiByUid[String(uid)] = makeRat(0n, 1n);
+            selectedDeltaByUid[String(uid)] = 0;
+          }
         }
       }
     }
@@ -1332,10 +1474,11 @@ export async function verifyPortfolioRoundInBrowser(
     );
     const rootMatch = rootRecomp === roundDoc.root;
 
+    const dpMatchAll = allCasesDpMatch && selectedDpMatch;
     const ok =
       allCaseDigestsMatch &&
       selectedBoundMatch &&
-      selectedDpMatch &&
+      dpMatchAll &&
       selectedShapleyMatch &&
       qMatch &&
       rootMatch;
@@ -1346,12 +1489,13 @@ export async function verifyPortfolioRoundInBrowser(
     return {
       ok,
       error: ok ? null : 'Recomputed portfolio hashes or values differ from bundle',
-      evidenceTag: ok ? tag : 'INVALID',
+      evidenceTag: ok ? 'LOCAL_MATCH' : 'INVALID',
+      declaredEvidenceTag: ok ? tag : 'INVALID',
       verifiedScope: ok ? 'LOCAL_MATCH' : 'INVALID',
       scopeLabel,
       caseDigestMatch: allCaseDigestsMatch,
       boundMatch: selectedBoundMatch,
-      dpMatch: selectedDpMatch,
+      dpMatch: dpMatchAll,
       shapleyMatch: selectedShapleyMatch,
       quantizationMatch: qMatch,
       rootMatch,
@@ -1368,6 +1512,7 @@ export async function verifyPortfolioRoundInBrowser(
       ok: false,
       error: err instanceof Error ? err.message : 'Invalid portfolio bundle',
       evidenceTag: 'INVALID',
+      declaredEvidenceTag: 'INVALID',
       verifiedScope: 'INVALID',
       scopeLabel: 'Verification failed',
       caseDigestMatch: false,

@@ -227,6 +227,7 @@ def verify_round_doc(
     expected_validator_address: str | None = None,
     expected_network: str = "test.finney",
     expected_netuid: int = 730,
+    require_single_host_comparison: bool = False,
     commitment_fn=None,
     chain_verifier=None,
 ) -> dict:
@@ -246,10 +247,10 @@ def verify_round_doc(
         raise ValueError(f"prev_root chain break: {doc.get('prev_root')} != {expected_prev_root}")
 
     if declared_tag == "FIXTURE":
-        if doc.get("signed") is True or doc.get("broadcast") is True:
-            raise ValueError("FIXTURE round cannot declare signed=True or broadcast=True")
+        if doc.get("signed") is not False or doc.get("broadcast") is not False:
+            raise ValueError("FIXTURE round must declare signed=False and broadcast=False")
     elif declared_tag == "REPLAY":
-        if doc.get("signed") is not True or doc.get("broadcast") is True:
+        if doc.get("signed") is not True or doc.get("broadcast") is not False:
             raise ValueError("REPLAY round must declare signed=True and broadcast=False")
     elif declared_tag == "ANCHORED":
         if doc.get("signed") is not True or doc.get("broadcast") is not True:
@@ -423,20 +424,89 @@ def verify_round_doc(
         if data.get("cooperative_multi_pattern", False) != recomputed.get("cooperative_multi_pattern", False):
             raise ValueError(f"Case {idx} recomputed cooperative_multi_pattern mismatch")
 
+        sh_cmp = data.get("single_host_comparison")
+        if require_single_host_comparison and type(sh_cmp) is not dict:
+            raise ValueError(f"Case {idx} missing required single_host_comparison record")
+        recomputed_best_single: int | None = None
+        verified_union_bins: int | None = None
+        if sh_cmp is not None:
+            if type(sh_cmp) is not dict:
+                raise ValueError(f"Case {idx} malformed single_host_comparison: expected dict")
+            solver_bins = sh_cmp.get("single_solver_bins")
+            if type(solver_bins) is not dict:
+                raise ValueError(f"Case {idx} malformed single_host_comparison.single_solver_bins")
+            allowed_solvers = {"FFD", "BFD", "EP-Greedy", "SA+EP", "Beam+LNS"}
+            unknown_solvers = set(solver_bins.keys()) - allowed_solvers
+            if unknown_solvers:
+                raise ValueError(
+                    f"Case {idx} unknown solver keys in single_solver_bins: {sorted(unknown_solvers)}"
+                )
+            for bname in ("FFD", "BFD", "EP-Greedy"):
+                binfo = expected_baselines[bname]
+                if binfo["ok"] and binfo["bins"] is not None:
+                    if solver_bins.get(bname) != binfo["bins"]:
+                        raise ValueError(
+                            f"Case {idx} single_solver_bins[{bname!r}] mismatch: "
+                            f"{solver_bins.get(bname)!r} != verified {binfo['bins']!r}"
+                        )
+                elif bname in solver_bins:
+                    raise ValueError(
+                        f"Case {idx} single_solver_bins contains failed baseline {bname!r}"
+                    )
+            case_lb = recomputed["bound"]["lb"]
+            for sname in ("SA+EP", "Beam+LNS"):
+                if sname in solver_bins:
+                    sval = solver_bins[sname]
+                    if type(sval) is not int or not 1 <= sval <= MAX_TRUCKS:
+                        raise ValueError(
+                            f"Case {idx} invalid {sname} bin count in single_solver_bins: {sval!r}"
+                        )
+                    if case_lb is not None and sval < case_lb:
+                        raise ValueError(
+                            f"Case {idx} {sname} bin count {sval} violates verified lower bound LB={case_lb}"
+                        )
+            recomputed_best_single = min(solver_bins.values()) if solver_bins else None
+            if sh_cmp.get("best_single_bins") != recomputed_best_single:
+                raise ValueError(
+                    f"Case {idx} single_host_comparison.best_single_bins mismatch: "
+                    f"{sh_cmp.get('best_single_bins')!r} != recomputed min {recomputed_best_single!r}"
+                )
+            union_val = sh_cmp.get("single_host_union_bins")
+            if recomputed["comparable"]:
+                if type(union_val) is not int or not 1 <= union_val <= MAX_TRUCKS:
+                    raise ValueError(
+                        f"Case {idx} invalid single_host_union_bins for comparable order: {union_val!r}"
+                    )
+                if recomputed["u"] is not None and union_val > recomputed["u"]:
+                    raise ValueError(
+                        f"Case {idx} single_host_union_bins {union_val} exceeds portfolio u={recomputed['u']}"
+                    )
+                if recomputed_best_single is not None and union_val > recomputed_best_single:
+                    raise ValueError(
+                        f"Case {idx} single_host_union_bins {union_val} exceeds best_single_bins={recomputed_best_single}"
+                    )
+                if case_lb is not None and union_val < case_lb:
+                    raise ValueError(
+                        f"Case {idx} single_host_union_bins {union_val} violates verified lower bound LB={case_lb}"
+                    )
+                verified_union_bins = union_val
+            elif union_val is not None:
+                raise ValueError(
+                    f"Case {idx} incomparable order must have single_host_union_bins=None, got {union_val!r}"
+                )
+
         if recomputed["scored"]:
             comparable_orders += 1
             total_trucks_b += recomputed["b"]
             total_trucks_u += recomputed["u"]
-            sh_cmp = data.get("single_host_comparison")
-            if isinstance(sh_cmp, dict):
-                if sh_cmp.get("best_single_bins") is not None:
-                    total_trucks_best_single += sh_cmp["best_single_bins"]
-                    if recomputed["u"] < sh_cmp["best_single_bins"]:
-                        portfolio_beats_best_single += 1
-                if sh_cmp.get("single_host_union_bins") is not None:
-                    total_trucks_single_host_union += sh_cmp["single_host_union_bins"]
-                    if recomputed["u"] == sh_cmp["single_host_union_bins"]:
-                        portfolio_matches_single_host += 1
+            if recomputed_best_single is not None:
+                total_trucks_best_single += recomputed_best_single
+                if recomputed["u"] < recomputed_best_single:
+                    portfolio_beats_best_single += 1
+            if verified_union_bins is not None:
+                total_trucks_single_host_union += verified_union_bins
+                if recomputed["u"] == verified_union_bins:
+                    portfolio_matches_single_host += 1
             if recomputed["optimality"]["proven_minimum"]:
                 proven_minimum_orders += 1
             if recomputed["savings"] > 0:
@@ -674,6 +744,7 @@ def verify_bundle(
             expected_roster=policy_roster,
             expected_validator_address=policy_validator_addr,
             expected_netuid=policy_netuid,
+            require_single_host_comparison=(policy_mode == "offline_pilot"),
             commitment_fn=commitment_fn,
             chain_verifier=chain_verifier,
         )
@@ -725,18 +796,13 @@ def verify_bundle(
         raise ValueError(
             f"Index evidence_tag {declared_index_tag!r} does not match verified evidence {verified_bundle_tag!r}"
         )
-    if verified_bundle_tag == "FIXTURE" and (
-        index_doc.get("signed") is True or index_doc.get("broadcast") is True
-    ):
-        raise ValueError("FIXTURE index cannot claim signed=True or broadcast=True")
-    if verified_bundle_tag == "REPLAY" and (
-        index_doc.get("signed") is not True or index_doc.get("broadcast") is True
-    ):
-        raise ValueError("REPLAY index must declare signed=True and broadcast=False")
-    if verified_bundle_tag == "ANCHORED" and (
-        index_doc.get("signed") is not True or index_doc.get("broadcast") is not True
-    ):
-        raise ValueError("ANCHORED index must declare signed=True and broadcast=True")
+    expected_signed = verified_bundle_tag in ("REPLAY", "ANCHORED")
+    expected_broadcast = verified_bundle_tag == "ANCHORED"
+    if index_doc.get("signed") is not expected_signed or index_doc.get("broadcast") is not expected_broadcast:
+        raise ValueError(
+            f"Index signed/broadcast mismatch for verified {verified_bundle_tag!r}: "
+            f"signed={index_doc.get('signed')!r}, broadcast={index_doc.get('broadcast')!r}"
+        )
 
     # Recompute and verify pilot_summary.json aggregates & FROZEN_OFFLINE gate directly from verified cases.
     comparable_rate = comparable_orders / total_cases if total_cases else 0.0
@@ -759,6 +825,11 @@ def verify_bundle(
     if summary_doc.get("evidence_tag") != verified_bundle_tag:
         raise ValueError(
             f"Pilot summary evidence_tag {summary_doc.get('evidence_tag')!r} != verified {verified_bundle_tag!r}"
+        )
+    if summary_doc.get("signed") is not expected_signed or summary_doc.get("broadcast") is not expected_broadcast:
+        raise ValueError(
+            f"Pilot summary signed/broadcast mismatch for verified {verified_bundle_tag!r}: "
+            f"signed={summary_doc.get('signed')!r}, broadcast={summary_doc.get('broadcast')!r}"
         )
     expected_summary_fields = {
         "num_seeds": rounds_checked,

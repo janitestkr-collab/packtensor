@@ -17,12 +17,17 @@ import {
   divRat,
   evaluateCounterfactualSubset,
   factorialBig,
+  formatDeclaredBundleTagNotice,
+  formatOrderSelectorOptionLabel,
+  formatPortfolioHeaderBadge,
   formatRat,
   gridPlaneHitsBig,
   makeRat,
   mulRat,
   portfolioHash,
   quantizeRoundWeightsBigInt,
+  recomputeCaseDigest,
+  recomputeRoundRoot,
   roundHalfToEvenBig,
   verifyBoundWitnessBigInt,
   verifyPortfolioRoundInBrowser,
@@ -203,9 +208,27 @@ export async function runPortfolioParityTests(bundles?: {
   if (bundles?.fixture6Box) {
     const fxAudit = await verifyPortfolioRoundInBrowser(bundles.fixture6Box, 0);
     assert(fxAudit.ok, `fixture6Box browser verification failed: ${fxAudit.error}`);
-    assert(fxAudit.evidenceTag === 'FIXTURE', 'fixture6Box tag is FIXTURE');
+    assert(fxAudit.evidenceTag === 'LOCAL_MATCH', 'fixture6Box browser evidenceTag is strictly LOCAL_MATCH');
+    assert(fxAudit.declaredEvidenceTag === 'FIXTURE', 'fixture6Box declaredEvidenceTag is FIXTURE');
     assert(fxAudit.verifiedScope === 'LOCAL_MATCH', 'browser scope is LOCAL_MATCH only');
     assert(fxAudit.scopeLabel === 'Local match', `browser scopeLabel must be strictly 'Local match', got ${fxAudit.scopeLabel}`);
+    assert(
+      fxAudit.pythonOnlyNotice.includes('runtime commitment verifier') &&
+        fxAudit.pythonOnlyNotice.includes('plain --check alone cannot verify live ANCHORED'),
+      'pythonOnlyNotice must clarify plain --check cannot verify live ANCHORED',
+    );
+    const fxHeaderBadge = formatPortfolioHeaderBadge(fxAudit, true);
+    assert(
+      fxHeaderBadge === 'Local match — Browser Recompute · Synthetic Example' &&
+        !/anchored/i.test(fxHeaderBadge) &&
+        !fxHeaderBadge.includes('FIXTURE'),
+      `header badge must stay strictly anchored to browser scope, got: ${fxHeaderBadge}`,
+    );
+    const fxDeclaredNotice = formatDeclaredBundleTagNotice(bundles.fixture6Box);
+    assert(
+      fxDeclaredNotice.includes('Declared tag: FIXTURE — unverified in browser; CLI --check required'),
+      `declared tag notice must state unverified in browser, got: ${fxDeclaredNotice}`,
+    );
     assert(fxAudit.caseDigestMatch && fxAudit.boundMatch && fxAudit.dpMatch && fxAudit.shapleyMatch && fxAudit.quantizationMatch && fxAudit.rootMatch, 'all 6 fixture checks pass');
     assert(fxAudit.recomputedB === 3 && fxAudit.recomputedU === 2 && fxAudit.recomputedLb === 2, 'fixture b=3, U=2, LB=2');
 
@@ -239,7 +262,66 @@ export async function runPortfolioParityTests(bundles?: {
     const forgedAnchored: PortfolioRoundDoc = JSON.parse(JSON.stringify(bundles.fixture6Box));
     forgedAnchored.evidence_tag = 'ANCHORED';
     const forgedAnchoredRes = await verifyPortfolioRoundInBrowser(forgedAnchored, 0);
-    assert(!forgedAnchoredRes.ok && forgedAnchoredRes.evidenceTag === 'INVALID' && !forgedAnchoredRes.scopeLabel.includes('Anchored'), 'forged ANCHORED tag on unsigned fixture rejected');
+    assert(!forgedAnchoredRes.ok && forgedAnchoredRes.evidenceTag === 'INVALID' && !/anchored/i.test(forgedAnchoredRes.scopeLabel), 'forged ANCHORED tag on unsigned fixture rejected');
+
+    // P0-01 (R2 counterexample): Injecting empty anchor:{} and empty data.transcript:{} WITH recomputed hashes MUST STILL FAIL and NEVER show ANCHORED in header badge!
+    const forgedEmptyAnchored: PortfolioRoundDoc = JSON.parse(JSON.stringify(bundles.fixture6Box));
+    forgedEmptyAnchored.evidence_tag = 'ANCHORED';
+    forgedEmptyAnchored.signed = true;
+    forgedEmptyAnchored.broadcast = true;
+    forgedEmptyAnchored.anchor = {};
+    forgedEmptyAnchored.cases[0].data.transcript = {};
+    const emptyCaseDig = await recomputeCaseDigest(forgedEmptyAnchored.cases[0].data);
+    forgedEmptyAnchored.cases[0].case_digest = emptyCaseDig;
+    forgedEmptyAnchored.ordered_case_digests = [emptyCaseDig];
+    forgedEmptyAnchored.root = await recomputeRoundRoot(
+      forgedEmptyAnchored.policy_hash,
+      forgedEmptyAnchored.slot_e,
+      forgedEmptyAnchored.prev_root,
+      forgedEmptyAnchored.block,
+      forgedEmptyAnchored.roster,
+      forgedEmptyAnchored.ordered_case_digests,
+      forgedEmptyAnchored.q,
+      forgedEmptyAnchored.decision,
+    );
+    const forgedEmptyAnchoredRes = await verifyPortfolioRoundInBrowser(forgedEmptyAnchored, 0);
+    assert(
+      !forgedEmptyAnchoredRes.ok &&
+        forgedEmptyAnchoredRes.evidenceTag === 'INVALID' &&
+        forgedEmptyAnchoredRes.verifiedScope === 'INVALID' &&
+        !/anchored/i.test(forgedEmptyAnchoredRes.scopeLabel),
+      'empty anchor:{} + empty transcript:{} with recomputed hashes rejected',
+    );
+    const forgedBadge = formatPortfolioHeaderBadge(forgedEmptyAnchoredRes, true);
+    assert(
+      forgedBadge === 'Unverified bundle' && !/anchored/i.test(forgedBadge),
+      `forged ANCHORED header badge must be Unverified bundle, got: ${forgedBadge}`,
+    );
+
+    // Also reject empty transcript:{} on REPLAY with recomputed hashes
+    const forgedEmptyReplay: PortfolioRoundDoc = JSON.parse(JSON.stringify(bundles.fixture6Box));
+    forgedEmptyReplay.evidence_tag = 'REPLAY';
+    forgedEmptyReplay.signed = true;
+    forgedEmptyReplay.broadcast = false;
+    forgedEmptyReplay.cases[0].data.transcript = {};
+    const emptyReplayDig = await recomputeCaseDigest(forgedEmptyReplay.cases[0].data);
+    forgedEmptyReplay.cases[0].case_digest = emptyReplayDig;
+    forgedEmptyReplay.ordered_case_digests = [emptyReplayDig];
+    forgedEmptyReplay.root = await recomputeRoundRoot(
+      forgedEmptyReplay.policy_hash,
+      forgedEmptyReplay.slot_e,
+      forgedEmptyReplay.prev_root,
+      forgedEmptyReplay.block,
+      forgedEmptyReplay.roster,
+      forgedEmptyReplay.ordered_case_digests,
+      forgedEmptyReplay.q,
+      forgedEmptyReplay.decision,
+    );
+    const forgedEmptyReplayRes = await verifyPortfolioRoundInBrowser(forgedEmptyReplay, 0);
+    assert(
+      !forgedEmptyReplayRes.ok && forgedEmptyReplayRes.evidenceTag === 'INVALID',
+      'empty transcript:{} on REPLAY with recomputed hashes rejected',
+    );
 
     const forgedReplay: PortfolioRoundDoc = JSON.parse(JSON.stringify(bundles.fixture6Box));
     forgedReplay.evidence_tag = 'REPLAY';
@@ -272,10 +354,28 @@ export async function runPortfolioParityTests(bundles?: {
       const rd = bundles.pilotRounds[i];
       const audit = await verifyPortfolioRoundInBrowser(rd, 0);
       assert(audit.ok, `pilot round ${i} browser verification failed: ${audit.error}`);
-      assert(audit.evidenceTag === 'FIXTURE', `pilot round ${i} tag is FIXTURE`);
+      assert(audit.evidenceTag === 'LOCAL_MATCH', `pilot round ${i} evidenceTag is LOCAL_MATCH`);
+      assert(audit.declaredEvidenceTag === 'FIXTURE', `pilot round ${i} declaredEvidenceTag is FIXTURE`);
       assert(audit.scopeLabel === 'Local match', `pilot round ${i} scopeLabel is strictly Local match`);
     }
-    record(`pilot_rounds_browser_verification_${bundles.pilotRounds.length}`);
+
+    // P1-5: Mutating b=98765 on case 0 MUST fail verification AND order selector MUST hide raw b/u while pending or failed!
+    const tamperedRound: PortfolioRoundDoc = JSON.parse(JSON.stringify(bundles.pilotRounds[0]));
+    tamperedRound.cases[0].data.b = 98765;
+    const tamperedCase0Audit = await verifyPortfolioRoundInBrowser(tamperedRound, 0);
+    const tamperedCase1Audit = await verifyPortfolioRoundInBrowser(tamperedRound, 1);
+    assert(!tamperedCase0Audit.ok && !tamperedCase1Audit.ok, 'tampered b=98765 on case 0 fails verification on all selected cases');
+    const pendingOpt = formatOrderSelectorOptionLabel(tamperedRound.cases[0].data, false);
+    assert(
+      !pendingOpt.includes('98765') && !pendingOpt.includes('trucks') && pendingOpt.startsWith('Case 0:'),
+      `unverified/pending order selector must hide raw b/u truck counts, got: ${pendingOpt}`,
+    );
+    assert(formatPortfolioHeaderBadge(null, false) === 'Verifying', 'pending header badge is Verifying');
+    assert(formatPortfolioHeaderBadge(tamperedCase0Audit, false) === 'Unverified bundle', 'failed header badge is Unverified bundle');
+    const verifiedOpt = formatOrderSelectorOptionLabel(bundles.pilotRounds[0].cases[0].data, true);
+    assert(verifiedOpt.includes('trucks'), `verified order selector shows verified trucks, got: ${verifiedOpt}`);
+
+    record(`pilot_rounds_browser_verification_${bundles.pilotRounds.length}_and_p1_5_selector_guard`);
   }
 
   return { passed, failed: 0, checks };

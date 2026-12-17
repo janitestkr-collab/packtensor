@@ -290,12 +290,14 @@ class SeasonGuard:
         self.executed_slots: set[int] = set()
         self.executed_heights: set[int] = set()
         self.completed_slots: set[int] = set()
+        self.skipped_slots: dict[int, str] = {}
         self.pending_commit: dict | None = None
         self.total_committed_or_spent_rao = 0
         self.counters = {
             "scheduled": 0,
             "executed": 0,
             "abstained": 0,
+            "skipped": 0,
             "commit_finalized": 0,
             "reveal_verified": 0,
             "emission_observed": 0,
@@ -340,6 +342,17 @@ class SeasonGuard:
         if len(self.completed_slots) >= self.counters["scheduled"] and self.active_round is None:
             raise ValueError("Season already completed; further rounds or commits forbidden")
 
+    def _require_prior_slots_resolved(self, slot_e: int) -> None:
+        missing_prior = [
+            s
+            for s in sorted(self.scheduled_heights.keys())
+            if s < slot_e and s not in self.completed_slots
+        ]
+        if missing_prior:
+            raise ValueError(
+                f"Out-of-order slot {slot_e} rejected: prior slots {missing_prior} must complete, abstain, or be explicitly skipped first"
+            )
+
     def check_block_finality(
         self,
         *,
@@ -355,6 +368,7 @@ class SeasonGuard:
                 f"Unscheduled slot/height rejected: slot {slot_e} height {target_height} "
                 f"not in fixed schedule {self.scheduled_heights}"
             )
+        self._require_prior_slots_resolved(slot_e)
         if not HASH0X_RE.fullmatch(supplied_hash):
             raise ValueError("Malformed supplied block hash")
         if supplied_hash != finalized_hash_at_height:
@@ -381,6 +395,7 @@ class SeasonGuard:
             raise ValueError(
                 f"Unscheduled slot/height rejected: slot {slot_e} height {target_height}"
             )
+        self._require_prior_slots_resolved(slot_e)
         if slot_e in self.executed_slots or target_height in self.executed_heights:
             raise ValueError(f"Duplicate slot/height execution blocked for slot {slot_e} height {target_height}")
         fin = self.finalized_checked.get(slot_e)
@@ -392,6 +407,30 @@ class SeasonGuard:
         self.executed_heights.add(target_height)
         self.active_round = (slot_e, target_height)
         self.counters["executed"] += 1
+
+    def record_skip(self, slot_e: int, target_height: int, reason: str) -> None:
+        """Explicitly skip a scheduled slot in sequential order with a recorded reason."""
+        self._require_ready_and_open()
+        if self.pending_commit is not None:
+            raise ValueError("Cannot skip a slot while a commit is pending reveal")
+        if self.active_round is not None:
+            raise ValueError(
+                f"Blocked: active round slot {self.active_round[0]} must abstain or reveal before skipping slot {slot_e}"
+            )
+        if slot_e not in self.scheduled_heights or self.scheduled_heights[slot_e] != target_height:
+            raise ValueError(
+                f"Unscheduled slot/height rejected: slot {slot_e} height {target_height}"
+            )
+        if slot_e in self.executed_slots or slot_e in self.completed_slots or target_height in self.executed_heights:
+            raise ValueError(f"Slot {slot_e} height {target_height} already executed or resolved")
+        self._require_prior_slots_resolved(slot_e)
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("Skipping a scheduled slot requires a non-empty reason")
+        self.skipped_slots[slot_e] = reason.strip()
+        self.executed_slots.add(slot_e)
+        self.executed_heights.add(target_height)
+        self.completed_slots.add(slot_e)
+        self.counters["skipped"] += 1
 
     def record_abstain(self, slot_e: int, target_height: int) -> None:
         self._require_ready_and_open()
@@ -425,6 +464,15 @@ class SeasonGuard:
             raise ValueError(
                 f"Hard commit-reveal pair cap reached: max {MAX_COMMIT_REVEAL_PAIRS} pairs per season"
             )
+        if any(
+            type(v) is not int
+            for v in (commit_block, commit_worst_rao, reveal_worst_rao, open_block, close_block)
+        ):
+            raise ValueError("Commit block, reveal window, and rao bounds must be integers")
+        if commit_block < target_height:
+            raise ValueError(
+                f"Commit before target height rejected: commit_block {commit_block} < target_height {target_height}"
+            )
         if commit_block > target_height + COMMIT_DEADLINE_BLOCKS:
             raise ValueError(
                 f"Commit past deadline: {commit_block} > {target_height + COMMIT_DEADLINE_BLOCKS}"
@@ -455,6 +503,8 @@ class SeasonGuard:
     def finalize_reveal(self, *, reveal_block: int, success: bool) -> None:
         if self.pending_commit is None:
             raise ValueError("No pending commit to reveal")
+        if type(reveal_block) is not int:
+            raise ValueError("reveal_block must be an integer")
         win = self.pending_commit
         if reveal_block < win["open_block"]:
             raise ValueError(f"Early reveal rejected: {reveal_block} < open {win['open_block']}")
@@ -1099,7 +1149,7 @@ def run_offline_pilot(
                 "serialized_bytes": "offline_canonical_json_length_estimate_not_network_wire_bytes",
                 "reference_build_ms": "public_baseline_p0_build_and_verify_excluding_miner_solve_and_combine",
                 "combine_and_verify_ms": "portfolio_dp_shapley_and_witness_reverification",
-                "single_host_comparison": "reuses_same_miner_solver_candidates_not_independent_equal_budget_rerun",
+                "single_host_comparison": "reuses_same_miner_solver_candidates_not_independent_equal_budget_rerun;replay_check_verifies_baselines_best_single_min_and_bounds_without_resolving_sa_beam",
             },
         },
     }

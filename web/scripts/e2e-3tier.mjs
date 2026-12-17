@@ -1930,9 +1930,17 @@ try {
     const txt = dialog?.textContent ?? '';
     const truckCountBefore = dialog?.querySelectorAll('.portfolio-truck-card').length ?? 0;
     const lockedBefore = dialog?.querySelector('.portfolio-locked-strip')?.textContent?.trim() ?? '';
+    const headerBadge = dialog?.querySelector('.portfolio-mode-tag')?.textContent?.trim() ?? '';
+    const auditBar = dialog?.querySelector('.portfolio-audit-bar')?.textContent?.trim() ?? '';
+    const lockedScope = dialog?.querySelector('.portfolio-locked-strip__scope')?.textContent?.trim() ?? '';
     return {
       isOpen: dialog?.open ?? false,
-      hasLocalMatch: txt.includes('Local match') && !txt.includes('Anchored'),
+      hasLocalMatch:
+        headerBadge.includes('Local match — Browser Recompute') &&
+        !/anchored/i.test(headerBadge) &&
+        auditBar.includes('Local match') &&
+        !/anchored/i.test(auditBar) &&
+        lockedScope.includes('Declared tag: FIXTURE — unverified in browser; CLI --check required'),
       has3to2: txt.includes('3 to 2 Trucks'),
       hasMinimumProven: txt.includes('Minimum proven under this model'),
       hasSyntheticMark: txt.includes('Synthetic Example'),
@@ -1990,13 +1998,13 @@ try {
     const restoredTxt = dialog?.textContent ?? '';
     const restoredMinProven = restoredTxt.includes('3 to 2 Trucks') && restoredTxt.includes('Minimum proven under this model');
 
-    // Switch to Pilot Round 28 (Proven Min) and verify 2 to 2 Trucks + LB=2 + Minimum proven + ABSTAIN
+    // Switch to Pilot Round 28 (Proven Min) and verify 1 to 1 Truck + LB=1 + Minimum proven + ABSTAIN
     const presetBtns = [...(dialog?.querySelectorAll('.portfolio-preset-btn') ?? [])];
     const r28Btn = presetBtns.find(b => b.textContent?.includes('Pilot Round 28'));
     r28Btn?.click();
     await new Promise(r => setTimeout(r, 650));
     const r28Txt = dialog?.textContent ?? '';
-    const r28Ok = r28Txt.includes('2 to 2 Trucks') && r28Txt.includes('LB = 2') && r28Txt.includes('Minimum proven under this model') && r28Txt.includes('ABSTAIN');
+    const r28Ok = r28Txt.includes('1 to 1 Truck') && r28Txt.includes('LB = 1') && r28Txt.includes('Minimum proven under this model') && r28Txt.includes('ABSTAIN');
 
     // Switch to Pilot Round 00 (Abstain) and verify ABSTAIN
     const r00Btn = presetBtns.find(b => b.textContent?.includes('Pilot Round 00'));

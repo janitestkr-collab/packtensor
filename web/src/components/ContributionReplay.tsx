@@ -7,6 +7,9 @@ import round28Raw from '../data/portfolio_v1/rounds/round_28.json';
 import type { OnchainLiveProof } from '../data/schema';
 import {
   evaluateCounterfactualSubset,
+  formatDeclaredBundleTagNotice,
+  formatOrderSelectorOptionLabel,
+  formatPortfolioHeaderBadge,
   formatRat,
   verifyPortfolioRoundInBrowser,
   type BrowserAuditResult,
@@ -80,7 +83,7 @@ const PRESET_LIST: Array<{
     key: 'pilot_round28_win',
     label: 'Pilot Round 28 (Proven Min)',
     doc: ROUND_28,
-    defaultCase: 9,
+    defaultCase: 0,
     isExample: false,
   },
   {
@@ -205,7 +208,11 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
   const [presetKey, setPresetKey] = useState<PresetKey>('fixture_6box');
   const [caseIndex, setCaseIndex] = useState<number>(0);
   const [removedUids, setRemovedUids] = useState<Set<number>>(() => new Set());
-  const [audit, setAudit] = useState<BrowserAuditResult | null>(null);
+  const [auditState, setAuditState] = useState<{
+    bundleId: string;
+    caseId: number;
+    result: BrowserAuditResult;
+  } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const activePreset = useMemo(
@@ -216,6 +223,13 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
   const clampedCaseIdx = Math.max(0, Math.min(activeDoc.cases.length - 1, caseIndex));
   const activeCaseWrap = activeDoc.cases[clampedCaseIdx];
   const activeCase = activeCaseWrap.data;
+  const currentBundleId = `${presetKey}:${activeDoc.root}:${activeDoc.policy_hash}`;
+  const audit =
+    auditState &&
+    auditState.bundleId === currentBundleId &&
+    auditState.caseId === clampedCaseIdx
+      ? auditState.result
+      : null;
 
   // Native <dialog> modal lifecycle
   useEffect(() => {
@@ -234,18 +248,24 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
     }
   }, [open]);
 
-  // Live BigInt browser verification whenever preset/case changes
+  // Live BigInt browser verification keyed strictly to (bundleId, caseId) so stale results never display
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setAudit(null);
-    verifyPortfolioRoundInBrowser(activeDoc, clampedCaseIdx).then((res) => {
-      if (!cancelled) setAudit(res);
+    const targetBundleId = currentBundleId;
+    const targetCaseId = clampedCaseIdx;
+    setAuditState((prev) =>
+      prev && prev.bundleId === targetBundleId && prev.caseId === targetCaseId ? prev : null,
+    );
+    verifyPortfolioRoundInBrowser(activeDoc, targetCaseId).then((res) => {
+      if (!cancelled) {
+        setAuditState({ bundleId: targetBundleId, caseId: targetCaseId, result: res });
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [open, activeDoc, clampedCaseIdx]);
+  }, [open, activeDoc, currentBundleId, clampedCaseIdx]);
 
   const handleSelectPreset = (nextKey: PresetKey) => {
     const found = PRESET_LIST.find((p) => p.key === nextKey) ?? PRESET_LIST[0];
@@ -344,13 +364,7 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
               Portfolio Counterfactual Replay
             </h2>
             <span className="portfolio-mode-tag mono">
-              {!audit
-                ? 'Verifying'
-                : audit.ok
-                  ? `${audit.evidenceTag}${!activeDoc.signed ? ' (unsigned)' : ''} · ${
-                      activePreset.isExample ? 'Synthetic Example' : 'Offline Pilot'
-                    }`
-                  : 'Unverified bundle'}
+              {formatPortfolioHeaderBadge(audit, activePreset.isExample)}
             </span>
           </div>
           <button
@@ -396,8 +410,8 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
                   }}
                 >
                   {activeDoc.cases.map((cw, idx) => (
-                    <option key={cw.case_digest} value={idx}>
-                      Case {cw.data.case_j}: {cw.data.manifest.name} ({cw.data.b ?? '?'} to {cw.data.u ?? '?'} trucks)
+                    <option key={`${cw.case_digest}-${idx}`} value={idx}>
+                      {formatOrderSelectorOptionLabel(cw.data, isVerified)}
                     </option>
                   ))}
                 </select>
@@ -641,10 +655,9 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
                     <span>Root {shortDigest(activeDoc.root)}</span>
                   </div>
                   <p className="portfolio-locked-strip__scope">
-                    Declared bundle tag: {activeDoc.evidence_tag} (signed={String(activeDoc.signed)}, broadcast=
-                    {String(activeDoc.broadcast)}). Browser verification scope: Local match only.{' '}
+                    {formatDeclaredBundleTagNotice(activeDoc)} Browser verification scope: Local match only.{' '}
                     {onchainLive
-                      ? `Separate historical v1 NetUID ${onchainLive.netuid} record at block #${onchainLive.finalized_block.toLocaleString()} is not retroactively anchored to portfolio-v1.`
+                      ? `Separate historical v1 NetUID ${onchainLive.netuid} record at block #${onchainLive.finalized_block.toLocaleString()} is not retroactively linked to portfolio-v1.`
                       : 'No live NetUID weights broadcast for portfolio-v1.'}
                   </p>
                 </div>

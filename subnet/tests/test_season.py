@@ -742,3 +742,161 @@ def test_exported_portfolio_v1_bundle_verifies_readonly():
     assert res["evidence_tag"] == "FIXTURE"
     assert res["rounds_checked"] == 30
     assert res["cases_verified"] == 360
+
+
+def test_r3_p0_01_summary_flags_and_p1_1_best_single_recompute_rejected(tmp_path):
+    from hashlib import sha256
+    import shutil
+
+    src_dir = SUBNET_DIR / "exports" / "portfolio_v1"
+    dst = tmp_path / "portfolio_v1"
+    shutil.copytree(src_dir, dst)
+    idx_path = dst / "index.json"
+    sum_path = dst / "pilot_summary.json"
+    orig_index = json.loads(idx_path.read_text(encoding="utf-8"))
+    orig_sum_bytes = sum_path.read_bytes()
+
+    # 1. P0-01: Mutate pilot_summary.json signed=True, broadcast=True (even with recomputed SHA!) -> MUST FAIL!
+    for signed_flag, broadcast_flag in ((True, True), (True, False), (False, True)):
+        bad_sum = json.loads(orig_sum_bytes.decode("utf-8"))
+        bad_sum["signed"] = signed_flag
+        bad_sum["broadcast"] = broadcast_flag
+        raw_bad_sum = (json.dumps(bad_sum, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+        sum_path.write_bytes(raw_bad_sum)
+        tampered_idx = deepcopy(orig_index)
+        tampered_idx["pilot_summary_file"]["sha256"] = sha256(raw_bad_sum).hexdigest()
+        tampered_idx["pilot_summary_file"]["bytes"] = len(raw_bad_sum)
+        idx_path.write_text(json.dumps(tampered_idx, sort_keys=True), encoding="utf-8")
+        with pytest.raises(ValueError, match="Pilot summary signed/broadcast mismatch"):
+            verify_bundle(idx_path)
+        assert replay_main(["--check", str(idx_path)]) != 0
+
+    # Restore clean summary & index before P1-1 tamper
+    sum_path.write_bytes(orig_sum_bytes)
+    idx_path.write_text(json.dumps(orig_index, sort_keys=True), encoding="utf-8")
+
+    # 2. P1-1: Mutate best_single_bins (+1) in round_29 case 0 AND recompute all case/round/index/summary hashes -> MUST FAIL!
+    rd29_path = dst / "rounds" / "round_29.json"
+    rd29 = json.loads(rd29_path.read_text(encoding="utf-8"))
+    target_idx = next(i for i, c in enumerate(rd29["cases"]) if c["data"]["scored"])
+    target_case = rd29["cases"][target_idx]
+    old_best = target_case["data"]["single_host_comparison"]["best_single_bins"]
+    new_best = old_best + 1
+    target_case["data"]["single_host_comparison"]["best_single_bins"] = new_best
+
+    new_case_dig = case_digest(target_case["data"])
+    target_case["case_digest"] = new_case_dig
+    rd29["ordered_case_digests"][target_idx] = new_case_dig
+    rd29["root"] = round_root(
+        rd29["policy_hash"],
+        rd29["slot_e"],
+        rd29["prev_root"],
+        rd29["block"],
+        rd29["roster"],
+        rd29["ordered_case_digests"],
+        rd29["q"],
+        rd29["decision"],
+    )
+    raw_rd29 = (json.dumps(rd29, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+    rd29_path.write_bytes(raw_rd29)
+
+    tampered_sum = json.loads(orig_sum_bytes.decode("utf-8"))
+    tampered_sum["totals"]["best_single_solver_trucks"] += 1
+    if target_case["data"]["u"] < new_best and not (target_case["data"]["u"] < old_best):
+        tampered_sum["totals"]["portfolio_beats_best_single_orders"] += 1
+    raw_tampered_sum = (json.dumps(tampered_sum, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+    sum_path.write_bytes(raw_tampered_sum)
+
+    tampered_idx = deepcopy(orig_index)
+    tampered_idx["rounds"][29]["sha256"] = sha256(raw_rd29).hexdigest()
+    tampered_idx["rounds"][29]["bytes"] = len(raw_rd29)
+    tampered_idx["rounds"][29]["root"] = rd29["root"]
+    tampered_idx["final_root"] = rd29["root"]
+    tampered_idx["pilot_summary_file"]["sha256"] = sha256(raw_tampered_sum).hexdigest()
+    tampered_idx["pilot_summary_file"]["bytes"] = len(raw_tampered_sum)
+    idx_path.write_text(json.dumps(tampered_idx, sort_keys=True), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="best_single_bins mismatch"):
+        verify_bundle(idx_path)
+    assert replay_main(["--check", str(idx_path)]) != 0
+
+
+def test_r3_p1_4_season_guard_blocks_pre_target_commit_and_out_of_order_slots():
+    uid_map = {0: "addr0", 1: "addr1", 2: "addr2", 3: "addr3"}
+    good_meta = {
+        "genesis": TEST_FINNEY_GENESIS,
+        "netuid": 730,
+        "active": True,
+        "uid_map": uid_map,
+        "validator_permit": True,
+        "commit_reveal_supported": True,
+        "public_decode_supported": True,
+    }
+    guard = SeasonGuard(expected_uids=uid_map)
+    guard.check_preflight(good_meta)
+    guard.register_schedule([100, 200, 300])
+
+    h100 = "0x" + H("pt/test-r3-seq/1", 100)
+    h300 = "0x" + H("pt/test-r3-seq/1", 300)
+
+    # 1. Starting or finality-checking slot 2 before slots 0 & 1 are resolved MUST fail!
+    with pytest.raises(ValueError, match="Out-of-order slot 2 rejected"):
+        guard.check_block_finality(
+            slot_e=2,
+            target_height=300,
+            supplied_hash=h300,
+            finalized_hash_at_height=h300,
+        )
+    with pytest.raises(ValueError, match="Out-of-order slot 2 rejected"):
+        guard.begin_round(2, 300)
+    with pytest.raises(ValueError, match="Out-of-order slot 2 rejected"):
+        guard.record_skip(2, 300, "cannot_skip_out_of_order")
+
+    # 2. Empty skip reason rejected
+    with pytest.raises(ValueError, match="non-empty reason"):
+        guard.record_skip(0, 100, "   ")
+
+    # 3. Resolve slot 0 via abstain, slot 1 via explicit skip -> slot 2 now permitted
+    guard.check_block_finality(slot_e=0, target_height=100, supplied_hash=h100, finalized_hash_at_height=h100)
+    guard.begin_round(0, 100)
+    guard.record_abstain(0, 100)
+
+    # Slot 2 still blocked because slot 1 is unresolved
+    with pytest.raises(ValueError, match="Out-of-order slot 2 rejected"):
+        guard.check_block_finality(slot_e=2, target_height=300, supplied_hash=h300, finalized_hash_at_height=h300)
+
+    guard.record_skip(1, 200, "offline_maintenance_window")
+    assert guard.skipped_slots[1] == "offline_maintenance_window"
+    assert guard.counters["skipped"] == 1
+
+    guard.check_block_finality(slot_e=2, target_height=300, supplied_hash=h300, finalized_hash_at_height=h300)
+    guard.begin_round(2, 300)
+
+    # 4. Pre-target commit_block=90 (and 299) when target_height=300 MUST be rejected!
+    for bad_commit_block in (90, 299):
+        with pytest.raises(ValueError, match="Commit before target height rejected"):
+            guard.reserve_and_commit(
+                slot_e=2,
+                target_height=300,
+                commit_block=bad_commit_block,
+                commit_worst_rao=1,
+                reveal_worst_rao=1,
+                open_block=bad_commit_block + 1,
+                close_block=bad_commit_block + 3,
+            )
+    assert guard.counters["commit_finalized"] == 0
+    assert guard.counters["reveal_verified"] == 0
+
+    # 5. Valid commit_block >= target_height succeeds
+    guard.reserve_and_commit(
+        slot_e=2,
+        target_height=300,
+        commit_block=300,
+        commit_worst_rao=1,
+        reveal_worst_rao=1,
+        open_block=301,
+        close_block=303,
+    )
+    guard.finalize_reveal(reveal_block=301, success=True)
+    assert guard.counters["commit_finalized"] == 1
+    assert guard.counters["reveal_verified"] == 1

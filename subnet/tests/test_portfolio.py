@@ -678,3 +678,97 @@ def test_p1_6_portfolio_guest_manifest_does_not_clone_across_slots(tmp_path):
     assert summary["other_slots_absent"] == [1, 3]
     assert summary["local_only"] is True
     assert summary["counted_as_registered_miner"] is False
+
+
+def test_r3_p1_1_and_p0_01_single_host_comparison_and_fixture_flags_verified():
+    from packtensor.receipt import GENESIS_PREV_ROOT, case_digest, round_root
+    from packtensor.replay_portfolio import verify_round_doc
+    from packtensor.season import build_fixture_6box, build_policy
+
+    _, p_hash = build_policy()
+    fx = build_fixture_6box(p_hash)
+
+    def _rehash(doc: dict) -> dict:
+        c0 = doc["cases"][0]
+        dig = case_digest(c0["data"])
+        c0["case_digest"] = dig
+        doc["ordered_case_digests"] = [dig]
+        doc["root"] = round_root(
+            doc["policy_hash"],
+            doc["slot_e"],
+            doc["prev_root"],
+            doc["block"],
+            doc["roster"],
+            doc["ordered_case_digests"],
+            doc["q"],
+            doc["decision"],
+        )
+        return doc
+
+    # Valid single_host_comparison passes and computes portfolio_beats_best_single=1 (u=2 < best=3)
+    with_cmp = deepcopy(fx)
+    with_cmp["cases"][0]["data"]["single_host_comparison"] = {
+        "single_solver_bins": {"FFD": 3, "BFD": 3, "EP-Greedy": 3},
+        "best_single_bins": 3,
+        "single_host_union_bins": 2,
+    }
+    with_cmp = _rehash(with_cmp)
+    ok_res = verify_round_doc(
+        with_cmp,
+        expected_policy_hash=p_hash,
+        expected_prev_root=GENESIS_PREV_ROOT,
+        is_drawn=False,
+        require_single_host_comparison=True,
+    )
+    assert ok_res["total_trucks_best_single"] == 3
+    assert ok_res["portfolio_beats_best_single"] == 1
+
+    # Inflating best_single_bins from 3 -> 4 with recomputed hashes MUST fail!
+    bad_best = deepcopy(with_cmp)
+    bad_best["cases"][0]["data"]["single_host_comparison"]["best_single_bins"] = 4
+    bad_best = _rehash(bad_best)
+    with pytest.raises(ValueError, match="best_single_bins mismatch"):
+        verify_round_doc(
+            bad_best,
+            expected_policy_hash=p_hash,
+            expected_prev_root=GENESIS_PREV_ROOT,
+            is_drawn=False,
+            require_single_host_comparison=True,
+        )
+
+    # Mutating baseline solver bin count (FFD 3 -> 4) with matching best_single_bins MUST fail!
+    bad_ffd = deepcopy(with_cmp)
+    bad_ffd["cases"][0]["data"]["single_host_comparison"]["single_solver_bins"]["FFD"] = 4
+    bad_ffd = _rehash(bad_ffd)
+    with pytest.raises(ValueError, match="single_solver_bins\\['FFD'\\] mismatch"):
+        verify_round_doc(
+            bad_ffd,
+            expected_policy_hash=p_hash,
+            expected_prev_root=GENESIS_PREV_ROOT,
+            is_drawn=False,
+            require_single_host_comparison=True,
+        )
+
+    # single_host_union_bins > portfolio u MUST fail!
+    bad_union = deepcopy(with_cmp)
+    bad_union["cases"][0]["data"]["single_host_comparison"]["single_host_union_bins"] = 3
+    bad_union = _rehash(bad_union)
+    with pytest.raises(ValueError, match="exceeds portfolio u=2"):
+        verify_round_doc(
+            bad_union,
+            expected_policy_hash=p_hash,
+            expected_prev_root=GENESIS_PREV_ROOT,
+            is_drawn=False,
+            require_single_host_comparison=True,
+        )
+
+    # FIXTURE round with missing/non-false signed flag MUST fail!
+    bad_flag = deepcopy(fx)
+    bad_flag["signed"] = True
+    with pytest.raises(ValueError, match="FIXTURE round must declare signed=False and broadcast=False"):
+        verify_round_doc(
+            bad_flag,
+            expected_policy_hash=p_hash,
+            expected_prev_root=GENESIS_PREV_ROOT,
+            is_drawn=False,
+        )
