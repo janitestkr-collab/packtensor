@@ -9,23 +9,27 @@ PackTensor is a deterministic, physics-verified Bittensor subnet with two explic
 
 ---
 
-### Quick Verification Commands (Read-Only, Zero Wallet / Zero RPC)
+### Quick Verification Commands (Offline, Zero Live RPC / Zero `.keys/` Reads)
 
 ```bash
-# 1. Full Python subnet test suite (335 tests: 268 direct + 39 mocked-wallet/sig + 28 portfolio-v1)
+# 1. Full Python subnet test suite (340 tests: 307 prior + 33 portfolio-v1; 0 skipped)
+#    Note: standard pytest creates ephemeral test wallets in pytest tmp_path (test_testnet_deploy.py)
+#    and deterministic in-memory test keypairs (test_season.py), never reading .keys/ or broadcasting.
+#    For strict zero-write / zero-key-gen audit environments, run read-only commands #2-#5 below or
+#    run pytest with a read-only/mocked keypair harness.
 cd subnet
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q
 
-# 2. Reproduce 23-order, 5-solver full-order benchmark (Result SHA-256 a295af88...)
+# 2. Strictly read-only: reproduce 23-order, 5-solver full-order benchmark (Result SHA-256 a295af88...)
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m packtensor.benchmark_suite --check
 
-# 3. Independently verify the 30-seed (360-order) offline portfolio-v1 bundle + 6-box fixture
+# 3. Strictly read-only: independently verify 30-seed (360-order) portfolio-v1 bundle + 6-box fixture
 python -m packtensor.replay_portfolio --check exports/portfolio_v1/index.json
 
-# 4. Run local-only guest counterfactual contribution check (pure JSON, not counted as registered UID)
+# 4. Strictly read-only: local-only guest counterfactual check (pure JSON, single slot only)
 python examples/portfolio_guest.py --self-test
 
-# 5. Run Web Python-TS parity + portfolio-v1 BigInt DP / dual-grid / Shapley / SHA-256 suite
+# 5. Strictly read-only: Web Python-TS parity + portfolio-v1 BigInt DP / dual-grid / Shapley / SHA-256 suite
 cd ../web
 npm run test:parity
 ```
@@ -41,11 +45,13 @@ npm run test:parity
   - Alone: `B({B}) = 3`, `B({C}) = 3`. Together: **`U = LB = 2` (`Minimum proven under this model`)**, **`φ_B = φ_C = 1/2`**, **`φ_A = 0`**, **`Δ_B = Δ_C = 1`** (removing either miner brings 1 truck back; restoring proves no one can use fewer).
 - **Dual-Grid Witness Stronger Than Volume (`bounds.py`):**
   - Two `510³ mm` cubes in a `1,000³ mm` container have volume lower bound `ceil(2×510³/1000³) = 1`, while dual-grid `G(1, 1, 1) = 2` proves `LB = 2`. Two `500³ mm` cubes touching on the center plane give `LB = 1` (face contact never inflates the bound).
-- **30-Seed Offline Pilot (`H("pt/pilot/1", i)`, `i = 0..29`, `360` drawn orders, `signed=false`, `broadcast=false`, `FIXTURE`):**
-  - **Comparable orders** (all 3 baselines valid in `1..4` trucks): **`354 / 360` (`98.33%`)** (baseline failures: `FFD: 1`, `BFD: 3`, `EP-Greedy: 2`).
-  - **Mathematically proven minimum (`U == LB`)**: **`192 / 354` orders (`54.24%`)**.
-  - **Fleet totals across 354 comparable orders**: `P0 = 528` trucks → `Portfolio = 527` trucks (`-1` truck on Pilot Round 28 Case 5 `Irregular holdout`: `2 → 1 Truck`, `U = LB = 1`, Miner B `UID 2` `φ = 1`, `Δ = 1`, `q = [65535]`); `Best single solver = 527` trucks; `Single-host union (SA+Beam+repair) = 527` trucks (**`354 / 354`** exact match with centralized union).
-  - **Round outcomes**: **`1 / 30` `SET_WEIGHTS`**, **`29 / 30` `ABSTAIN`** (honestly abstained when tied with `P0`), **`0`** non-example orders requiring `>= 2` novel patterns simultaneously.
+- **30-Seed Offline Pilot (`H("pt/pilot/1", i)`, `i = 0..29`, `360` drawn orders, `policy_hash = f9149cca58da...`, `final_root = be36ddd14cab...`, `signed=false`, `broadcast=false`, `FIXTURE`):**
+  - **Policy lock (`policy.json`):** hashes `14` core subnet Python modules (including generator `manifest.py`, v1 settlement `incentive.py` / `validator_node.py` / `protocol.py`, verifier/physics `verifier.py` / `vehicle_dynamics.py`, and `replay_portfolio.py`), `requirements.txt`, and exact `runtime_dependencies` versions (`Python 3.12.10`, `numpy`, `pytest`, `scalecodec`, `substrate-interface`).
+  - **Comparable orders** (all 3 baselines valid in `1..4` trucks): **`354 / 360` (`98.33%`)** (baseline failures: `FFD: 3`, `BFD: 2`, `EP-Greedy: 1`).
+  - **Mathematically proven minimum (`U == LB`)**: **`191 / 354` orders (`53.95%`)**.
+  - **Fleet totals across 354 comparable orders**: `P0 = 526` trucks → `Portfolio = 526` trucks (`0` trucks saved vs combined `P0`); `Best single solver = 526` trucks; `Single-host union = 526` trucks (**`354 / 354`** exact match; reuses the same miner solver candidates rather than an independent equal-budget rerun).
+  - **Round outcomes**: **`0 / 30` `SET_WEIGHTS`**, **`30 / 30` `ABSTAIN`** (honestly abstained on every round tied with `P0`), **`0`** non-example orders requiring `>= 2` novel patterns simultaneously.
+  - **Measurement scopes (`pilot_summary.json`):** `reference_build_ms_total` (`6,361.97 ms`) excludes solver and portfolio combination time; `combine_and_verify_ms_total` (`9,446.10 ms`) covers DP, Shapley, and witness re-verification; `estimated_serialized_bytes_total` (`4,880,670` bytes) is an offline canonical JSON byte-length estimate, not measured multi-host network wire bytes.
   - **Pilot Gate Verdict**: **`FROZEN_OFFLINE`** (Section 3D.1 requires `>= 3` positive rounds and `>= 1` non-example multi-pattern cooperative order before live NetUID 730 review; `portfolio-v1` is therefore kept offline with full public receipts and zero live chain broadcasts).
 
 ---
@@ -92,12 +98,12 @@ Reproducible via `python -m packtensor.benchmark_suite --check` (Result SHA-256 
 | :---: | :---: |
 | ![2 Trucks vs 1 Truck Compare](docs/screenshots/compare-2vs1.png) | ![PackTensor Studio CAD](docs/screenshots/hero-cad.png) |
 
-- **Portfolio Counterfactual Replay (`Portfolio` button & Verification Proof drawer):** Interactive **Remove / Restore** per miner (`UID 1 / 2 / 3`), live BigInt browser recomputation of DP `D(r, k)`, dual-grid `LB`, exact rational `φ`, `Δ`, `q`, and bundle SHA-256 (`Local match`), scaled plan views strictly matching each truck witness's dimensions, and locked historical `q` / chain badges during counterfactual experiments.
+- **Portfolio Counterfactual Replay (`Portfolio` button & Verification Proof drawer):** Interactive **Remove / Restore** per miner (`UID 1 / 2 / 3`) with live dynamic residual-coalition `φ` & `Δ` recomputation (clearly distinguished from original full-coalition values), live BigInt browser recomputation (`Local match` only, hiding unverified metrics/layouts while pending or on verification failure), explicit missing-witness reporting (never substituting baseline layouts), scaled plan views matching each truck witness, and locked historical `q` badges during counterfactual experiments.
 - **Interactive 3D CAD Editing (`Edit` mode):** Direct 3D crate drag-and-drop with **`240 mm`** smart collision-free magnetic docking (`SNAP_THRESHOLD_MM = 240`, hold `Alt` for free override), `R` `90°` rotation, `Ctrl+Z/Y` undo/redo, `Auto-Fix`, 5 container presets (`20ft Std` · `40ft Std` · `40ft HC` · `40ft Reefer` · `53ft Van`), EDI 204 / Shopify / WMS CSV import, and 60fps 3D `Drive Sim` & `Compare` modes.
-- **Automated Verification Totals:**
-  - `pytest` (`subnet/`, `OMP_NUM_THREADS=1`): **`335 / 335 PASS`** (`307` prior = `268` direct + `39` mocked-wallet/sig, including `30` adversarial defense regressions + `3` benchmark suite checks, plus `28` new `portfolio-v1` tests across `test_bounds.py`, `test_portfolio.py`, `test_season.py`).
-  - Python ↔ TypeScript parity (`web/`, `npm run test:parity`): **`69/69` verifier + `3/3` carbon + `3/3` bridge + `5/5` Stage 6 regression + `36/36` epoch/SHA-256 + `13/13` portfolio-v1 BigInt/mirror PASS**.
-  - `tsc --noEmit` & `vite build` (`base: './'`): **0 errors** · Hallmark `sloplint` (default & `--genre modern-minimal --scope app`): **0 FAIL / 0 REFLEX / 0 WARN** · Live Chrome 3-Tier E2E (`1440×900`, `390×844`, `360×800`): **ALL_3_TIERS_PASS**.
+- **Automated Verification Totals (2026-12-17):**
+  - `pytest` (`subnet/`, `OMP_NUM_THREADS=1`): **`340 / 340 PASS`** (`0` skipped; `307` prior including `30` adversarial defense regressions + `3` benchmark suite checks, plus `33` `portfolio-v1` tests across `test_bounds.py` (`7`), `test_portfolio.py` (`16`), and `test_season.py` (`10`) covering evidence-tier tamper, empty/truncated rounds, null commit/seal/submissions, validator UID `0` injection, 4th low-cost commit cap, and `--manifest` guest isolation).
+  - Python ↔ TypeScript parity (`web/`, `npm run test:parity`): **`129 / 129 PASS`** (`69/69` verifier + `3/3` carbon + `3/3` bridge + `5/5` Stage 6 regression + `36/36` epoch/SHA-256 + `13/13` portfolio-v1 BigInt/mirror/forged-tag/residual-`φ` checks).
+  - `tsc --noEmit` & `vite build` (`base: './'`): **0 errors** · Hallmark `sloplint` (default & `--genre modern-minimal --scope app`): **0 FAIL / 0 REFLEX / 0 WARN** · Live Chrome 3-Tier E2E (`node scripts/e2e-3tier.mjs` on `1440×900`, `390×844`, `360×800`, 0 console/page/4xx-5xx errors, visually inspected): **ALL_3_TIERS_PASS**.
 
 ---
 
@@ -133,9 +139,13 @@ One-command launchers: `./subnet/scripts/run_miner.ps1` (Windows) · `bash ./sub
 ### 60-Second Demo Outline
 - **0–15 s:** Open `Portfolio` → `6-Box Cooperative (Example)` (`FIXTURE` badge visible) → click **Remove** on Miner B (`2 → 3 Trucks`) and **Restore** (`3 → 2 Trucks`).
 - **15–30 s:** Inspect scaled per-truck witness layouts, exact `φ = 1/2`, `Δ = +1`, and dual-grid `LB = 2` (`Minimum proven under this model`).
-- **30–45 s:** Switch to `Pilot Round 28 (Win)` (`2 → 1 Truck`, `U = LB = 1`, `UID 2 q=65535`) and `Pilot Round 00 (Abstain)` (`ABSTAIN`, `q = []`).
+- **30–45 s:** Switch to `Pilot Round 28 (Proven Min)` (`2 → 2 Trucks`, `U = LB = 2`, `Minimum proven under this model`, `ABSTAIN`) and `Pilot Round 00 (Abstain)` (`ABSTAIN`, `q = []`).
 - **45–60 s:** Run `python -m packtensor.replay_portfolio --check exports/portfolio_v1/index.json` and `python examples/portfolio_guest.py --self-test`.
 
 ### Scope & Evidence Boundaries
-- **Evidence tiers:** `FIXTURE` (unsigned local/pilot receipts, `signed=false, broadcast=false`), `REPLAY` (sr25519 request/reply signatures verified offline via Python CLI), `ANCHORED` (hash-reveal chain events + storage readback verified via Python CLI). Browser recomputation proves local bundle consistency (`Local match`) only and does not replace Python signature or chain verification.
+- **Evidence tiers (derived strictly from verified evidence; never self-promoted):**
+  - `FIXTURE`: unsigned local/pilot receipts (`signed=false, broadcast=false`), verified offline via `replay_portfolio --check`.
+  - `REPLAY`: sr25519 request/reply transcripts verified offline via Python `replay_portfolio --check` with scored layouts derived directly from authenticated reveal envelopes (`signed=true, broadcast=false`).
+  - `ANCHORED`: requires `REPLAY` plus an explicit live runtime commitment verifier, policy validator signer, and external chain verifier confirming `commit_weights` / `reveal_weights` events and storage readback on every anchored round (`ABSTAIN` rounds are never promoted to `ANCHORED`). Offline `replay_portfolio --check` without a live runtime & chain verifier rejects any `ANCHORED` claim.
+  - Browser recomputation proves **`Local match`** (internal bundle BigInt DP, dual-grid LB, Shapley, uint16 `q`, and SHA-256 consistency) only, and never replaces Python signature or chain verification.
 - **Engineering scope:** All physical checks, vehicle dynamics (axle/bridge/dynamic crush), GVW/grade fuel economy, EPA SmartWay / GLEC carbon estimates, and algebraic lower bounds (`Minimum proven under this model`) are deterministic engineering models and do not constitute carrier-audited Scope 3, DOT/FMCSA road-safety certification, or independent multi-operator network consensus.

@@ -1932,7 +1932,7 @@ try {
     const lockedBefore = dialog?.querySelector('.portfolio-locked-strip')?.textContent?.trim() ?? '';
     return {
       isOpen: dialog?.open ?? false,
-      hasLocalMatch: txt.includes('Local match (Fixture'),
+      hasLocalMatch: txt.includes('Local match') && !txt.includes('Anchored'),
       has3to2: txt.includes('3 to 2 Trucks'),
       hasMinimumProven: txt.includes('Minimum proven under this model'),
       hasSyntheticMark: txt.includes('Synthetic Example'),
@@ -1961,9 +1961,13 @@ try {
     const txtRemoved = dialog?.textContent ?? '';
     const truckCountRemoved = dialog?.querySelectorAll('.portfolio-truck-card').length ?? 0;
     const lockedDuringRemoval = dialog?.querySelector('.portfolio-locked-strip')?.textContent?.trim() ?? '';
+    const rowC = [...(dialog?.querySelectorAll('.portfolio-miner-row') ?? [])].find(r => r.textContent?.includes('UID 1'));
+    const rowCText = rowC?.textContent ?? '';
     return {
       has3to3: txtRemoved.includes('3 to 3 Trucks'),
       hasTruckReturned: txtRemoved.includes('+1 truck returned'),
+      hasResidualPhiZero: rowCText.includes('Active phi 0') && rowCText.includes('Active Delta +0'),
+      hasFullPhiDistinguished: rowCText.includes('Full phi 1/2'),
       truckCountRemoved,
       lockedDuringRemoval,
     };
@@ -1971,6 +1975,8 @@ try {
   assert(
     portfolioCounterfactual.has3to3 &&
       portfolioCounterfactual.hasTruckReturned &&
+      portfolioCounterfactual.hasResidualPhiZero &&
+      portfolioCounterfactual.hasFullPhiDistinguished &&
       portfolioCounterfactual.truckCountRemoved === 3 &&
       portfolioCounterfactual.lockedDuringRemoval === portfolioOpen.lockedBefore,
     `Portfolio counterfactual removal failed: ${JSON.stringify(portfolioCounterfactual)}`,
@@ -1984,13 +1990,13 @@ try {
     const restoredTxt = dialog?.textContent ?? '';
     const restoredMinProven = restoredTxt.includes('3 to 2 Trucks') && restoredTxt.includes('Minimum proven under this model');
 
-    // Switch to Pilot Round 28 (Win) and verify 2 to 1 Truck + LB=1
+    // Switch to Pilot Round 28 (Proven Min) and verify 2 to 2 Trucks + LB=2 + Minimum proven + ABSTAIN
     const presetBtns = [...(dialog?.querySelectorAll('.portfolio-preset-btn') ?? [])];
     const r28Btn = presetBtns.find(b => b.textContent?.includes('Pilot Round 28'));
     r28Btn?.click();
     await new Promise(r => setTimeout(r, 650));
     const r28Txt = dialog?.textContent ?? '';
-    const r28Ok = r28Txt.includes('2 to 1 Truck') && r28Txt.includes('Minimum proven under this model') && r28Txt.includes('UID 2: 65535');
+    const r28Ok = r28Txt.includes('2 to 2 Trucks') && r28Txt.includes('LB = 2') && r28Txt.includes('Minimum proven under this model') && r28Txt.includes('ABSTAIN');
 
     // Switch to Pilot Round 00 (Abstain) and verify ABSTAIN
     const r00Btn = presetBtns.find(b => b.textContent?.includes('Pilot Round 00'));

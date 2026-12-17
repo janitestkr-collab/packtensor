@@ -137,6 +137,7 @@ export interface PortfolioCaseData {
   portfolio_trucks: PortfolioTruckLayout[];
   counterfactual_covers: Record<string, CounterfactualCoverRecord>;
   cooperative_multi_pattern: boolean;
+  transcript?: Record<string, unknown> | null;
 }
 
 export interface PortfolioRoundDoc {
@@ -163,6 +164,7 @@ export interface PortfolioRoundDoc {
   cooperative_multi_pattern_orders?: number;
   signed: boolean;
   broadcast: boolean;
+  anchor?: Record<string, unknown> | null;
   cases: Array<{ case_digest: string; data: PortfolioCaseData }>;
 }
 
@@ -183,6 +185,7 @@ export interface BrowserAuditResult {
   ok: boolean;
   error: string | null;
   evidenceTag: EvidenceTag | 'INVALID';
+  verifiedScope: 'LOCAL_MATCH' | 'INVALID';
   scopeLabel: string;
   caseDigestMatch: boolean;
   boundMatch: boolean;
@@ -197,6 +200,21 @@ export interface BrowserAuditResult {
   recomputedDeltaByUid: Record<string, number>;
   recomputedQ: QuantizedWeightsResult | null;
   pythonOnlyNotice: string;
+}
+
+export interface CounterfactualEvaluation {
+  activeMask: number;
+  activeUids: number[];
+  trucks: number;
+  deltaFromFull: number;
+  residualSavingsVsP0: number;
+  residualPhiByUid: Record<string, BigRational>;
+  residualDeltaByUid: Record<string, number>;
+  originalPhiByUid: Record<string, BigRational>;
+  originalDeltaByUid: Record<string, number>;
+  witnessAvailable: boolean;
+  missingWitnessReason: string | null;
+  layouts: PortfolioTruckLayout[];
 }
 
 const MAX_SAFE_BIG = BigInt(Number.MAX_SAFE_INTEGER);
@@ -911,8 +929,8 @@ export function quantizeRoundWeightsBigInt(
 
   let maxScore = makeRat(0n, 1n);
   for (const uid of uidsSorted) {
-    if (!Number.isInteger(uid) || uid < 0 || uid > 65535) {
-      throw new Error(`Invalid UID: ${uid}`);
+    if (!Number.isInteger(uid) || uid < 1 || uid > 65535) {
+      throw new Error(`Invalid or forbidden miner UID: ${uid}`);
     }
     const s = scoresByUid[String(uid)];
     if (s.num < 0n) throw new Error(`Negative score for UID ${uid}`);
@@ -949,56 +967,184 @@ export function quantizeRoundWeightsBigInt(
 
 /**
  * Interactive counterfactual evaluation when an arbitrary set of UIDs is removed.
+ *
+ * Recomputes exact residual-coalition Shapley phi and counterfactual Delta_i
+ * dynamically for the remaining active miners, distinguishes original full-coalition
+ * metrics from active residual metrics, and NEVER silently substitutes baseline_trucks
+ * when a multi-removal subset witness is not bundled.
  */
 export function evaluateCounterfactualSubset(
   caseData: PortfolioCaseData,
   removedUids: Set<number>,
-): {
-  activeMask: number;
-  trucks: number;
-  deltaFromFull: number;
-  layouts: PortfolioTruckLayout[];
-} {
-  if (!caseData.comparable || caseData.u === null || caseData.b === null) {
-    return { activeMask: 0, trucks: 0, deltaFromFull: 0, layouts: [] };
+  rosterUids?: number[],
+): CounterfactualEvaluation {
+  const allUids = (
+    rosterUids ??
+    Object.keys(caseData.phi_by_uid)
+      .map((k) => Number(k))
+      .filter((u) => Number.isInteger(u))
+      .sort((a, b) => a - b)
+  ).slice();
+
+  const originalPhiByUid: Record<string, BigRational> = {};
+  const originalDeltaByUid: Record<string, number> = {};
+  const zeroPhiByUid: Record<string, BigRational> = {};
+  const zeroDeltaByUid: Record<string, number> = {};
+  for (const uid of allUids) {
+    const key = String(uid);
+    const pair = caseData.phi_by_uid[key];
+    originalPhiByUid[key] = pair ? makeRat(BigInt(pair[0]), BigInt(pair[1])) : makeRat(0n, 1n);
+    originalDeltaByUid[key] = caseData.delta_by_uid[key] ?? 0;
+    zeroPhiByUid[key] = makeRat(0n, 1n);
+    zeroDeltaByUid[key] = 0;
   }
+
+  const activeUids = allUids.filter((u) => !removedUids.has(u));
+
+  if (!caseData.comparable || caseData.u === null || caseData.b === null) {
+    return {
+      activeMask: 0,
+      activeUids,
+      trucks: 0,
+      deltaFromFull: 0,
+      residualSavingsVsP0: 0,
+      residualPhiByUid: zeroPhiByUid,
+      residualDeltaByUid: zeroDeltaByUid,
+      originalPhiByUid,
+      originalDeltaByUid,
+      witnessAvailable: false,
+      missingWitnessReason: 'Order is incomparable with baseline P0',
+      layouts: [],
+    };
+  }
+
   const novel = caseData.novel_patterns;
+  const activeNovel: Array<{ origBit: number; supporters: number[] }> = [];
   let mask = 0;
   for (let i = 0; i < novel.length; i++) {
-    if (novel[i].uids.some((u) => !removedUids.has(u))) {
+    const remainingSupporters = novel[i].uids.filter((u) => !removedUids.has(u));
+    if (remainingSupporters.length > 0) {
       mask |= 1 << i;
+      activeNovel.push({ origBit: 1 << i, supporters: remainingSupporters });
     }
   }
-  const fullMask = (1 << novel.length) - 1;
-  const trucks = caseData.subset_costs[String(mask)] ?? caseData.b;
-  const deltaFromFull = trucks - caseData.u;
 
-  if (mask === fullMask) {
-    return { activeMask: mask, trucks, deltaFromFull, layouts: caseData.portfolio_trucks };
+  const fullMask = (1 << novel.length) - 1;
+  const rawCost = caseData.subset_costs[String(mask)];
+  if (rawCost === undefined) {
+    return {
+      activeMask: mask,
+      activeUids,
+      trucks: caseData.b,
+      deltaFromFull: caseData.b - caseData.u,
+      residualSavingsVsP0: 0,
+      residualPhiByUid: zeroPhiByUid,
+      residualDeltaByUid: zeroDeltaByUid,
+      originalPhiByUid,
+      originalDeltaByUid,
+      witnessAvailable: false,
+      missingWitnessReason: `Subset cost missing in bundle for mask ${mask}`,
+      layouts: [],
+    };
   }
-  if (mask === 0) {
-    return { activeMask: 0, trucks, deltaFromFull, layouts: caseData.baseline_trucks };
-  }
-  // Look for matching pre-verified counterfactual cover in caseData
-  for (const cov of Object.values(caseData.counterfactual_covers)) {
-    if (cov.mask === mask) {
-      return { activeMask: mask, trucks, deltaFromFull, layouts: cov.layouts };
+
+  const trucks = rawCost;
+  const deltaFromFull = trucks - caseData.u;
+  const residualSavingsVsP0 = caseData.b - trucks;
+
+  // Recompute exact Shapley phi and counterfactual Delta dynamically on the residual coalition.
+  const residualPhiByUid: Record<string, BigRational> = { ...zeroPhiByUid };
+  const residualDeltaByUid: Record<string, number> = { ...zeroDeltaByUid };
+  if (activeNovel.length > 0) {
+    const residualSubsetCosts = new Map<number, number>();
+    let allSubMasksPresent = true;
+    for (let subMask = 0; subMask < 1 << activeNovel.length; subMask++) {
+      let origMask = 0;
+      for (let k = 0; k < activeNovel.length; k++) {
+        if (subMask & (1 << k)) origMask |= activeNovel[k].origBit;
+      }
+      const cVal = caseData.subset_costs[String(origMask)];
+      if (cVal === undefined) {
+        allSubMasksPresent = false;
+        break;
+      }
+      residualSubsetCosts.set(subMask, cVal);
+    }
+    if (allSubMasksPresent) {
+      const resShp = computeShapleyBigInt(
+        residualSubsetCosts,
+        activeNovel.length,
+        activeNovel.map((n) => n.supporters),
+        activeUids,
+      );
+      for (const uid of activeUids) {
+        const key = String(uid);
+        residualPhiByUid[key] = resShp.phiByUid[key] ?? makeRat(0n, 1n);
+        residualDeltaByUid[key] = resShp.deltaByUid[key] ?? 0;
+      }
     }
   }
-  return { activeMask: mask, trucks, deltaFromFull, layouts: caseData.baseline_trucks };
+
+  // Locate concrete verified witness layouts for activeMask (NEVER silently substitute baseline!).
+  let layouts: PortfolioTruckLayout[] | null = null;
+  if (mask === fullMask) {
+    layouts = caseData.portfolio_trucks;
+  } else if (mask === 0) {
+    layouts = caseData.baseline_trucks;
+  } else {
+    for (const cov of Object.values(caseData.counterfactual_covers)) {
+      if (cov.mask === mask) {
+        layouts = cov.layouts;
+        break;
+      }
+    }
+  }
+
+  if (layouts === null) {
+    return {
+      activeMask: mask,
+      activeUids,
+      trucks,
+      deltaFromFull,
+      residualSavingsVsP0,
+      residualPhiByUid,
+      residualDeltaByUid,
+      originalPhiByUid,
+      originalDeltaByUid,
+      witnessAvailable: false,
+      missingWitnessReason: `No verified concrete truck layout witness bundled for subset mask ${mask}`,
+      layouts: [],
+    };
+  }
+
+  return {
+    activeMask: mask,
+    activeUids,
+    trucks,
+    deltaFromFull,
+    residualSavingsVsP0,
+    residualPhiByUid,
+    residualDeltaByUid,
+    originalPhiByUid,
+    originalDeltaByUid,
+    witnessAvailable: true,
+    missingWitnessReason: null,
+    layouts,
+  };
 }
 
 /**
  * End-to-end in-browser BigInt verification of a round & selected case.
- * Returns structured failure reason on malformed/corrupted bundles instead of fake numbers.
+ * Returns structured failure reason on malformed/corrupted/inconsistent bundles
+ * and reports ONLY "Local match" (never promotes unsigned fixtures to Anchored).
  */
 export async function verifyPortfolioRoundInBrowser(
   roundDoc: PortfolioRoundDoc,
   caseIndex: number = 0,
 ): Promise<BrowserAuditResult> {
   const pythonOnlyNotice =
-    'Browser verifies BigInt DP, dual-grid LB, Shapley phi, uint16 q, and bundle SHA-256. ' +
-    'sr25519 signatures (REPLAY) and chain events/storage (ANCHORED) require Python replay_portfolio --check.';
+    'Browser verifies local bundle consistency only ("Local match": BigInt DP, dual-grid LB, Shapley phi, uint16 q, and SHA-256). ' +
+    'sr25519 signatures (REPLAY) and verified chain anchor proofs (ANCHORED) require Python replay_portfolio --check.';
 
   try {
     if (
@@ -1021,7 +1167,43 @@ export async function verifyPortfolioRoundInBrowser(
       throw new Error(`Case index out of range: ${caseIndex}`);
     }
 
+    // Enforce strict evidence-tag vs signed/broadcast/transcript/anchor consistency (P0-01).
+    const allHaveTranscript = roundDoc.cases.every(
+      (cw) => Boolean(cw?.data?.transcript && typeof cw.data.transcript === 'object'),
+    );
+    if (tag === 'FIXTURE') {
+      if (roundDoc.signed !== false || roundDoc.broadcast !== false) {
+        throw new Error('FIXTURE round cannot declare signed=true or broadcast=true');
+      }
+    } else if (tag === 'REPLAY') {
+      if (roundDoc.signed !== true || roundDoc.broadcast !== false || !allHaveTranscript) {
+        throw new Error('Declared REPLAY tag rejected: unsigned round or missing signed transcripts');
+      }
+    } else if (tag === 'ANCHORED') {
+      if (
+        roundDoc.signed !== true ||
+        roundDoc.broadcast !== true ||
+        !allHaveTranscript ||
+        roundDoc.decision !== 'SET_WEIGHTS' ||
+        roundDoc.q.uids.length === 0 ||
+        !roundDoc.anchor ||
+        typeof roundDoc.anchor !== 'object'
+      ) {
+        throw new Error(
+          'Declared ANCHORED tag rejected: requires signed SET_WEIGHTS round with transcripts and anchor record',
+        );
+      }
+    }
+
     const rosterUids = roundDoc.roster.map((r) => r.uid);
+    if (rosterUids.length === 0 || new Set(rosterUids).size !== rosterUids.length) {
+      throw new Error('Round roster must contain unique non-empty miner UIDs');
+    }
+    for (const uid of rosterUids) {
+      if (!Number.isInteger(uid) || uid < 1 || uid > 65535) {
+        throw new Error(`Forbidden or out-of-range miner UID in roster: ${uid}`);
+      }
+    }
     const roundScores: Record<string, BigRational> = {};
     for (const uid of rosterUids) roundScores[String(uid)] = makeRat(0n, 1n);
 
@@ -1158,18 +1340,14 @@ export async function verifyPortfolioRoundInBrowser(
       qMatch &&
       rootMatch;
 
-    const scopeLabel = ok
-      ? tag === 'FIXTURE'
-        ? 'Local match (Fixture · unsigned)'
-        : tag === 'REPLAY'
-          ? 'Local match (Replay · signatures via Python CLI)'
-          : 'Local match (Anchored · chain check via Python CLI)'
-      : 'Verification mismatch';
+    // Browser can ONLY prove local bundle consistency ("Local match"), never signature or chain anchoring.
+    const scopeLabel = ok ? 'Local match' : 'Verification mismatch';
 
     return {
       ok,
       error: ok ? null : 'Recomputed portfolio hashes or values differ from bundle',
-      evidenceTag: tag,
+      evidenceTag: ok ? tag : 'INVALID',
+      verifiedScope: ok ? 'LOCAL_MATCH' : 'INVALID',
       scopeLabel,
       caseDigestMatch: allCaseDigestsMatch,
       boundMatch: selectedBoundMatch,
@@ -1190,6 +1368,7 @@ export async function verifyPortfolioRoundInBrowser(
       ok: false,
       error: err instanceof Error ? err.message : 'Invalid portfolio bundle',
       evidenceTag: 'INVALID',
+      verifiedScope: 'INVALID',
       scopeLabel: 'Verification failed',
       caseDigestMatch: false,
       boundMatch: false,

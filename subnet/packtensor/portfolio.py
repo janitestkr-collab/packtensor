@@ -23,7 +23,11 @@ from .verifier import orientations, verify
 POLICY_ID = "portfolio-v1"
 BASELINES = ("FFD", "BFD", "EP-Greedy")
 MAX_TRUCKS = 4
+VALIDATOR_UID = 0
 DEFAULT_ROSTER_UIDS = (1, 2, 3)  # C=1, B=2, A=3
+MAX_POLICY_ROSTER_SIZE = 3
+MAX_POLICY_NOVEL_PATTERNS = 3
+MAX_GENERIC_NOVEL_PATTERNS = 12
 
 
 def round_half_to_even(num: int, den: int) -> int:
@@ -392,7 +396,60 @@ def _settle_v1_direct(manifest: dict, submissions: dict[int, list[dict]], order:
     return inbox.settle()
 
 
-def settle_portfolio(
+def _validate_roster_boundary(
+    roster_uids: tuple[int, ...] | list[int] | None,
+    submissions: dict[int, list[dict]],
+    v1_results: dict[int, dict] | None,
+    *,
+    validator_uid: int = VALIDATOR_UID,
+    max_roster_size: int | None = MAX_POLICY_ROSTER_SIZE,
+) -> list[int]:
+    """Strictly validate miner roster and reject validator, duplicate, or unregistered UIDs."""
+    if type(validator_uid) is not int or not 0 <= validator_uid <= 65535:
+        raise ValueError(f"Invalid validator_uid: {validator_uid!r}")
+    if roster_uids is None:
+        all_uids = list(DEFAULT_ROSTER_UIDS)
+    else:
+        all_uids = list(roster_uids)
+
+    if not all_uids:
+        raise ValueError("Policy roster_uids must be non-empty")
+    if max_roster_size is not None and len(all_uids) > max_roster_size:
+        raise ValueError(
+            f"Roster size {len(all_uids)} exceeds policy limit {max_roster_size}"
+        )
+
+    seen: set[int] = set()
+    for uid in all_uids:
+        if type(uid) is not int or not 1 <= uid <= 65535:
+            raise ValueError(f"Invalid or forbidden miner UID in roster: {uid!r}")
+        if uid == validator_uid:
+            raise ValueError(f"Validator UID {validator_uid} cannot appear in miner roster")
+        if uid in seen:
+            raise ValueError(f"Duplicate UID in roster: {uid}")
+        seen.add(uid)
+
+    if type(submissions) is not dict:
+        raise ValueError("submissions must be a dict mapping miner UID -> layout")
+    for uid in submissions.keys():
+        if type(uid) is not int or uid == validator_uid or uid not in seen:
+            raise ValueError(
+                f"Submission UID {uid!r} rejected: outside policy miner roster {all_uids}"
+            )
+
+    if v1_results is not None:
+        if type(v1_results) is not dict:
+            raise ValueError("v1_results must be a dict mapping miner UID -> verdict")
+        for uid in v1_results.keys():
+            if type(uid) is not int or uid == validator_uid or uid not in seen:
+                raise ValueError(
+                    f"v1_results UID {uid!r} rejected: outside policy miner roster {all_uids}"
+                )
+
+    return all_uids
+
+
+def _settle_portfolio_core(
     manifest: dict,
     submissions: dict[int, list[dict]],
     *,
@@ -400,30 +457,23 @@ def settle_portfolio(
     v1_results: dict[int, dict] | None = None,
     reference: dict | None = None,
     max_trucks: int = MAX_TRUCKS,
+    validator_uid: int = VALIDATOR_UID,
+    max_roster_size: int | None = MAX_POLICY_ROSTER_SIZE,
+    max_novel_patterns: int = MAX_POLICY_NOVEL_PATTERNS,
 ) -> dict:
-    """Settle one order under portfolio-v1 with exact Shapley values and bounds.
-
-    - Runs protocol.validate(manifest).
-    - Keeps v1 verdicts/scores separate from portfolio Shapley attribution.
-    - Valid partial proposals with v1 score == 0 still participate as candidates.
-    - Exact v1 clone_replay rejects are excluded; distinct-geometry identical
-      patterns are grouped as one novel pattern vote split equally across valid UIDs.
-    - Enforces phi >= 0, sum(phi) == b - U, null player == 0, LB <= U, and full
-      concrete witness re-verification.
-    """
     validate(manifest)
     type_info = manifest_types(manifest)
     demand = type_info["demand"]
     bound = compute_lower_bound(manifest)
     ref = reference if reference is not None else build_reference(manifest, max_trucks=max_trucks)
 
-    if roster_uids is None:
-        all_uids = sorted(submissions.keys())
-    else:
-        all_uids = list(roster_uids)
-        for uid in sorted(submissions.keys()):
-            if uid not in all_uids:
-                all_uids.append(uid)
+    all_uids = _validate_roster_boundary(
+        roster_uids,
+        submissions,
+        v1_results,
+        validator_uid=validator_uid,
+        max_roster_size=max_roster_size,
+    )
 
     if v1_results is None:
         v1_results = _settle_v1_direct(manifest, submissions, all_uids)
@@ -527,8 +577,10 @@ def settle_portfolio(
 
     novel_patterns = sorted(novel_uids_by_pattern.keys())
     m_novel = len(novel_patterns)
-    if m_novel > 12:
-        raise ValueError(f"Too many distinct novel patterns for exact Shapley: {m_novel}")
+    if m_novel > max_novel_patterns:
+        raise ValueError(
+            f"Distinct novel pattern count {m_novel} exceeds limit {max_novel_patterns}"
+        )
 
     # Exhaustive exact coalition evaluation over all 2^m subsets of N.
     all_witnesses = dict(p0_witnesses)
@@ -670,24 +722,107 @@ def settle_portfolio(
     }
 
 
+def settle_portfolio(
+    manifest: dict,
+    submissions: dict[int, list[dict]],
+    *,
+    roster_uids: tuple[int, ...] | list[int] | None = None,
+    v1_results: dict[int, dict] | None = None,
+    reference: dict | None = None,
+    max_trucks: int = MAX_TRUCKS,
+    validator_uid: int = VALIDATOR_UID,
+) -> dict:
+    """Settle one order under strict portfolio-v1 policy boundaries.
+
+    - Runs protocol.validate(manifest).
+    - Strictly enforces registered miner roster boundary (max 3 miner UIDs,
+      rejects validator UID 0, duplicate UIDs, and unregistered UIDs).
+    - Strictly caps distinct novel patterns at 3 per round.
+    - Keeps v1 verdicts/scores separate from portfolio Shapley attribution.
+    - Valid partial proposals with v1 score == 0 still participate as candidates.
+    - Enforces phi >= 0, sum(phi) == b - U, null player == 0, LB <= U, and full
+      concrete witness re-verification.
+    """
+    return _settle_portfolio_core(
+        manifest,
+        submissions,
+        roster_uids=roster_uids,
+        v1_results=v1_results,
+        reference=reference,
+        max_trucks=max_trucks,
+        validator_uid=validator_uid,
+        max_roster_size=MAX_POLICY_ROSTER_SIZE,
+        max_novel_patterns=MAX_POLICY_NOVEL_PATTERNS,
+    )
+
+
+def settle_portfolio_generic(
+    manifest: dict,
+    submissions: dict[int, list[dict]],
+    *,
+    roster_uids: tuple[int, ...] | list[int],
+    v1_results: dict[int, dict] | None = None,
+    reference: dict | None = None,
+    max_trucks: int = MAX_TRUCKS,
+    max_novel_patterns: int = MAX_GENERIC_NOVEL_PATTERNS,
+    validator_uid: int = VALIDATOR_UID,
+) -> dict:
+    """Generic exact Shapley coalition settlement helper for multi-UID family tests (e.g. 1/5/100 UIDs).
+
+    Still rejects validator UID 0, duplicate UIDs, and unregistered UIDs outside roster_uids,
+    while allowing >3 UIDs in the same pattern family for Sybil/family-sum invariance checks.
+    """
+    if max_novel_patterns < 1 or max_novel_patterns > MAX_GENERIC_NOVEL_PATTERNS:
+        raise ValueError(f"max_novel_patterns must be in 1..{MAX_GENERIC_NOVEL_PATTERNS}")
+    return _settle_portfolio_core(
+        manifest,
+        submissions,
+        roster_uids=roster_uids,
+        v1_results=v1_results,
+        reference=reference,
+        max_trucks=max_trucks,
+        validator_uid=validator_uid,
+        max_roster_size=None,
+        max_novel_patterns=max_novel_patterns,
+    )
+
+
 def settle_transcript(row: dict, *, roster_uids: tuple[int, ...] | list[int] | None = None) -> dict:
-    """Re-verify a validator_node.run() transcript via validator_node.settle and settle portfolio-v1."""
+    """Re-verify a validator_node.run() transcript via validator_node.settle and settle portfolio-v1.
+
+    Scored miner layouts are derived strictly from authenticated reveal envelopes
+    (never from unlinked submission fields).
+    """
     manifest = row["manifest"]
+    nonce = row["nonce"]
     validate(manifest)
+    cid = digest("challenge", manifest, nonce)
     v1_results = validator_node.settle(row)
-    submissions: dict[int, list[dict]] = {}
+
     miners_map = row["miners"]
     inferred_uids = sorted(int(k) for k in miners_map.keys())
-    for uid in inferred_uids:
+    target_roster = list(roster_uids) if roster_uids is not None else inferred_uids
+    target_set = set(target_roster)
+
+    submissions: dict[int, list[dict]] = {}
+    for uid in row["commit_order"]:
+        if uid not in target_set:
+            raise ValueError(f"Commit order UID {uid} outside policy roster {target_roster}")
         rec = miners_map[str(uid)]
-        if "reveal" in rec and isinstance(rec["reveal"], dict):
-            data = rec["reveal"].get("data")
-            if isinstance(data, dict) and "layout" in data:
-                submissions[uid] = data["layout"]
+        if "reveal" not in rec:
+            continue
+        if rec["reveal"] is None:
+            if rec.get("reveal_status") == "missing" and isinstance(rec.get("error"), str) and rec["error"]:
+                continue
+            raise ValueError(f"Malformed null reveal envelope for UID {uid}")
+        peer = validator_node.Peer(uid, rec["address"], "", 0)
+        opening = validator_node.check_reply(peer, "reveal", rec["reveal"], cid, rec["reveal_nonce"])
+        submissions[uid] = opening["layout"]
+
     return settle_portfolio(
         manifest,
         submissions,
-        roster_uids=roster_uids if roster_uids is not None else inferred_uids,
+        roster_uids=target_roster,
         v1_results=v1_results,
     )
 
@@ -696,10 +831,13 @@ def quantize_round_weights(
     scores_by_uid: dict[int, Fraction],
     *,
     version_key: int = 1,
+    allowed_uids: tuple[int, ...] | list[int] | set[int] | None = None,
+    validator_uid: int = VALIDATOR_UID,
 ) -> dict:
     """Quantize exact Fraction round totals into uint16 weights via round-half-to-even.
 
     - Never carries scores across rounds.
+    - Rejects validator UID 0, out-of-range UIDs, and UIDs outside allowed_uids.
     - If sum(s) == 0 -> ABSTAIN (do not broadcast).
     - Cross-checks against existing incentive.weights_v4 unsigned plan.
     - Aborts on mismatch, positive score rounding to zero, or UID range violation.
@@ -716,10 +854,13 @@ def quantize_round_weights(
             "weights_v4_matched": True,
         }
 
+    allowed_set = set(allowed_uids) if allowed_uids is not None else None
     sorted_uids = sorted(scores_by_uid.keys())
     for uid in sorted_uids:
-        if type(uid) is not int or not 0 <= uid <= 65535:
-            raise ValueError(f"UID out of uint16 runtime bounds: {uid!r}")
+        if type(uid) is not int or not 1 <= uid <= 65535 or uid == validator_uid:
+            raise ValueError(f"Miner UID out of allowed bounds or validator UID forbidden: {uid!r}")
+        if allowed_set is not None and uid not in allowed_set:
+            raise ValueError(f"UID {uid} outside allowed policy roster {sorted(allowed_set)}")
         val = scores_by_uid[uid]
         if not isinstance(val, Fraction) or val < 0:
             raise ValueError(f"Expected non-negative Fraction score for UID {uid}: {val!r}")

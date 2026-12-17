@@ -22,6 +22,7 @@ from packtensor.portfolio import (
     quantize_round_weights,
     round_half_to_even,
     settle_portfolio,
+    settle_portfolio_generic,
     witness_digest,
 )
 from packtensor.verifier import verify
@@ -498,7 +499,7 @@ def test_family_sum_invariance_1_5_100_and_jitter_order_orientation(family_size,
     if reverse_order:
         roster = list(reversed(roster))
 
-    res = settle_portfolio(m, subs, roster_uids=roster)
+    res = settle_portfolio_generic(m, subs, roster_uids=roster)
     assert res["b"] == 3 and res["u"] == 2
     assert Fraction(*res["phi_by_uid"]["1"]) == Fraction(1, 2)
 
@@ -593,3 +594,87 @@ def test_exhaustive_brute_force_cross_check_small_order():
                 brute_b[mask] - brute_b[mask | bit]
             )
         assert formula_val == perm_phi[idx]
+
+
+def test_p1_3_policy_roster_boundary_rejects_validator_unregistered_duplicate_and_over_three():
+    m = synthetic_six_box_manifest()
+    props = synthetic_six_box_proposals()
+
+    # 1. Validator UID 0 injected into submissions while roster is [1, 2, 3] MUST fail!
+    subs_val0 = {1: props[1], 0: props[2], 3: props[3]}
+    with pytest.raises(ValueError, match="outside policy miner roster"):
+        settle_portfolio(m, subs_val0, roster_uids=[1, 2, 3])
+
+    # 2. Validator UID 0 inside roster_uids MUST fail!
+    with pytest.raises(ValueError, match="Invalid or forbidden miner UID"):
+        settle_portfolio(m, {0: props[2], 1: props[1]}, roster_uids=[0, 1, 2])
+
+    # 3. Unregistered UID 4 outside roster [1, 2, 3] MUST fail!
+    with pytest.raises(ValueError, match="outside policy miner roster"):
+        settle_portfolio(m, {1: props[1], 2: props[2], 4: props[3]}, roster_uids=[1, 2, 3])
+
+    # 4. Duplicate UID in roster MUST fail!
+    with pytest.raises(ValueError, match="Duplicate UID"):
+        settle_portfolio(m, {1: props[1], 2: props[2]}, roster_uids=[1, 1, 2])
+
+    # 5. >3 miner slots in policy settle_portfolio MUST fail (generic helper remains separate).
+    with pytest.raises(ValueError, match="exceeds policy limit"):
+        settle_portfolio(m, {1: props[1], 2: props[2], 3: props[3]}, roster_uids=[1, 2, 3, 4])
+
+    # 6. >3 distinct novel patterns MUST fail when capped at policy limit 3.
+    boxes_multi = [
+        {"id": "A0", "size": [2000, 1000, 1000], "kg": 100, "rotations": 2, "max_load_kg": 0, "item_class": "c"},
+        {"id": "B0", "size": [3000, 1000, 1000], "kg": 100, "rotations": 2, "max_load_kg": 0, "item_class": "c"},
+        {"id": "C0", "size": [4000, 1000, 1000], "kg": 100, "rotations": 2, "max_load_kg": 0, "item_class": "c"},
+        {"id": "D0", "size": [5000, 1000, 1000], "kg": 100, "rotations": 2, "max_load_kg": 0, "item_class": "c"},
+    ]
+    m_four = {"container": [10000, 1000, 1000], "boxes": boxes_multi, "seed": "four-novel-pats", "road_securement": False}
+    subs_four = {
+        1: [{"id": "A0", "pos": [4000, 0, 0], "size": [2000, 1000, 1000]}],
+        2: [{"id": "B0", "pos": [3500, 0, 0], "size": [3000, 1000, 1000]}],
+        3: [{"id": "C0", "pos": [3000, 0, 0], "size": [4000, 1000, 1000]}],
+        4: [{"id": "D0", "pos": [2500, 0, 0], "size": [5000, 1000, 1000]}],
+    }
+    with pytest.raises(ValueError, match="exceeds limit 3"):
+        settle_portfolio_generic(m_four, subs_four, roster_uids=[1, 2, 3, 4], max_novel_patterns=3)
+
+    # 7. Validator UID 0 in quantize_round_weights MUST fail!
+    with pytest.raises(ValueError, match="validator UID forbidden"):
+        quantize_round_weights({0: Fraction(1, 2), 1: Fraction(1, 2)})
+    with pytest.raises(ValueError, match="outside allowed policy roster"):
+        quantize_round_weights({4: Fraction(1, 2)}, allowed_uids=[1, 2, 3])
+
+
+def test_p1_6_portfolio_guest_manifest_does_not_clone_across_slots(tmp_path):
+    import json
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    subnet_dir = Path(__file__).resolve().parents[1]
+    manifest_file = tmp_path / "m6.json"
+    layout_file = tmp_path / "b_layout.json"
+    manifest_file.write_text(json.dumps(synthetic_six_box_manifest()), encoding="utf-8")
+    layout_file.write_text(json.dumps(synthetic_six_box_proposals()[2]), encoding="utf-8")
+
+    out = subprocess.check_output(
+        [
+            sys.executable,
+            str(subnet_dir / "examples" / "portfolio_guest.py"),
+            "--manifest",
+            str(manifest_file),
+            "--layout",
+            str(layout_file),
+            "--slot",
+            "2",
+        ],
+        cwd=str(subnet_dir),
+        text=True,
+    )
+    summary = json.loads(out)
+    assert summary["valid_guest_proposal"] is True
+    assert summary["violation_type"] is None
+    assert summary["replaced_slot_uid"] == 2
+    assert summary["other_slots_absent"] == [1, 3]
+    assert summary["local_only"] is True
+    assert summary["counted_as_registered_miner"] is False

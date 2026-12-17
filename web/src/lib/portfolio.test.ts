@@ -182,9 +182,13 @@ export async function runPortfolioParityTests(bundles?: {
   const q6 = quantizeRoundWeightsBigInt(shp.phiByUid);
   assert(q6.decision === 'SET_WEIGHTS' && JSON.stringify(q6.uids) === '[1,2]' && JSON.stringify(q6.weights) === '[65535,65535]', '6-box quantization [65535, 65535]');
 
-  // All-zero abstain & positive rounding loss abort
+  // All-zero abstain, validator UID 0 rejection & positive rounding loss abort
   const qZero = quantizeRoundWeightsBigInt({ '1': makeRat(0n, 1n), '2': makeRat(0n, 1n) });
   assert(qZero.decision === 'ABSTAIN' && qZero.abstained && qZero.uids.length === 0, 'all-zero ABSTAIN');
+  assertThrows(
+    () => quantizeRoundWeightsBigInt({ '0': makeRat(1n, 1n), '1': makeRat(1n, 1n) }),
+    'validator UID 0 rejected in quantizeRoundWeightsBigInt',
+  );
   assertThrows(
     () => quantizeRoundWeightsBigInt({ '1': makeRat(1n, 1n), '2': makeRat(1n, 200000n) }),
     'positive rounding loss throws',
@@ -195,24 +199,54 @@ export async function runPortfolioParityTests(bundles?: {
   assert(formatRat(shpSub.phiByUid['2']) === '1/4' && shpSub.deltaByUid['2'] === 0, 'substitute gives Delta=0, phi=1/4');
   record('six_box_dp_shapley_quantization_and_substitutes');
 
-  // 5. Verify exported fixture_6box & pilot rounds in browser verifier + corrupt bundle rejection
+  // 5. Verify exported fixture_6box & pilot rounds in browser verifier + corrupt/tampered bundle rejection
   if (bundles?.fixture6Box) {
     const fxAudit = await verifyPortfolioRoundInBrowser(bundles.fixture6Box, 0);
     assert(fxAudit.ok, `fixture6Box browser verification failed: ${fxAudit.error}`);
     assert(fxAudit.evidenceTag === 'FIXTURE', 'fixture6Box tag is FIXTURE');
+    assert(fxAudit.verifiedScope === 'LOCAL_MATCH', 'browser scope is LOCAL_MATCH only');
+    assert(fxAudit.scopeLabel === 'Local match', `browser scopeLabel must be strictly 'Local match', got ${fxAudit.scopeLabel}`);
     assert(fxAudit.caseDigestMatch && fxAudit.boundMatch && fxAudit.dpMatch && fxAudit.shapleyMatch && fxAudit.quantizationMatch && fxAudit.rootMatch, 'all 6 fixture checks pass');
     assert(fxAudit.recomputedB === 3 && fxAudit.recomputedU === 2 && fxAudit.recomputedLb === 2, 'fixture b=3, U=2, LB=2');
 
-    // Counterfactual interactive removal check
+    // Counterfactual interactive removal check + dynamic residual-coalition phi & Delta (P1-5)
     const cData = bundles.fixture6Box.cases[0].data;
-    const cfNone = evaluateCounterfactualSubset(cData, new Set());
-    const cfNoB = evaluateCounterfactualSubset(cData, new Set([2]));
-    const cfNoC = evaluateCounterfactualSubset(cData, new Set([1]));
-    const cfNoA = evaluateCounterfactualSubset(cData, new Set([3]));
+    const cfNone = evaluateCounterfactualSubset(cData, new Set(), [1, 2, 3]);
+    const cfNoB = evaluateCounterfactualSubset(cData, new Set([2]), [1, 2, 3]);
+    const cfNoC = evaluateCounterfactualSubset(cData, new Set([1]), [1, 2, 3]);
+    const cfNoA = evaluateCounterfactualSubset(cData, new Set([3]), [1, 2, 3]);
     assert(cfNone.trucks === 2 && cfNoB.trucks === 3 && cfNoC.trucks === 3 && cfNoA.trucks === 2, 'interactive Remove/Restore truck counts');
-    record('fixture_6box_browser_verification_and_counterfactual');
+    assert(cfNone.witnessAvailable && cfNoB.witnessAvailable && cfNoC.witnessAvailable && cfNoA.witnessAvailable, '6-box counterfactual witnesses available');
 
-    // Corrupt bundle rejection (tampered root, tampered bound, tampered phi)
+    // Removing B leaves C alone -> savings drop to 0, so C's ACTIVE residual phi=0 & Delta=0 (while full-coalition original remains 1/2 & 1)
+    assert(formatRat(cfNoB.residualPhiByUid['1']) === '0', `expected active residual phi_C=0 after removing B, got ${formatRat(cfNoB.residualPhiByUid['1'])}`);
+    assert(cfNoB.residualDeltaByUid['1'] === 0, `expected active residual Delta_C=0 after removing B, got ${cfNoB.residualDeltaByUid['1']}`);
+    assert(formatRat(cfNoB.originalPhiByUid['1']) === '1/2', 'original full-coalition phi_C stays 1/2');
+    assert(cfNoB.originalDeltaByUid['1'] === 1, 'original full-coalition Delta_C stays 1');
+
+    // Removing A (null player in P0) preserves active residual phi_B=phi_C=1/2 & Delta=1
+    assert(formatRat(cfNoA.residualPhiByUid['1']) === '1/2' && formatRat(cfNoA.residualPhiByUid['2']) === '1/2', 'removing null player A preserves residual phi=1/2');
+    assert(cfNoA.residualDeltaByUid['1'] === 1 && cfNoA.residualDeltaByUid['2'] === 1, 'removing null player A preserves residual Delta=1');
+
+    // Missing subset witness MUST NOT silently substitute baseline_trucks (P1-5)
+    const missingWitnessCase = JSON.parse(JSON.stringify(cData));
+    missingWitnessCase.counterfactual_covers = {};
+    const cfMissing = evaluateCounterfactualSubset(missingWitnessCase, new Set([2]), [1, 2, 3]);
+    assert(!cfMissing.witnessAvailable && cfMissing.layouts.length === 0 && cfMissing.missingWitnessReason !== null, 'missing subset witness returns witnessAvailable=false & empty layouts instead of baseline_trucks');
+    record('fixture_6box_browser_verification_and_counterfactual_residual_phi');
+
+    // P0-01: Tampering evidence_tag to ANCHORED or REPLAY on unsigned fixture MUST fail in browser!
+    const forgedAnchored: PortfolioRoundDoc = JSON.parse(JSON.stringify(bundles.fixture6Box));
+    forgedAnchored.evidence_tag = 'ANCHORED';
+    const forgedAnchoredRes = await verifyPortfolioRoundInBrowser(forgedAnchored, 0);
+    assert(!forgedAnchoredRes.ok && forgedAnchoredRes.evidenceTag === 'INVALID' && !forgedAnchoredRes.scopeLabel.includes('Anchored'), 'forged ANCHORED tag on unsigned fixture rejected');
+
+    const forgedReplay: PortfolioRoundDoc = JSON.parse(JSON.stringify(bundles.fixture6Box));
+    forgedReplay.evidence_tag = 'REPLAY';
+    const forgedReplayRes = await verifyPortfolioRoundInBrowser(forgedReplay, 0);
+    assert(!forgedReplayRes.ok && forgedReplayRes.evidenceTag === 'INVALID', 'forged REPLAY tag on unsigned fixture rejected');
+
+    // Corrupt bundle rejection (tampered root, tampered bound, validator UID 0 in roster, null bundle)
     const badRoot: PortfolioRoundDoc = JSON.parse(JSON.stringify(bundles.fixture6Box));
     badRoot.root = (badRoot.root[0] === '0' ? '1' : '0') + badRoot.root.slice(1);
     const badRootRes = await verifyPortfolioRoundInBrowser(badRoot, 0);
@@ -223,9 +257,14 @@ export async function runPortfolioParityTests(bundles?: {
     const badBoundRes = await verifyPortfolioRoundInBrowser(badBound, 0);
     assert(!badBoundRes.ok && badBoundRes.error !== null, 'tampered LB>U rejected with error');
 
+    const badRoster: PortfolioRoundDoc = JSON.parse(JSON.stringify(bundles.fixture6Box));
+    badRoster.roster[0].uid = 0;
+    const badRosterRes = await verifyPortfolioRoundInBrowser(badRoster, 0);
+    assert(!badRosterRes.ok && badRosterRes.error !== null, 'validator UID 0 in roster rejected');
+
     const badJson = await verifyPortfolioRoundInBrowser(null as unknown as PortfolioRoundDoc, 0);
     assert(!badJson.ok && badJson.error !== null, 'null/malformed bundle returns structured error');
-    record('corrupt_bundle_rejection');
+    record('corrupt_and_forged_evidence_tag_rejection');
   }
 
   if (bundles?.pilotRounds && bundles.pilotRounds.length > 0) {
@@ -234,6 +273,7 @@ export async function runPortfolioParityTests(bundles?: {
       const audit = await verifyPortfolioRoundInBrowser(rd, 0);
       assert(audit.ok, `pilot round ${i} browser verification failed: ${audit.error}`);
       assert(audit.evidenceTag === 'FIXTURE', `pilot round ${i} tag is FIXTURE`);
+      assert(audit.scopeLabel === 'Local match', `pilot round ${i} scopeLabel is strictly Local match`);
     }
     record(`pilot_rounds_browser_verification_${bundles.pilotRounds.length}`);
   }

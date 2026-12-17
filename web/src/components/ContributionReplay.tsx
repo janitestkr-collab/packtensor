@@ -78,9 +78,9 @@ const PRESET_LIST: Array<{
   },
   {
     key: 'pilot_round28_win',
-    label: 'Pilot Round 28 (Win)',
+    label: 'Pilot Round 28 (Proven Min)',
     doc: ROUND_28,
-    defaultCase: 5,
+    defaultCase: 9,
     isExample: false,
   },
   {
@@ -263,18 +263,24 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
     });
   };
 
-  const counterfactual = useMemo(
-    () => evaluateCounterfactualSubset(activeCase, removedUids),
-    [activeCase, removedUids],
+  const rosterUids = useMemo(
+    () => activeDoc.roster.map((r) => r.uid),
+    [activeDoc.roster],
   );
 
+  const counterfactual = useMemo(
+    () => evaluateCounterfactualSubset(activeCase, removedUids, rosterUids),
+    [activeCase, removedUids, rosterUids],
+  );
+
+  const isVerified = Boolean(audit?.ok);
   const isCounterfactualActive = removedUids.size > 0;
-  const baseB = activeCase.b;
-  const fullU = activeCase.u;
+  const baseB = audit?.recomputedB ?? activeCase.b;
+  const fullU = audit?.recomputedU ?? activeCase.u;
   const activeTrucks = isCounterfactualActive ? counterfactual.trucks : (fullU ?? 0);
-  const lowerBound = activeCase.bound.lb;
+  const lowerBound = audit?.recomputedLb ?? activeCase.bound.lb;
   const isMinimumProvenNow =
-    Boolean(audit?.ok) &&
+    isVerified &&
     lowerBound !== null &&
     activeTrucks === lowerBound &&
     activeCase.optimality.proven_minimum &&
@@ -338,8 +344,13 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
               Portfolio Counterfactual Replay
             </h2>
             <span className="portfolio-mode-tag mono">
-              {activeDoc.evidence_tag}
-              {activePreset.isExample ? ' Synthetic Example' : ' Offline Pilot'}
+              {!audit
+                ? 'Verifying'
+                : audit.ok
+                  ? `${audit.evidenceTag}${!activeDoc.signed ? ' (unsigned)' : ''} · ${
+                      activePreset.isExample ? 'Synthetic Example' : 'Offline Pilot'
+                    }`
+                  : 'Unverified bundle'}
             </span>
           </div>
           <button
@@ -400,14 +411,26 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
             )}
           </section>
 
-          {/* 2. Hero Counterfactual Readout + Exact Lower Bound */}
-          <section className="proof-section">
-            {audit && !audit.ok ? (
-              <div className="portfolio-error-box" role="alert">
-                <strong>Verification failed:</strong> {audit.error ?? 'Corrupted bundle'}
+          {/* 2. Verification Gate: Hide all unverified metrics & layouts while pending or failed */}
+          {!audit ? (
+            <section className="proof-section">
+              <div className="portfolio-audit-bar" role="status">
+                <span className="proof-verified-pill proof-verified-pill--muted">
+                  <span>Recomputing BigInt DP, dual-grid LB, Shapley phi, and SHA-256…</span>
+                </span>
               </div>
-            ) : (
-              <>
+            </section>
+          ) : !audit.ok ? (
+            <section className="proof-section">
+              <div className="portfolio-error-box" role="alert">
+                <strong>Verification failed:</strong> {audit.error ?? 'Corrupted or inconsistent bundle'}.
+                Unverified metrics, Shapley values, and truck layouts are hidden.
+              </div>
+            </section>
+          ) : (
+            <>
+              {/* 2. Hero Counterfactual Readout + Exact Lower Bound */}
+              <section className="proof-section">
                 <div className="portfolio-hero-grid">
                   <div className="portfolio-metric-block">
                     <span className="portfolio-metric-label">Baseline P0 to active fleet</span>
@@ -447,13 +470,9 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
                 </div>
 
                 <div className="portfolio-audit-bar">
-                  <span
-                    className={`proof-verified-pill ${
-                      audit?.ok ? 'proof-verified-pill--emerald' : 'proof-verified-pill--muted'
-                    }`}
-                  >
+                  <span className="proof-verified-pill proof-verified-pill--emerald">
                     <Check size={13} strokeWidth={2.5} aria-hidden="true" />
-                    <span>{audit ? audit.scopeLabel : 'Recomputing BigInt DP and SHA-256...'}</span>
+                    <span>{audit.scopeLabel}</span>
                   </span>
                   {isCounterfactualActive && (
                     <button
@@ -466,254 +485,292 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
                     </button>
                   )}
                 </div>
-              </>
-            )}
-          </section>
+              </section>
 
-          {/* 3. Remove / Restore Counterfactual Controls (Real Roster UIDs 1, 2, 3 only) */}
-          <section className="proof-section">
-            <div className="proof-section__head">
-              <h3 className="proof-section__title">Counterfactual miner removal</h3>
-              <span className="portfolio-subtle-meta mono">
-                Remaining unassigned: {remainingUnassignedIds.length}
-              </span>
-            </div>
-
-            <div className="portfolio-miner-list" role="group" aria-label="Remove or restore individual miners">
-              {activeDoc.roster.map((member) => {
-                const uid = member.uid;
-                const key = String(uid);
-                const removed = removedUids.has(uid);
-                const phiRat = audit?.recomputedPhiByUid[key];
-                const phiLabel = phiRat
-                  ? formatRat(phiRat)
-                  : activeCase.phi_by_uid[key]
-                    ? activeCase.phi_by_uid[key][1] === 1
-                      ? String(activeCase.phi_by_uid[key][0])
-                      : `${activeCase.phi_by_uid[key][0]}/${activeCase.phi_by_uid[key][1]}`
-                    : '0';
-                const deltaVal = activeCase.delta_by_uid[key] ?? 0;
-                const mp = activeCase.miner_patterns[key];
-
-                return (
-                  <div
-                    key={uid}
-                    className={`portfolio-miner-row ${removed ? 'portfolio-miner-row--removed' : ''}`}
-                  >
-                    <div className="portfolio-miner-row__info">
-                      <span className="portfolio-miner-row__uid mono">UID {uid}</span>
-                      <span className="portfolio-miner-row__role">
-                        {member.label ?? member.role}
-                      </span>
-                      <span className="portfolio-miner-row__status mono">
-                        {mp?.novel ? 'Novel pattern' : mp?.valid ? 'In P0' : 'Invalid'}
-                      </span>
-                    </div>
-
-                    <div className="portfolio-miner-row__metrics mono">
-                      <span title="Counterfactual truck increase if removed">
-                        Delta +{deltaVal}
-                      </span>
-                      <span title="Exact rational Shapley contribution">
-                        phi {phiLabel}
-                      </span>
-                      <button
-                        type="button"
-                        className={`portfolio-toggle-btn ${removed ? 'portfolio-toggle-btn--restore' : ''}`}
-                        aria-pressed={removed}
-                        onClick={() => handleToggleRemoveUid(uid)}
-                      >
-                        {removed ? 'Restore' : 'Remove'}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* 4. Scaled Concrete Truck Layouts (Witness-Only Geometry, Zero Legacy Leak) */}
-          <section className="proof-section">
-            <div className="proof-section__head">
-              <h3 className="proof-section__title">
-                Active fleet witness ({counterfactual.layouts.length}{' '}
-                {counterfactual.layouts.length === 1 ? 'truck' : 'trucks'})
-              </h3>
-              <span className="portfolio-subtle-meta mono">
-                Scaled plan view ({activeCase.manifest.boxes.length} boxes)
-              </span>
-            </div>
-
-            <div className="portfolio-trucks-grid">
-              {counterfactual.layouts.map((truck, idx) => (
-                <ScaledTruckPlanSvg
-                  key={`${truck.witness_digest}-${idx}`}
-                  container={activeCase.manifest.container}
-                  truck={truck}
-                  index={idx}
-                />
-              ))}
-            </div>
-          </section>
-
-          {/* 5. Locked Historical Round q & Chain Record (Immutable During Counterfactuals) */}
-          <section className="proof-section">
-            <div className="portfolio-locked-strip" role="note">
-              <div className="portfolio-locked-strip__head">
-                <span className="portfolio-locked-strip__title">
-                  <Lock size={12} aria-hidden="true" />
-                  <span>Historical round q (unchanged during counterfactual experiment)</span>
-                </span>
-                <span
-                  className={`proof-status mono ${
-                    activeDoc.decision === 'SET_WEIGHTS'
-                      ? 'proof-status--emerald'
-                      : 'proof-status--muted'
-                  }`}
-                >
-                  {activeDoc.decision}
-                </span>
-              </div>
-              <div className="portfolio-locked-strip__row mono">
-                <span>
-                  {activeDoc.q.uids.length > 0
-                    ? activeDoc.q.uids
-                        .map((u, idx) => `UID ${u}: ${activeDoc.q.weights[idx]}`)
-                        .join(', ')
-                    : 'No weights broadcast (ABSTAIN)'}
-                </span>
-                <span>Root {shortDigest(activeDoc.root)}</span>
-              </div>
-              <p className="portfolio-locked-strip__scope">
-                Evidence tag: {activeDoc.evidence_tag} (signed={String(activeDoc.signed)}, broadcast=
-                {String(activeDoc.broadcast)}).{' '}
-                {onchainLive
-                  ? `Separate historical v1 NetUID ${onchainLive.netuid} record at block #${onchainLive.finalized_block.toLocaleString()} is not retroactively anchored to portfolio-v1.`
-                  : 'No live NetUID weights broadcast for portfolio-v1.'}
-              </p>
-            </div>
-          </section>
-
-          {/* 6. Collapsed Technical Disclosure: Dual-Grid Witness, Subset Lattice, 30-Seed Pilot & CLI */}
-          <details className="sheet-details" id="portfolio-details-disclosure">
-            <summary className="sheet-details__summary">
-              <span>Dual-Grid Witness, 30-Seed Pilot Summary &amp; Python CLI Audit</span>
-              <ChevronRight className="sheet-details__chevron" size={14} aria-hidden="true" />
-            </summary>
-
-            <div className="sheet-details__body">
-              {/* Dual-Grid Bound Witness */}
-              {activeCase.bound.feasible && activeCase.bound.grid_bound && (
-                <section className="proof-section">
-                  <h4 className="proof-section__title">Dual-grid lower-bound witness</h4>
-                  <div className="provenance-meta mono">
-                    <span>
-                      Effective [{activeCase.bound.effective_container.join(' x ')}] mm
-                    </span>
-                    <span>
-                      Volume LB {activeCase.bound.volume_bound?.lb}
-                    </span>
-                    <span>
-                      Weight LB {activeCase.bound.weight_bound?.lb}
-                    </span>
-                    <span>
-                      Grid G({activeCase.bound.grid_bound.k.join(',')}) = ceil(
-                      {activeCase.bound.grid_bound.num}/{activeCase.bound.grid_bound.den}) ={' '}
-                      {activeCase.bound.grid_bound.lb}
-                    </span>
-                  </div>
-                </section>
-              )}
-
-              {/* 30-Seed Offline Pilot Aggregate */}
+              {/* 3. Remove / Restore Counterfactual Controls (Real Roster UIDs 1, 2, 3 only) */}
               <section className="proof-section">
                 <div className="proof-section__head">
-                  <h4 className="proof-section__title">30-seed offline pilot (360 drawn orders)</h4>
-                  <span className="proof-status proof-status--muted mono">
-                    {PILOT_SUMMARY.gates_3d1.status}
+                  <h3 className="proof-section__title">Counterfactual miner removal</h3>
+                  <span className="portfolio-subtle-meta mono">
+                    {counterfactual.witnessAvailable
+                      ? `Remaining unassigned: ${remainingUnassignedIds.length}`
+                      : 'Subset witness unavailable'}
                   </span>
                 </div>
-                <div className="provenance-meta mono">
-                  <span>
-                    Comparable {PILOT_SUMMARY.comparable_orders}/{PILOT_SUMMARY.total_orders} (
-                    {(PILOT_SUMMARY.comparable_rate * 100).toFixed(2)}%)
-                  </span>
-                  <span>
-                    Proven minimum {PILOT_SUMMARY.proven_minimum_orders}/{PILOT_SUMMARY.comparable_orders}
-                  </span>
-                  <span>
-                    P0 {PILOT_SUMMARY.totals.p0_trucks} to Portfolio {PILOT_SUMMARY.totals.portfolio_trucks} trucks
-                  </span>
-                  <span>
-                    Single-host union match {PILOT_SUMMARY.totals.portfolio_matches_single_host_orders}/
-                    {PILOT_SUMMARY.comparable_orders}
-                  </span>
-                  <span>
-                    Positive rounds {PILOT_SUMMARY.rounds_with_positive_savings}/30 (abstained{' '}
-                    {PILOT_SUMMARY.abstained_rounds})
-                  </span>
-                  <span>
-                    Cooperative multi-pattern {PILOT_SUMMARY.cooperative_multi_pattern_orders}
-                  </span>
+                {isCounterfactualActive && (
+                  <p className="portfolio-subtle-meta">
+                    Active residual coalition recomputed dynamically (original full-coalition values shown in parentheses).
+                  </p>
+                )}
+
+                <div className="portfolio-miner-list" role="group" aria-label="Remove or restore individual miners">
+                  {activeDoc.roster.map((member) => {
+                    const uid = member.uid;
+                    const key = String(uid);
+                    const removed = removedUids.has(uid);
+                    const origPhiRat = audit.recomputedPhiByUid[key] ?? counterfactual.originalPhiByUid[key];
+                    const origPhiLabel = origPhiRat ? formatRat(origPhiRat) : '0';
+                    const origDeltaVal = audit.recomputedDeltaByUid[key] ?? counterfactual.originalDeltaByUid[key] ?? 0;
+                    const resPhiRat = counterfactual.residualPhiByUid[key];
+                    const resPhiLabel = resPhiRat ? formatRat(resPhiRat) : '0';
+                    const resDeltaVal = counterfactual.residualDeltaByUid[key] ?? 0;
+                    const mp = activeCase.miner_patterns[key];
+
+                    return (
+                      <div
+                        key={uid}
+                        className={`portfolio-miner-row ${removed ? 'portfolio-miner-row--removed' : ''}`}
+                      >
+                        <div className="portfolio-miner-row__info">
+                          <span className="portfolio-miner-row__uid mono">UID {uid}</span>
+                          <span className="portfolio-miner-row__role">
+                            {member.label ?? member.role}
+                          </span>
+                          <span className="portfolio-miner-row__status mono">
+                            {mp?.novel ? 'Novel pattern' : mp?.valid ? 'In P0' : 'Invalid'}
+                          </span>
+                        </div>
+
+                        <div className="portfolio-miner-row__metrics mono">
+                          {isCounterfactualActive ? (
+                            removed ? (
+                              <span
+                                className="portfolio-subtle-meta"
+                                title="Removed from active coalition; original full-coalition contribution"
+                              >
+                                Removed (Full phi {origPhiLabel}, Delta +{origDeltaVal})
+                              </span>
+                            ) : (
+                              <>
+                                <span title="Active residual coalition truck increase if removed">
+                                  Active Delta +{resDeltaVal}
+                                </span>
+                                <span title="Active residual coalition Shapley contribution">
+                                  Active phi {resPhiLabel}
+                                </span>
+                                <span
+                                  className="portfolio-subtle-meta"
+                                  title="Original full-coalition Shapley contribution"
+                                >
+                                  (Full phi {origPhiLabel})
+                                </span>
+                              </>
+                            )
+                          ) : (
+                            <>
+                              <span title="Counterfactual truck increase if removed">
+                                Delta +{origDeltaVal}
+                              </span>
+                              <span title="Exact rational Shapley contribution">
+                                phi {origPhiLabel}
+                              </span>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            className={`portfolio-toggle-btn ${removed ? 'portfolio-toggle-btn--restore' : ''}`}
+                            aria-pressed={removed}
+                            onClick={() => handleToggleRemoveUid(uid)}
+                          >
+                            {removed ? 'Restore' : 'Remove'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-                <p className="sybil-footnote">
-                  Pilot freeze policy: Section 3D.1 requires at least 3 positive rounds and at least 1
-                  non-example cooperative multi-pattern order before live NetUID 730 review. Because the
-                  current holdout generator produced 1 positive round and 0 cooperative multi-pattern
-                  orders, portfolio-v1 remains frozen offline with full public receipts.
-                </p>
               </section>
 
-              {/* Python Read-Only Verification & Guest Commands */}
+              {/* 4. Scaled Concrete Truck Layouts (Witness-Only Geometry, Never Substitutes Baseline) */}
               <section className="proof-section">
-                <h4 className="proof-section__title">Independent Python verification &amp; local guest</h4>
-                <div className="cli-row">
-                  <code className="cli-pill mono">$ {REPLAY_CLI_CMD}</code>
-                  <button
-                    type="button"
-                    className="cli-copy-btn"
-                    onClick={() => copyCommand('replay', REPLAY_CLI_CMD)}
-                  >
-                    {copiedKey === 'replay' ? (
-                      <>
-                        <Check size={11} aria-hidden="true" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy size={11} aria-hidden="true" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
+                <div className="proof-section__head">
+                  <h3 className="proof-section__title">
+                    Active fleet witness ({counterfactual.witnessAvailable ? counterfactual.layouts.length : activeTrucks}{' '}
+                    {(counterfactual.witnessAvailable ? counterfactual.layouts.length : activeTrucks) === 1 ? 'truck' : 'trucks'})
+                  </h3>
+                  <span className="portfolio-subtle-meta mono">
+                    Scaled plan view ({activeCase.manifest.boxes.length} boxes)
+                  </span>
                 </div>
-                <div className="cli-row">
-                  <code className="cli-pill mono">$ {GUEST_CLI_CMD}</code>
-                  <button
-                    type="button"
-                    className="cli-copy-btn"
-                    onClick={() => copyCommand('guest', GUEST_CLI_CMD)}
-                  >
-                    {copiedKey === 'guest' ? (
-                      <>
-                        <Check size={11} aria-hidden="true" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy size={11} aria-hidden="true" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                <p className="sybil-footnote">
-                  {audit?.pythonOnlyNotice ??
-                    'Browser verifies BigInt DP, dual-grid LB, Shapley phi, uint16 q, and internal bundle SHA-256 only.'}
-                </p>
+
+                {counterfactual.witnessAvailable ? (
+                  <div className="portfolio-trucks-grid">
+                    {counterfactual.layouts.map((truck, idx) => (
+                      <ScaledTruckPlanSvg
+                        key={`${truck.witness_digest}-${idx}`}
+                        container={activeCase.manifest.container}
+                        truck={truck}
+                        index={idx}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="portfolio-error-box" role="status">
+                    {counterfactual.missingWitnessReason ??
+                      'No verified concrete truck layout witness bundled for this counterfactual subset.'}
+                  </div>
+                )}
               </section>
-            </div>
-          </details>
+
+              {/* 5. Locked Historical Round q & Chain Record (Immutable During Counterfactuals) */}
+              <section className="proof-section">
+                <div className="portfolio-locked-strip" role="note">
+                  <div className="portfolio-locked-strip__head">
+                    <span className="portfolio-locked-strip__title">
+                      <Lock size={12} aria-hidden="true" />
+                      <span>Historical round q (unchanged during counterfactual experiment)</span>
+                    </span>
+                    <span
+                      className={`proof-status mono ${
+                        activeDoc.decision === 'SET_WEIGHTS'
+                          ? 'proof-status--emerald'
+                          : 'proof-status--muted'
+                      }`}
+                    >
+                      {activeDoc.decision}
+                    </span>
+                  </div>
+                  <div className="portfolio-locked-strip__row mono">
+                    <span>
+                      {activeDoc.q.uids.length > 0
+                        ? activeDoc.q.uids
+                            .map((u, idx) => `UID ${u}: ${activeDoc.q.weights[idx]}`)
+                            .join(', ')
+                        : 'No weights broadcast (ABSTAIN)'}
+                    </span>
+                    <span>Root {shortDigest(activeDoc.root)}</span>
+                  </div>
+                  <p className="portfolio-locked-strip__scope">
+                    Declared bundle tag: {activeDoc.evidence_tag} (signed={String(activeDoc.signed)}, broadcast=
+                    {String(activeDoc.broadcast)}). Browser verification scope: Local match only.{' '}
+                    {onchainLive
+                      ? `Separate historical v1 NetUID ${onchainLive.netuid} record at block #${onchainLive.finalized_block.toLocaleString()} is not retroactively anchored to portfolio-v1.`
+                      : 'No live NetUID weights broadcast for portfolio-v1.'}
+                  </p>
+                </div>
+              </section>
+
+              {/* 6. Collapsed Technical Disclosure: Dual-Grid Witness, Subset Lattice, 30-Seed Pilot & CLI */}
+              <details className="sheet-details" id="portfolio-details-disclosure">
+                <summary className="sheet-details__summary">
+                  <span>Dual-Grid Witness, 30-Seed Pilot Summary &amp; Python CLI Audit</span>
+                  <ChevronRight className="sheet-details__chevron" size={14} aria-hidden="true" />
+                </summary>
+
+                <div className="sheet-details__body">
+                  {/* Dual-Grid Bound Witness */}
+                  {activeCase.bound.feasible && activeCase.bound.grid_bound && (
+                    <section className="proof-section">
+                      <h4 className="proof-section__title">Dual-grid lower-bound witness</h4>
+                      <div className="provenance-meta mono">
+                        <span>
+                          Effective [{activeCase.bound.effective_container.join(' x ')}] mm
+                        </span>
+                        <span>
+                          Volume LB {activeCase.bound.volume_bound?.lb}
+                        </span>
+                        <span>
+                          Weight LB {activeCase.bound.weight_bound?.lb}
+                        </span>
+                        <span>
+                          Grid G({activeCase.bound.grid_bound.k.join(',')}) = ceil(
+                          {activeCase.bound.grid_bound.num}/{activeCase.bound.grid_bound.den}) ={' '}
+                          {activeCase.bound.grid_bound.lb}
+                        </span>
+                      </div>
+                    </section>
+                  )}
+
+                  {/* 30-Seed Offline Pilot Aggregate */}
+                  <section className="proof-section">
+                    <div className="proof-section__head">
+                      <h4 className="proof-section__title">30-seed offline pilot (360 drawn orders)</h4>
+                      <span className="proof-status proof-status--muted mono">
+                        {PILOT_SUMMARY.gates_3d1.status}
+                      </span>
+                    </div>
+                    <div className="provenance-meta mono">
+                      <span>
+                        Comparable {PILOT_SUMMARY.comparable_orders}/{PILOT_SUMMARY.total_orders} (
+                        {(PILOT_SUMMARY.comparable_rate * 100).toFixed(2)}%)
+                      </span>
+                      <span>
+                        Proven minimum {PILOT_SUMMARY.proven_minimum_orders}/{PILOT_SUMMARY.comparable_orders}
+                      </span>
+                      <span>
+                        P0 {PILOT_SUMMARY.totals.p0_trucks} to Portfolio {PILOT_SUMMARY.totals.portfolio_trucks} trucks
+                      </span>
+                      <span>
+                        Single-host union match {PILOT_SUMMARY.totals.portfolio_matches_single_host_orders}/
+                        {PILOT_SUMMARY.comparable_orders}
+                      </span>
+                      <span>
+                        Positive rounds {PILOT_SUMMARY.rounds_with_positive_savings}/30 (abstained{' '}
+                        {PILOT_SUMMARY.abstained_rounds})
+                      </span>
+                      <span>
+                        Cooperative multi-pattern {PILOT_SUMMARY.cooperative_multi_pattern_orders}
+                      </span>
+                    </div>
+                    <p className="sybil-footnote">
+                      Pilot freeze policy: Section 3D.1 requires at least 3 positive rounds and at least 1
+                      non-example cooperative multi-pattern order before live NetUID 730 review. Because the
+                      current holdout generator produced {PILOT_SUMMARY.rounds_with_positive_savings} positive round
+                      {PILOT_SUMMARY.rounds_with_positive_savings === 1 ? '' : 's'} and{' '}
+                      {PILOT_SUMMARY.cooperative_multi_pattern_orders} cooperative multi-pattern
+                      orders, portfolio-v1 remains frozen offline with full public receipts.
+                    </p>
+                  </section>
+
+                  {/* Python Read-Only Verification & Guest Commands */}
+                  <section className="proof-section">
+                    <h4 className="proof-section__title">Independent Python verification &amp; local guest</h4>
+                    <div className="cli-row">
+                      <code className="cli-pill mono">$ {REPLAY_CLI_CMD}</code>
+                      <button
+                        type="button"
+                        className="cli-copy-btn"
+                        onClick={() => copyCommand('replay', REPLAY_CLI_CMD)}
+                      >
+                        {copiedKey === 'replay' ? (
+                          <>
+                            <Check size={11} aria-hidden="true" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={11} aria-hidden="true" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <div className="cli-row">
+                      <code className="cli-pill mono">$ {GUEST_CLI_CMD}</code>
+                      <button
+                        type="button"
+                        className="cli-copy-btn"
+                        onClick={() => copyCommand('guest', GUEST_CLI_CMD)}
+                      >
+                        {copiedKey === 'guest' ? (
+                          <>
+                            <Check size={11} aria-hidden="true" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={11} aria-hidden="true" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <p className="sybil-footnote">{audit.pythonOnlyNotice}</p>
+                  </section>
+                </div>
+              </details>
+            </>
+          )}
         </div>
       </div>
     </dialog>

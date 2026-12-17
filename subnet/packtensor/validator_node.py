@@ -97,6 +97,10 @@ def settle(row):
     for uid in inbox.seals:
         r = miners[str(uid)]
         if "reveal" in r:
+            if r["reveal"] is None:
+                if r.get("reveal_status") == "missing" and isinstance(r.get("error"), str) and r["error"]:
+                    continue
+                raise ValueError("malformed reveal envelope")
             peer = Peer(uid, r["address"], "", 0)
             opening = check_reply(peer, "reveal", r["reveal"], cid, r["reveal_nonce"])
             inbox.reveal(uid, opening["layout"], opening["nonce"])

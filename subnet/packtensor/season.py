@@ -10,8 +10,10 @@ import asyncio
 from copy import deepcopy
 from fractions import Fraction
 from hashlib import sha256
+from importlib import metadata as importlib_metadata
 import json
 from pathlib import Path
+import platform
 from time import perf_counter_ns, process_time_ns
 
 from . import benchmark_suite
@@ -63,14 +65,27 @@ SUBNET_DIR = PKG_DIR.parent
 DEFAULT_EXPORT_DIR = SUBNET_DIR / "exports" / "portfolio_v1"
 
 CORE_CODE_FILES = (
+    "benchmark_suite.py",
     "bounds.py",
+    "incentive.py",
+    "manifest.py",
     "portfolio.py",
     "portfolio_miners.py",
+    "protocol.py",
     "receipt.py",
+    "replay_portfolio.py",
     "season.py",
-    "verifier.py",
     "solvers.py",
-    "benchmark_suite.py",
+    "validator_node.py",
+    "vehicle_dynamics.py",
+    "verifier.py",
+)
+
+PINNED_RUNTIME_PACKAGES = (
+    "numpy",
+    "pytest",
+    "scalecodec",
+    "substrate-interface",
 )
 
 # Section 3D.6 hard budget limits in rao (1 TAO = 10^9 rao)
@@ -79,15 +94,33 @@ MAX_PAIR_WORST_RAO = 160_000_000   # 0.16 testTAO
 MAX_TOTAL_WORST_RAO = 480_000_000  # 0.48 testTAO
 ABSOLUTE_CAP_RAO = 500_000_000     # 0.50 testTAO
 COMMIT_DEADLINE_BLOCKS = 120
+MAX_SEASON_ROUNDS = 3
+MAX_COMMIT_REVEAL_PAIRS = 3
 
 
 def code_hashes() -> dict[str, str]:
-    """Deterministic SHA-256 hashes of core subnet modules (filenames only, no local paths)."""
+    """Deterministic SHA-256 hashes of core subnet modules and requirements.txt (no local paths)."""
     out = {}
     for name in sorted(CORE_CODE_FILES):
         raw = (PKG_DIR / name).read_bytes()
         out[name] = sha256(raw).hexdigest()
+    req_path = SUBNET_DIR / "requirements.txt"
+    if req_path.exists():
+        out["requirements.txt"] = sha256(req_path.read_bytes()).hexdigest()
     return out
+
+
+def runtime_dependencies() -> dict[str, str]:
+    """Deterministic ASCII snapshot of Python and key dependency versions for reproducibility."""
+    deps = {
+        "python": platform.python_version(),
+    }
+    for pkg in sorted(PINNED_RUNTIME_PACKAGES):
+        try:
+            deps[pkg] = importlib_metadata.version(pkg)
+        except importlib_metadata.PackageNotFoundError:
+            deps[pkg] = "not_installed"
+    return deps
 
 
 def default_offline_roster() -> list[dict]:
@@ -108,6 +141,7 @@ def build_policy(
     roster: list[dict] | None = None,
     future_heights: list[int] | None = None,
     cases_per_round: int = 12,
+    expected_rounds: int | None = None,
     pre_committed_public_record: str | None = None,
     mode: str = "offline_pilot",
 ) -> tuple[dict, str]:
@@ -116,6 +150,26 @@ def build_policy(
         raise ValueError("Invalid genesis hash")
     if roster is None:
         roster = default_offline_roster()
+    rules = {
+        "cases_per_round": int(cases_per_round),
+        "max_trucks": MAX_TRUCKS,
+        "max_roster_miners": 3,
+        "max_novel_patterns": 3,
+        "validator_uid_excluded": True,
+        "baselines": ["FFD", "BFD", "EP-Greedy"],
+        "phase_timeout_s": 8,
+        "ttl_s": 60,
+        "packet_limit_bytes": 262144,
+        "scoring": "exact_fraction_shapley_no_carryover",
+        "quantization": "round_half_to_even_uint16_abstain_on_zero",
+        "bounds": "exact_integer_vol_weight_dual_grid_k_1_to_8",
+    }
+    if expected_rounds is not None:
+        rules["expected_rounds"] = int(expected_rounds)
+    elif mode == "offline_pilot":
+        rules["expected_rounds"] = 30
+    elif future_heights:
+        rules["expected_rounds"] = len(future_heights)
     body = {
         "policy_id": POLICY_ID,
         "mode": mode,
@@ -124,17 +178,8 @@ def build_policy(
         "validator": {"uid": int(validator_uid), "address": validator_address},
         "roster": roster,
         "code_hashes": code_hashes(),
-        "rules": {
-            "cases_per_round": int(cases_per_round),
-            "max_trucks": MAX_TRUCKS,
-            "baselines": ["FFD", "BFD", "EP-Greedy"],
-            "phase_timeout_s": 8,
-            "ttl_s": 60,
-            "packet_limit_bytes": 262144,
-            "scoring": "exact_fraction_shapley_no_carryover",
-            "quantization": "round_half_to_even_uint16_abstain_on_zero",
-            "bounds": "exact_integer_vol_weight_dual_grid_k_1_to_8",
-        },
+        "runtime_dependencies": runtime_dependencies(),
+        "rules": rules,
         "algorithm_budgets": {
             "FFD": "first_fit_decreasing_shelves",
             "BFD": "best_fit_decreasing_shelves",
@@ -212,8 +257,10 @@ def compute_schedule_heights(
 class SeasonGuard:
     """Pure offline state-machine enforcing Section 3D.3-3D.8 safety invariants.
 
-    Never performs RPC or signs extrinsics; validates metadata, clocks, windows,
-    non-reexecution, pending commit locks, and strict testTAO fee caps.
+    Never performs RPC or signs extrinsics; binds preflight, fixed pre-scheduled
+    heights, unique slot execution, block finality, active-round transitions,
+    hard <=3 commit-reveal pair limits (independent of cost cap exhaustion),
+    pending commit locks, and strict testTAO fee caps.
     """
 
     def __init__(
@@ -225,14 +272,24 @@ class SeasonGuard:
         max_pair_rao: int = MAX_PAIR_WORST_RAO,
         max_total_rao: int = MAX_TOTAL_WORST_RAO,
         absolute_cap_rao: int = ABSOLUTE_CAP_RAO,
+        max_rounds: int = MAX_SEASON_ROUNDS,
     ):
+        if type(max_rounds) is not int or not 1 <= max_rounds <= MAX_SEASON_ROUNDS:
+            raise ValueError(f"max_rounds must be in 1..{MAX_SEASON_ROUNDS}")
         self.expected_genesis = expected_genesis
         self.expected_netuid = expected_netuid
         self.expected_uids = dict(expected_uids or {})
         self.max_pair_rao = max_pair_rao
         self.max_total_rao = max_total_rao
         self.absolute_cap_rao = absolute_cap_rao
-        self.executed_slots: set[tuple[int, int]] = set()
+        self.max_rounds = max_rounds
+        self.preflight_ok = False
+        self.scheduled_heights: dict[int, int] = {}
+        self.finalized_checked: dict[int, tuple[int, str]] = {}
+        self.active_round: tuple[int, int] | None = None
+        self.executed_slots: set[int] = set()
+        self.executed_heights: set[int] = set()
+        self.completed_slots: set[int] = set()
         self.pending_commit: dict | None = None
         self.total_committed_or_spent_rao = 0
         self.counters = {
@@ -255,6 +312,33 @@ class SeasonGuard:
             raise ValueError("Validator permit missing")
         if meta.get("commit_reveal_supported") is not True or meta.get("public_decode_supported") is not True:
             raise ValueError("Runtime lacks explicit hash-reveal or public decode support")
+        self.preflight_ok = True
+
+    def register_schedule(self, schedule: list[int] | dict) -> None:
+        """Bind immutable pre-scheduled future block heights (at most 3 unique slots)."""
+        if not self.preflight_ok:
+            raise ValueError("Preflight check must pass before registering fixed schedule")
+        if self.counters["scheduled"] > 0:
+            raise ValueError("Schedule already registered; mid-season rescheduling forbidden")
+        heights = schedule["heights"] if isinstance(schedule, dict) else list(schedule)
+        if (
+            type(heights) is not list
+            or not 1 <= len(heights) <= self.max_rounds
+            or any(type(h) is not int or h <= 0 for h in heights)
+        ):
+            raise ValueError(f"Schedule must provide 1..{self.max_rounds} positive integer heights")
+        if heights != sorted(set(heights)):
+            raise ValueError("Scheduled heights must be strictly increasing and unique")
+        self.scheduled_heights = {slot_e: h for slot_e, h in enumerate(heights)}
+        self.counters["scheduled"] = len(heights)
+
+    def _require_ready_and_open(self) -> None:
+        if not self.preflight_ok:
+            raise ValueError("Preflight check not completed")
+        if self.counters["scheduled"] == 0:
+            raise ValueError("No fixed schedule registered (scheduled == 0)")
+        if len(self.completed_slots) >= self.counters["scheduled"] and self.active_round is None:
+            raise ValueError("Season already completed; further rounds or commits forbidden")
 
     def check_block_finality(
         self,
@@ -265,24 +349,59 @@ class SeasonGuard:
         finalized_hash_at_height: str,
         latest_head_hash: str | None = None,
     ) -> None:
+        self._require_ready_and_open()
+        if slot_e not in self.scheduled_heights or self.scheduled_heights[slot_e] != target_height:
+            raise ValueError(
+                f"Unscheduled slot/height rejected: slot {slot_e} height {target_height} "
+                f"not in fixed schedule {self.scheduled_heights}"
+            )
         if not HASH0X_RE.fullmatch(supplied_hash):
             raise ValueError("Malformed supplied block hash")
         if supplied_hash != finalized_hash_at_height:
             if latest_head_hash is not None and supplied_hash == latest_head_hash:
                 raise ValueError("Head substitution rejected: latest head cannot replace finalized h_e")
             raise ValueError("Finalized block hash mismatch at h_e")
-        if (slot_e, target_height) in self.executed_slots:
+        if slot_e in self.executed_slots or target_height in self.executed_heights:
             raise ValueError(f"Re-execution rejected for slot {slot_e} height {target_height}")
+        self.finalized_checked[slot_e] = (target_height, finalized_hash_at_height)
 
     def begin_round(self, slot_e: int, target_height: int) -> None:
+        self._require_ready_and_open()
         if self.pending_commit is not None:
             raise ValueError(
                 f"Blocked: pending commit in slot {self.pending_commit['slot_e']} must reveal first"
             )
-        if (slot_e, target_height) in self.executed_slots:
-            raise ValueError(f"Duplicate execution blocked for slot {slot_e} height {target_height}")
-        self.executed_slots.add((slot_e, target_height))
+        if self.active_round is not None:
+            raise ValueError(
+                f"Blocked: active round slot {self.active_round[0]} must abstain or reveal first"
+            )
+        if self.counters["executed"] >= self.max_rounds:
+            raise ValueError(f"Hard round limit exceeded: max {self.max_rounds} rounds per season")
+        if slot_e not in self.scheduled_heights or self.scheduled_heights[slot_e] != target_height:
+            raise ValueError(
+                f"Unscheduled slot/height rejected: slot {slot_e} height {target_height}"
+            )
+        if slot_e in self.executed_slots or target_height in self.executed_heights:
+            raise ValueError(f"Duplicate slot/height execution blocked for slot {slot_e} height {target_height}")
+        fin = self.finalized_checked.get(slot_e)
+        if fin is None or fin[0] != target_height:
+            raise ValueError(
+                f"Finalized block check required before begin_round for slot {slot_e} height {target_height}"
+            )
+        self.executed_slots.add(slot_e)
+        self.executed_heights.add(target_height)
+        self.active_round = (slot_e, target_height)
         self.counters["executed"] += 1
+
+    def record_abstain(self, slot_e: int, target_height: int) -> None:
+        self._require_ready_and_open()
+        if self.pending_commit is not None:
+            raise ValueError("Cannot abstain while a commit is pending reveal")
+        if self.active_round != (slot_e, target_height):
+            raise ValueError("record_abstain requires matching active round")
+        self.completed_slots.add(slot_e)
+        self.active_round = None
+        self.counters["abstained"] += 1
 
     def reserve_and_commit(
         self,
@@ -295,8 +414,17 @@ class SeasonGuard:
         open_block: int,
         close_block: int,
     ) -> None:
+        self._require_ready_and_open()
         if self.pending_commit is not None:
             raise ValueError("Parallel pending commits forbidden")
+        if self.active_round != (slot_e, target_height):
+            raise ValueError(
+                f"Reserve/commit requires matching active begin_round for scheduled slot {slot_e} height {target_height}"
+            )
+        if self.counters["commit_finalized"] >= MAX_COMMIT_REVEAL_PAIRS:
+            raise ValueError(
+                f"Hard commit-reveal pair cap reached: max {MAX_COMMIT_REVEAL_PAIRS} pairs per season"
+            )
         if commit_block > target_height + COMMIT_DEADLINE_BLOCKS:
             raise ValueError(
                 f"Commit past deadline: {commit_block} > {target_height + COMMIT_DEADLINE_BLOCKS}"
@@ -316,6 +444,7 @@ class SeasonGuard:
         self.total_committed_or_spent_rao += pair_worst
         self.pending_commit = {
             "slot_e": slot_e,
+            "target_height": target_height,
             "commit_block": commit_block,
             "open_block": open_block,
             "close_block": close_block,
@@ -333,7 +462,9 @@ class SeasonGuard:
             raise ValueError(f"Late reveal rejected: {reveal_block} > close {win['close_block']}")
         if not success:
             raise ValueError("Reveal failed; keeping pending lock to prevent unsafe next round")
+        self.completed_slots.add(win["slot_e"])
         self.pending_commit = None
+        self.active_round = None
         self.counters["reveal_verified"] += 1
 
 
@@ -525,6 +656,28 @@ def run_in_memory_signed_round(
                 submissions[p.uid] = rec["reveal"]["data"]["layout"]
 
         # Preserve signed packets & deterministic transcript (excluding wall-clock timings).
+        transcript_miners = {}
+        for p in peers:
+            key_uid = str(p.uid)
+            mrec = row["miners"][key_uid]
+            reqs = row["transcript"]["requests"].get(key_uid, {})
+            has_commit = p.uid in row["commit_order"] and isinstance(mrec.get("commit"), dict)
+            has_reveal = has_commit and isinstance(mrec.get("reveal"), dict)
+            entry = {
+                "address": mrec["address"],
+                "commit_request": reqs.get("commit_request"),
+                "commit_status": "received" if has_commit else "missing",
+                "commit": mrec.get("commit") if has_commit else None,
+                "reveal_nonce": mrec.get("reveal_nonce"),
+                "reveal_request": reqs.get("reveal_request"),
+                "reveal_status": (
+                    "received" if has_reveal else ("missing" if has_commit else "not_requested")
+                ),
+                "reveal": mrec.get("reveal") if has_reveal else None,
+                "error": mrec.get("error"),
+            }
+            transcript_miners[key_uid] = entry
+
         signed_transcript = {
             "validator_address": row["transcript"]["validator_address"],
             "roster_snapshot": row["transcript"]["roster_snapshot"],
@@ -532,18 +685,7 @@ def run_in_memory_signed_round(
             "challenge": row["challenge"],
             "commit_order": row["commit_order"],
             "pre_close_seals": row["transcript"]["pre_close_seals"],
-            "miners": {
-                str(p.uid): {
-                    "address": row["miners"][str(p.uid)]["address"],
-                    "commit_request": row["transcript"]["requests"].get(str(p.uid), {}).get("commit_request"),
-                    "commit": row["miners"][str(p.uid)].get("commit"),
-                    "reveal_nonce": row["miners"][str(p.uid)].get("reveal_nonce"),
-                    "reveal_request": row["transcript"]["requests"].get(str(p.uid), {}).get("reveal_request"),
-                    "reveal": row["miners"][str(p.uid)].get("reveal"),
-                    "error": row["miners"][str(p.uid)].get("error"),
-                }
-                for p in peers
-            },
+            "miners": transcript_miners,
             "order_and_omission_scope": "validator_claimed_not_network_consensus",
         }
         rec, c_dig = _compact_case_record(
@@ -658,6 +800,7 @@ def run_offline_pilot(
     """
     policy_body, p_hash = build_policy(
         cases_per_round=cases_per_round,
+        expected_rounds=num_seeds,
         mode="offline_pilot",
         pre_committed_public_record=None,
     )
@@ -687,9 +830,9 @@ def run_offline_pilot(
 
     solve_wall_samples_ms: list[float] = []
     solve_cpu_samples_ms: list[float] = []
-    verify_samples_ms: list[float] = []
+    ref_build_samples_ms: list[float] = []
     combine_samples_ms: list[float] = []
-    transfer_bytes_total = 0
+    estimated_serialized_bytes_total = 0
 
     for i in range(num_seeds):
         seed_hash = "0x" + H("pt/pilot/1", i)
@@ -709,6 +852,7 @@ def run_offline_pilot(
             m, d = draw_manifest(p_hash, slot_e, j, block_h, seed_hash)
             t_ref0 = perf_counter_ns()
             ref = build_reference(m, max_trucks=MAX_TRUCKS)
+            ref_build_ms = (perf_counter_ns() - t_ref0) / 1e6
             p0_set = set(ref["p0_witnesses"].keys())
             type_info = manifest_types(m)
             for bname, binfo in ref["baselines"].items():
@@ -772,8 +916,8 @@ def run_offline_pilot(
             solve_cpu_ms = (process_time_ns() - cpu0) / 1e6
 
             submissions = {1: layout_c, 2: layout_b, 3: layout_a}
-            transfer_bytes = sum(len(encode(submissions[u])) for u in (1, 2, 3)) + len(encode(m)) * 3
-            transfer_bytes_total += transfer_bytes
+            estimated_serialized_bytes = sum(len(encode(submissions[u])) for u in (1, 2, 3)) + len(encode(m)) * 3
+            estimated_serialized_bytes_total += estimated_serialized_bytes
 
             t_settle0 = perf_counter_ns()
             settlement = settle_portfolio(
@@ -784,7 +928,6 @@ def run_offline_pilot(
                 max_trucks=MAX_TRUCKS,
             )
             combine_ms = (perf_counter_ns() - t_settle0) / 1e6
-            ref_and_verify_ms = (perf_counter_ns() - t_ref0) / 1e6 - solve_wall_ms
 
             sh_cmp = _single_host_union_comparison(
                 m, ref, submissions, sa_plan=sa_plan, beam_plan=beam_plan
@@ -806,14 +949,14 @@ def run_offline_pilot(
                     "case_j": j,
                     "solve_wall_ms": round(solve_wall_ms, 3),
                     "solve_cpu_ms": round(solve_cpu_ms, 3),
+                    "reference_build_ms": round(ref_build_ms, 3),
                     "combine_and_verify_ms": round(combine_ms, 3),
-                    "reference_and_verify_ms": round(max(0.0, ref_and_verify_ms), 3),
-                    "transfer_bytes": transfer_bytes,
+                    "estimated_serialized_bytes": estimated_serialized_bytes,
                 }
             )
             solve_wall_samples_ms.append(solve_wall_ms)
             solve_cpu_samples_ms.append(solve_cpu_ms)
-            verify_samples_ms.append(max(0.0, ref_and_verify_ms))
+            ref_build_samples_ms.append(ref_build_ms)
             combine_samples_ms.append(combine_ms)
 
             if settlement["scored"]:
@@ -949,9 +1092,15 @@ def run_offline_pilot(
         "timings_summary": {
             "solve_wall_ms_total": round(sum(solve_wall_samples_ms), 2),
             "solve_cpu_ms_total": round(sum(solve_cpu_samples_ms), 2),
-            "combine_ms_total": round(sum(combine_samples_ms), 2),
-            "reference_and_verify_ms_total": round(sum(verify_samples_ms), 2),
-            "transfer_bytes_total": transfer_bytes_total,
+            "reference_build_ms_total": round(sum(ref_build_samples_ms), 2),
+            "combine_and_verify_ms_total": round(sum(combine_samples_ms), 2),
+            "estimated_serialized_bytes_total": estimated_serialized_bytes_total,
+            "measurement_scope": {
+                "serialized_bytes": "offline_canonical_json_length_estimate_not_network_wire_bytes",
+                "reference_build_ms": "public_baseline_p0_build_and_verify_excluding_miner_solve_and_combine",
+                "combine_and_verify_ms": "portfolio_dp_shapley_and_witness_reverification",
+                "single_host_comparison": "reuses_same_miner_solver_candidates_not_independent_equal_budget_rerun",
+            },
         },
     }
 

@@ -16,11 +16,14 @@ from packtensor.receipt import (
     TEST_FINNEY_GENESIS,
     H,
     anchor_salt,
+    case_digest,
     default_runtime_commitment,
     loads_strict,
+    round_root,
     verify_anchor_proof,
 )
-from packtensor.replay_portfolio import verify_bundle, verify_round_doc
+from packtensor.replay_portfolio import main as replay_main, verify_bundle, verify_round_doc
+from packtensor import validator_node
 from packtensor.season import (
     MAX_PAIR_WORST_RAO,
     MAX_TOTAL_WORST_RAO,
@@ -192,27 +195,86 @@ def test_anchor_salt_and_tamper_rejection():
             "weights": [[1, 65535], [2, 65535]],
         },
     }
-    assert verify_anchor_proof(root_e, q, anchor, expected_signer=signer)["valid"] is True
+    assert (
+        verify_anchor_proof(
+            root_e,
+            q,
+            anchor,
+            expected_signer=signer,
+            commitment_fn=default_runtime_commitment,
+        )["valid"]
+        is True
+    )
+
+    # Fail-closed: missing commitment_fn, missing expected_signer, empty/ABSTAIN weights, missing chain_verifier
+    assert verify_anchor_proof(root_e, q, anchor, expected_signer=signer, commitment_fn=None)["valid"] is False
+    assert (
+        verify_anchor_proof(
+            root_e, q, anchor, expected_signer=None, commitment_fn=default_runtime_commitment
+        )["valid"]
+        is False
+    )
+    assert (
+        verify_anchor_proof(
+            root_e,
+            {"uids": [], "weights": []},
+            anchor,
+            expected_signer=signer,
+            commitment_fn=default_runtime_commitment,
+        )["valid"]
+        is False
+    )
+    assert (
+        verify_anchor_proof(
+            root_e,
+            q,
+            anchor,
+            expected_signer=signer,
+            commitment_fn=default_runtime_commitment,
+            require_chain_verifier=True,
+        )["valid"]
+        is False
+    )
 
     # Tampered salt
     bad_salt = deepcopy(anchor)
     bad_salt["salt"][0] ^= 1
-    assert verify_anchor_proof(root_e, q, bad_salt, expected_signer=signer)["valid"] is False
+    assert (
+        verify_anchor_proof(
+            root_e, q, bad_salt, expected_signer=signer, commitment_fn=default_runtime_commitment
+        )["valid"]
+        is False
+    )
 
     # Tampered r_hex
     bad_r = deepcopy(anchor)
     bad_r["r_hex"] = ("f" if r_hex[0] != "f" else "0") + r_hex[1:]
-    assert verify_anchor_proof(root_e, q, bad_r, expected_signer=signer)["valid"] is False
+    assert (
+        verify_anchor_proof(
+            root_e, q, bad_r, expected_signer=signer, commitment_fn=default_runtime_commitment
+        )["valid"]
+        is False
+    )
 
     # Tampered storage readback weights
     bad_store = deepcopy(anchor)
     bad_store["storage_readback"]["weights"] = [[1, 65535]]
-    assert verify_anchor_proof(root_e, q, bad_store, expected_signer=signer)["valid"] is False
+    assert (
+        verify_anchor_proof(
+            root_e, q, bad_store, expected_signer=signer, commitment_fn=default_runtime_commitment
+        )["valid"]
+        is False
+    )
 
     # Tampered reveal event commit_hash
     bad_ev = deepcopy(anchor)
     bad_ev["reveal_event"]["commit_hash"] = "0x" + "1" * 64
-    assert verify_anchor_proof(root_e, q, bad_ev, expected_signer=signer)["valid"] is False
+    assert (
+        verify_anchor_proof(
+            root_e, q, bad_ev, expected_signer=signer, commitment_fn=default_runtime_commitment
+        )["valid"]
+        is False
+    )
 
 
 def test_season_guard_blocks_wrong_genesis_head_sub_replay_late_reveal_and_cost_caps():
@@ -245,6 +307,23 @@ def test_season_guard_blocks_wrong_genesis_head_sub_replay_late_reveal_and_cost_
     sched = compute_schedule_heights(finalized_height=8_700_000, tempo=360, weight_rate_limit=100, max_reveal_blocks=360)
     assert sched["h0"] == 8_700_000 + 720
     assert len(set(sched["subnet_epochs"])) == 3
+
+    # Calls before schedule registration (scheduled==0) MUST be rejected
+    with pytest.raises(ValueError, match="scheduled == 0"):
+        guard.begin_round(0, sched["h0"])
+    with pytest.raises(ValueError, match="scheduled == 0"):
+        guard.reserve_and_commit(
+            slot_e=0,
+            target_height=sched["h0"],
+            commit_block=sched["h0"] + 5,
+            commit_worst_rao=1,
+            reveal_worst_rao=1,
+            open_block=sched["h0"] + 200,
+            close_block=sched["h0"] + 400,
+        )
+
+    guard.register_schedule(sched)
+    assert guard.counters["scheduled"] == 3
 
     # Head substitution blocked
     fin_h = "0x" + H("pt/test-fin/1", sched["h0"])
@@ -344,32 +423,314 @@ def test_season_guard_blocks_wrong_genesis_head_sub_replay_late_reveal_and_cost_
     assert guard.counters["commit_finalized"] == 1
     assert guard.counters["reveal_verified"] == 1
 
-    # Total budget cap (>0.48 testTAO across 3 pairs)
-    g2 = SeasonGuard(expected_uids=uid_map, max_total_rao=MAX_TOTAL_WORST_RAO)
-    for e in range(3):
+    # Total budget cap (>max_total_rao) independently blocks before 3 pairs complete
+    g2 = SeasonGuard(expected_uids=uid_map, max_total_rao=250_000_000)
+    g2.check_preflight(good_meta)
+    g2.register_schedule(sched)
+    for e in range(2):
         h = sched["heights"][e]
+        fh = "0x" + H("pt/test-fin-g2/1", h)
+        g2.check_block_finality(slot_e=e, target_height=h, supplied_hash=fh, finalized_hash_at_height=fh)
         g2.begin_round(e, h)
         g2.reserve_and_commit(
             slot_e=e,
             target_height=h,
             commit_block=h + 5,
-            commit_worst_rao=MAX_PAIR_WORST_RAO // 2,
-            reveal_worst_rao=MAX_PAIR_WORST_RAO // 2,
+            commit_worst_rao=60_000_000,
+            reveal_worst_rao=60_000_000,
             open_block=h + 200,
             close_block=h + 400,
         )
         g2.finalize_reveal(reveal_block=h + 210, success=True)
-    # 4th pair exceeds 0.48 testTAO cap
-    g2.begin_round(3, sched["heights"][2] + sched["step"])
+    h2 = sched["heights"][2]
+    fh2 = "0x" + H("pt/test-fin-g2/1", h2)
+    g2.check_block_finality(slot_e=2, target_height=h2, supplied_hash=fh2, finalized_hash_at_height=fh2)
+    g2.begin_round(2, h2)
     with pytest.raises(ValueError, match="Total projected cost"):
         g2.reserve_and_commit(
-            slot_e=3,
-            target_height=sched["heights"][2] + sched["step"],
-            commit_block=sched["heights"][2] + sched["step"] + 5,
+            slot_e=2,
+            target_height=h2,
+            commit_block=h2 + 5,
             commit_worst_rao=10_000_000,
             reveal_worst_rao=10_000_000,
-            open_block=sched["heights"][2] + sched["step"] + 200,
-            close_block=sched["heights"][2] + sched["step"] + 400,
+            open_block=h2 + 200,
+            close_block=h2 + 400,
+        )
+
+
+def test_p1_4_season_guard_enforces_unique_slots_fixed_heights_and_hard_3_pair_cap():
+    uid_map = {0: "addr0", 1: "addr1", 2: "addr2", 3: "addr3"}
+    good_meta = {
+        "genesis": TEST_FINNEY_GENESIS,
+        "netuid": 730,
+        "active": True,
+        "uid_map": uid_map,
+        "validator_permit": True,
+        "commit_reveal_supported": True,
+        "public_decode_supported": True,
+    }
+    sched = compute_schedule_heights(finalized_height=8_700_000, tempo=360, weight_rate_limit=100, max_reveal_blocks=360)
+
+    # 1. Duplicate slot 0 on fake heights 100..103 with tiny 1+1 rao cost MUST fail!
+    g_low = SeasonGuard(expected_uids=uid_map)
+    g_low.check_preflight(good_meta)
+    g_low.register_schedule(sched)
+    with pytest.raises(ValueError, match="Unscheduled slot/height"):
+        g_low.begin_round(0, 100)
+    with pytest.raises(ValueError, match="active begin_round"):
+        g_low.reserve_and_commit(
+            slot_e=0,
+            target_height=100,
+            commit_block=101,
+            commit_worst_rao=1,
+            reveal_worst_rao=1,
+            open_block=110,
+            close_block=120,
+        )
+
+    # 2. Complete all 3 scheduled rounds at tiny 1+1 rao cost (total 6 rao << 480M cap).
+    for e in range(3):
+        h = sched["heights"][e]
+        fh = "0x" + H("pt/test-fin-low/1", h)
+        g_low.check_block_finality(slot_e=e, target_height=h, supplied_hash=fh, finalized_hash_at_height=fh)
+        g_low.begin_round(e, h)
+        g_low.reserve_and_commit(
+            slot_e=e,
+            target_height=h,
+            commit_block=h + 2,
+            commit_worst_rao=1,
+            reveal_worst_rao=1,
+            open_block=h + 200,
+            close_block=h + 400,
+        )
+        g_low.finalize_reveal(reveal_block=h + 210, success=True)
+
+    assert g_low.counters["scheduled"] == 3
+    assert g_low.counters["executed"] == 3
+    assert g_low.counters["commit_finalized"] == 3
+    assert g_low.counters["reveal_verified"] == 3
+    assert g_low.total_committed_or_spent_rao == 6
+
+    # 3. 4th low-cost commit (either repeating slot 0 or slot 3) MUST fail after completion!
+    with pytest.raises(ValueError, match="Season already completed"):
+        g_low.begin_round(0, sched["heights"][0])
+    with pytest.raises(ValueError, match="Season already completed"):
+        g_low.begin_round(3, sched["heights"][2] + sched["step"])
+    with pytest.raises(ValueError, match="Season already completed"):
+        g_low.reserve_and_commit(
+            slot_e=0,
+            target_height=sched["heights"][0],
+            commit_block=sched["heights"][0] + 2,
+            commit_worst_rao=1,
+            reveal_worst_rao=1,
+            open_block=sched["heights"][0] + 200,
+            close_block=sched["heights"][0] + 400,
+        )
+
+
+def test_p0_01_and_p1_1_tampered_evidence_tag_empty_truncated_and_summary_rejected(tmp_path):
+    src_dir = SUBNET_DIR / "exports" / "portfolio_v1"
+    # Copy lightweight bundle references by copying directory into tmp_path
+    import shutil
+
+    dst = tmp_path / "portfolio_v1"
+    shutil.copytree(src_dir, dst)
+    idx_path = dst / "index.json"
+
+    # Baseline passes
+    assert verify_bundle(idx_path)["verified_evidence_tag"] == "FIXTURE"
+
+    # 1. P0-01: Flip ONLY index evidence_tag to ANCHORED on unsigned 360 orders -> MUST FAIL (exit != 0)!
+    orig_index = json.loads(idx_path.read_text(encoding="utf-8"))
+    tampered_idx = deepcopy(orig_index)
+    tampered_idx["evidence_tag"] = "ANCHORED"
+    idx_path.write_text(json.dumps(tampered_idx, sort_keys=True), encoding="utf-8")
+    with pytest.raises(ValueError, match="exceeds verified evidence"):
+        verify_bundle(idx_path)
+    assert replay_main(["--check", str(idx_path)]) != 0
+
+    # 2. P1-1: Empty rounds [] with final_root = 0*64 -> MUST FAIL!
+    empty_idx = deepcopy(orig_index)
+    empty_idx["rounds"] = []
+    empty_idx["final_root"] = GENESIS_PREV_ROOT
+    idx_path.write_text(json.dumps(empty_idx, sort_keys=True), encoding="utf-8")
+    with pytest.raises(ValueError, match="empty"):
+        verify_bundle(idx_path)
+
+    # 3. P1-1: Truncated rounds (only round 0 with matching final_root) -> MUST FAIL!
+    trunc_idx = deepcopy(orig_index)
+    trunc_idx["rounds"] = [orig_index["rounds"][0]]
+    trunc_idx["final_root"] = orig_index["rounds"][0]["root"]
+    idx_path.write_text(json.dumps(trunc_idx, sort_keys=True), encoding="utf-8")
+    with pytest.raises(ValueError, match="round count mismatch"):
+        verify_bundle(idx_path)
+
+    # 4. P1-1: Tampered pilot_summary gate status (FROZEN_OFFLINE -> CANDIDATE_FOR_P0_REVIEW) with updated sha -> MUST FAIL!
+    from hashlib import sha256
+
+    idx_path.write_text(json.dumps(orig_index, sort_keys=True), encoding="utf-8")
+    sum_path = dst / "pilot_summary.json"
+    bad_sum = json.loads(sum_path.read_text(encoding="utf-8"))
+    bad_sum["gates_3d1"]["status"] = "CANDIDATE_FOR_P0_REVIEW"
+    raw_bad_sum = (json.dumps(bad_sum, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+    sum_path.write_bytes(raw_bad_sum)
+    sum_tampered_idx = deepcopy(orig_index)
+    sum_tampered_idx["pilot_summary_file"]["sha256"] = sha256(raw_bad_sum).hexdigest()
+    sum_tampered_idx["pilot_summary_file"]["bytes"] = len(raw_bad_sum)
+    idx_path.write_text(json.dumps(sum_tampered_idx, sort_keys=True), encoding="utf-8")
+    with pytest.raises(ValueError, match="Pilot summary mismatch"):
+        verify_bundle(idx_path)
+
+
+def test_p0_01_abstain_round_cannot_claim_anchored_and_p1_2_null_commit_seal_and_missing_reveal():
+    val_key = _ephemeral_key("validator-p12")
+    miner_keys = {
+        1: _ephemeral_key("miner-p12-1"),
+        2: _ephemeral_key("miner-p12-2"),
+        3: _ephemeral_key("miner-p12-3"),
+    }
+    roster = [
+        {"uid": 1, "role": "portfolio_c", "address": miner_keys[1].ss58_address},
+        {"uid": 2, "role": "portfolio_b", "address": miner_keys[2].ss58_address},
+        {"uid": 3, "role": "portfolio_a", "address": miner_keys[3].ss58_address},
+    ]
+    policy_body, p_hash = build_policy(
+        validator_address=val_key.ss58_address,
+        roster=roster,
+        cases_per_round=1,
+        expected_rounds=1,
+        mode="in_memory_test_replay",
+    )
+    block_hash = "0x" + H("pt/test-p12-block/1", 0)
+    rd = run_in_memory_signed_round(
+        policy_body=policy_body,
+        policy_hash=p_hash,
+        slot_e=0,
+        prev_root=GENESIS_PREV_ROOT,
+        block_height=1000,
+        finalized_hash=block_hash,
+        validator_key=val_key,
+        miner_keys=miner_keys,
+        case_count=1,
+    )
+
+    def _rehash_round(doc_copy: dict) -> dict:
+        c0 = doc_copy["cases"][0]
+        new_dig = case_digest(c0["data"])
+        c0["case_digest"] = new_dig
+        doc_copy["ordered_case_digests"] = [new_dig]
+        doc_copy["root"] = round_root(
+            doc_copy["policy_hash"],
+            doc_copy["slot_e"],
+            doc_copy["prev_root"],
+            doc_copy["block"],
+            doc_copy["roster"],
+            doc_copy["ordered_case_digests"],
+            doc_copy["q"],
+            doc_copy["decision"],
+        )
+        return doc_copy
+
+    # 1. P1-2: Null commit_request + empty pre_close_seals + empty roster_snapshot WITH recomputed hashes -> MUST FAIL!
+    bad_req = _rehash_round(deepcopy(rd))
+    t0 = bad_req["cases"][0]["data"]["transcript"]
+    t0["miners"]["1"]["commit_request"] = None
+    t0["pre_close_seals"] = {}
+    t0["roster_snapshot"] = []
+    bad_req = _rehash_round(bad_req)
+    with pytest.raises(ValueError, match="roster_snapshot|commit_request|pre_close_seals"):
+        verify_round_doc(
+            bad_req,
+            expected_policy_hash=p_hash,
+            expected_prev_root=GENESIS_PREV_ROOT,
+            is_drawn=True,
+            expected_cases_per_round=1,
+            expected_validator_address=val_key.ss58_address,
+        )
+
+    # 2. P1-2: Unlinked submissions altered relative to signed reveal (even with recomputed hashes) -> MUST FAIL!
+    bad_sub = deepcopy(rd)
+    bad_sub["cases"][0]["data"]["submissions"]["1"] = []
+    bad_sub = _rehash_round(bad_sub)
+    with pytest.raises(ValueError, match="verified signed reveal layouts"):
+        verify_round_doc(
+            bad_sub,
+            expected_policy_hash=p_hash,
+            expected_prev_root=GENESIS_PREV_ROOT,
+            is_drawn=True,
+            expected_cases_per_round=1,
+            expected_validator_address=val_key.ss58_address,
+        )
+
+    # 3. P1-2: Explicit missing reveal vs malformed null reveal in validator_node.settle
+    tr = deepcopy(rd["cases"][0]["data"]["transcript"])
+    row_missing = {
+        "manifest": rd["cases"][0]["data"]["manifest"],
+        "nonce": tr["nonce"],
+        "challenge": tr["challenge"],
+        "commit_order": tr["commit_order"],
+        "miners": deepcopy(tr["miners"]),
+    }
+    row_missing["miners"]["1"]["reveal"] = None
+    row_missing["miners"]["1"]["reveal_status"] = "missing"
+    row_missing["miners"]["1"]["error"] = "reveal_timeout"
+    settled_missing = validator_node.settle(row_missing)
+    assert settled_missing[1]["valid"] is False
+    assert settled_missing[1]["violation_type"] == "no_reveal"
+
+    row_malformed = deepcopy(row_missing)
+    row_malformed["miners"]["1"]["reveal_status"] = "received"
+    row_malformed["miners"]["1"]["error"] = None
+    with pytest.raises(ValueError, match="malformed reveal envelope"):
+        validator_node.settle(row_malformed)
+
+    # 4. P0-01: ABSTAIN round claiming ANCHORED MUST fail even with explicit commitment_fn & chain_verifier!
+    # Guarantee an ABSTAIN check deterministically regardless of case 0 outcome.
+    assert rd["decision"] in ("ABSTAIN", "SET_WEIGHTS")
+    if rd["decision"] == "ABSTAIN":
+        anchored_abstain = deepcopy(rd)
+        anchored_abstain["evidence_tag"] = "ANCHORED"
+        anchored_abstain["broadcast"] = True
+        with pytest.raises(ValueError, match="Anchor verification failed"):
+            verify_round_doc(
+                anchored_abstain,
+                expected_policy_hash=p_hash,
+                expected_prev_root=GENESIS_PREV_ROOT,
+                is_drawn=True,
+                expected_cases_per_round=1,
+                expected_validator_address=val_key.ss58_address,
+                commitment_fn=default_runtime_commitment,
+                chain_verifier=lambda _a: {"valid": True},
+            )
+    else:
+        # Even for SET_WEIGHTS, claiming ANCHORED without commitment_fn / chain_verifier MUST fail!
+        anchored_no_verifier = deepcopy(rd)
+        anchored_no_verifier["evidence_tag"] = "ANCHORED"
+        anchored_no_verifier["broadcast"] = True
+        with pytest.raises(ValueError, match="Anchor verification failed"):
+            verify_round_doc(
+                anchored_no_verifier,
+                expected_policy_hash=p_hash,
+                expected_prev_root=GENESIS_PREV_ROOT,
+                is_drawn=True,
+                expected_cases_per_round=1,
+                expected_validator_address=val_key.ss58_address,
+            )
+
+    # Also test an explicit unsigned ABSTAIN fixture round claiming ANCHORED -> MUST fail!
+    fx_abstain = build_fixture_6box(p_hash)
+    fx_abstain["evidence_tag"] = "ANCHORED"
+    fx_abstain["broadcast"] = True
+    fx_abstain["signed"] = True
+    with pytest.raises(ValueError, match="missing signed transcript|Anchor verification failed"):
+        verify_round_doc(
+            fx_abstain,
+            expected_policy_hash=p_hash,
+            expected_prev_root=GENESIS_PREV_ROOT,
+            is_drawn=False,
+            expected_validator_address=val_key.ss58_address,
+            commitment_fn=default_runtime_commitment,
+            chain_verifier=lambda _a: {"valid": True},
         )
 
 

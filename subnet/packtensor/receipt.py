@@ -19,6 +19,7 @@ MAX_SAFE_JS_INT = 9_007_199_254_740_991  # 2**53 - 1
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 HASH0X_RE = re.compile(r"^0x[0-9a-f]{64}$")
 EVIDENCE_TAGS = ("FIXTURE", "REPLAY", "ANCHORED")
+EVIDENCE_RANK = {"FIXTURE": 0, "REPLAY": 1, "ANCHORED": 2}
 
 
 def assert_canonical_value(obj, *, path: str = "$") -> None:
@@ -233,8 +234,34 @@ def verify_anchor_proof(
     expected_netuid: int = 730,
     expected_signer: str | None = None,
     commitment_fn=None,
+    chain_verifier=None,
+    require_chain_verifier: bool = False,
 ) -> dict:
-    """Verify hash-reveal anchor proof linking root_e and quantized weights q to chain events."""
+    """Verify hash-reveal anchor proof linking root_e and quantized weights q to chain events.
+
+    Fail-closed requirements:
+    - expected_signer MUST be explicitly provided (policy validator SS58 address).
+    - commitment_fn MUST be explicitly provided (never silently falls back to local reference).
+    - q must contain non-empty quantized weights (ABSTAIN rounds cannot be anchored).
+    - When require_chain_verifier=True (default for ANCHORED promotion), an explicit
+      external chain_verifier(anchor) callback must validate chain inclusion & storage.
+    """
+    if not isinstance(expected_signer, str) or not expected_signer:
+        return {"valid": False, "reason": "missing_expected_signer"}
+    if not callable(commitment_fn):
+        return {"valid": False, "reason": "missing_runtime_commitment_verifier"}
+    if require_chain_verifier and not callable(chain_verifier):
+        return {"valid": False, "reason": "missing_chain_verifier"}
+
+    if (
+        type(q) is not dict
+        or type(q.get("uids")) is not list
+        or type(q.get("weights")) is not list
+        or len(q["uids"]) == 0
+        or len(q["uids"]) != len(q["weights"])
+    ):
+        return {"valid": False, "reason": "empty_weights_cannot_anchor"}
+
     required = {
         "r_hex",
         "salt",
@@ -252,7 +279,7 @@ def verify_anchor_proof(
 
     if anchor["network"] != expected_network or anchor["netuid"] != expected_netuid:
         return {"valid": False, "reason": "network_or_netuid_mismatch"}
-    if expected_signer is not None and anchor["signer"] != expected_signer:
+    if anchor["signer"] != expected_signer:
         return {"valid": False, "reason": "signer_mismatch"}
 
     try:
@@ -272,11 +299,14 @@ def verify_anchor_proof(
         return {"valid": False, "reason": "event_commit_hash_mismatch"}
     if not (HASH0X_RE.fullmatch(str(ce.get("block_hash", ""))) and HASH0X_RE.fullmatch(str(re_ev.get("block_hash", "")))):
         return {"valid": False, "reason": "invalid_event_block_hash"}
-    if re_ev.get("block_number", -1) <= ce.get("block_number", 0):
+    if (
+        type(ce.get("block_number")) is not int
+        or type(re_ev.get("block_number")) is not int
+        or re_ev["block_number"] <= ce["block_number"]
+    ):
         return {"valid": False, "reason": "reveal_not_after_commit"}
 
-    calc = commitment_fn or default_runtime_commitment
-    expected_commit = calc(
+    expected_commit = commitment_fn(
         network=anchor["network"],
         netuid=anchor["netuid"],
         signer=anchor["signer"],
@@ -294,6 +324,12 @@ def verify_anchor_proof(
         return {"valid": False, "reason": "storage_block_hash_mismatch"}
     if readback.get("weights") != expected_pairs:
         return {"valid": False, "reason": "storage_weights_mismatch"}
+
+    if callable(chain_verifier):
+        cv = chain_verifier(anchor)
+        if not (isinstance(cv, dict) and cv.get("valid") is True):
+            reason = cv.get("reason", "chain_verifier_rejected") if isinstance(cv, dict) else "chain_verifier_rejected"
+            return {"valid": False, "reason": reason}
 
     return {
         "valid": True,
