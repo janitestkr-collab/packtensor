@@ -14,13 +14,20 @@ from hashlib import sha256
 from pathlib import Path
 import sys
 
+from . import benchmark_suite
 from .bounds import verify_bound_witness
 from .incentive import digest
 from .portfolio import (
     MAX_TRUCKS,
+    _check_complete_plan,
+    build_reference,
+    cover,
     fraction_to_pair,
+    manifest_types,
+    pattern,
     quantize_round_weights,
     settle_portfolio,
+    witness_digest,
 )
 from .protocol import authenticate, validate
 from .receipt import (
@@ -34,8 +41,9 @@ from .receipt import (
     round_root,
     verify_anchor_proof,
 )
-from .season import draw_manifest
+from .season import _solve_complete_plan, draw_manifest
 from . import validator_node
+from .verifier import verify
 
 
 def _check_file_sha(base_dir: Path, entry: dict) -> bytes:
@@ -216,6 +224,251 @@ def _verify_signed_transcript(
     return v1_results, verified_layouts
 
 
+def _verify_single_host_comparison(
+    idx: int,
+    m: dict,
+    ref: dict,
+    recomputed: dict,
+    roster: list[dict],
+    submissions: dict[int, list[dict]],
+    sh_cmp: dict,
+    *,
+    is_drawn: bool,
+) -> tuple[int | None, int | None]:
+    """Independently verify full-order solver witnesses, miner links, best_single, and union cover."""
+    if type(sh_cmp) is not dict:
+        raise ValueError(f"Case {idx} malformed single_host_comparison: expected dict")
+
+    required_keys = {"single_solver_bins", "best_single_bins", "single_host_union_bins"}
+    allowed_keys = required_keys | {"single_solver_witnesses"}
+    sh_keys = set(sh_cmp.keys())
+    if is_drawn:
+        if sh_keys != allowed_keys:
+            raise ValueError(
+                f"Case {idx} malformed single_host_comparison keys: {sorted(sh_keys)}"
+            )
+    else:
+        if not required_keys.issubset(sh_keys) or not sh_keys.issubset(allowed_keys):
+            raise ValueError(
+                f"Case {idx} malformed single_host_comparison keys: {sorted(sh_keys)}"
+            )
+
+    solver_bins = sh_cmp["single_solver_bins"]
+    if type(solver_bins) is not dict:
+        raise ValueError(f"Case {idx} malformed single_host_comparison.single_solver_bins")
+
+    allowed_solvers = {"FFD", "BFD", "EP-Greedy", "SA+EP", "Beam+LNS"}
+    unknown_solvers = set(solver_bins.keys()) - allowed_solvers
+    if unknown_solvers:
+        raise ValueError(
+            f"Case {idx} unknown solver keys in single_solver_bins: {sorted(unknown_solvers)}"
+        )
+
+    has_witnesses_field = "single_solver_witnesses" in sh_cmp
+    if has_witnesses_field:
+        solver_witnesses = sh_cmp["single_solver_witnesses"]
+        if type(solver_witnesses) is not dict:
+            raise ValueError(f"Case {idx} malformed single_host_comparison.single_solver_witnesses")
+        if set(solver_witnesses.keys()) != {"SA+EP", "Beam+LNS"}:
+            raise ValueError(
+                f"Case {idx} malformed single_solver_witnesses keys: {sorted(solver_witnesses.keys())}"
+            )
+    else:
+        if "SA+EP" in solver_bins or "Beam+LNS" in solver_bins:
+            raise ValueError(
+                f"Case {idx} SA+EP/Beam+LNS counts require single_solver_witnesses"
+            )
+        solver_witnesses = {"SA+EP": None, "Beam+LNS": None}
+
+    verified_solver_bins: dict[str, int] = {}
+    for bname in ("FFD", "BFD", "EP-Greedy"):
+        binfo = ref["baselines"][bname]
+        if binfo["ok"] and binfo["bins"] is not None:
+            bval = solver_bins.get(bname)
+            if type(bval) is not int or bval != binfo["bins"]:
+                raise ValueError(
+                    f"Case {idx} single_solver_bins[{bname!r}] mismatch: "
+                    f"{bval!r} != verified {binfo['bins']!r}"
+                )
+            verified_solver_bins[bname] = binfo["bins"]
+        elif bname in solver_bins:
+            raise ValueError(
+                f"Case {idx} single_solver_bins contains failed baseline {bname!r}"
+            )
+
+    case_lb = recomputed["bound"]["lb"]
+    verified_witnesses: dict[str, list[list[dict]] | None] = {}
+    for sname in ("SA+EP", "Beam+LNS"):
+        witness = solver_witnesses.get(sname)
+        if witness is None:
+            if sname in solver_bins:
+                raise ValueError(
+                    f"Case {idx} single_solver_bins[{sname!r}] present without witness"
+                )
+            if is_drawn and _solve_complete_plan(sname, m) is not None:
+                raise ValueError(
+                    f"Case {idx} {sname} witness is null but deterministic solver produces a valid plan"
+                )
+            verified_witnesses[sname] = None
+            continue
+
+        if type(witness) is not list or not witness:
+            raise ValueError(
+                f"Case {idx} malformed {sname} witness: expected non-empty list of bin layouts"
+            )
+        if any(type(lay) is not list for lay in witness):
+            raise ValueError(f"Case {idx} malformed {sname} witness bin layout: expected list")
+
+        ok, reason, verified_layouts = _check_complete_plan(
+            m, [(m, lay) for lay in witness], max_trucks=MAX_TRUCKS
+        )
+        if not ok:
+            raise ValueError(f"Case {idx} {sname} witness invalid: {reason}")
+        w_bins = len(verified_layouts)
+        if sname not in solver_bins:
+            raise ValueError(f"Case {idx} {sname} witness present without single_solver_bins entry")
+        sval = solver_bins[sname]
+        if type(sval) is not int or sval != w_bins:
+            raise ValueError(
+                f"Case {idx} {sname} bin count mismatch: claimed {sval!r} != verified witness bins {w_bins}"
+            )
+        if case_lb is not None and w_bins < case_lb:
+            raise ValueError(
+                f"Case {idx} {sname} bin count {w_bins} violates verified lower bound LB={case_lb}"
+            )
+        verified_solver_bins[sname] = w_bins
+        verified_witnesses[sname] = verified_layouts
+
+    # Verify deterministic links between stored SA+EP / Beam+LNS witnesses and submitted miner layouts on drawn rounds.
+    type_info = manifest_types(m)
+    p0_set = set(ref["p0_witnesses"].keys())
+    if is_drawn:
+        ffd_fallback: list[dict] | None = None
+
+        def _get_ffd() -> list[dict]:
+            nonlocal ffd_fallback
+            if ffd_fallback is None:
+                ffd_fallback = benchmark_suite.propose("FFD", m, False)
+            return ffd_fallback
+
+        role_to_uid = {
+            r.get("role"): int(r["uid"]) for r in roster if "role" in r and "uid" in r
+        }
+
+        uid_b = role_to_uid.get("portfolio_b")
+        if uid_b is not None and uid_b in submissions:
+            sa_w = verified_witnesses["SA+EP"]
+            expected_b = None
+            if sa_w is not None:
+                for cand in sa_w:
+                    if pattern(m, cand, type_info=type_info) not in p0_set:
+                        expected_b = cand
+                        break
+            if expected_b is None:
+                expected_b = _get_ffd()
+            if submissions[uid_b] != expected_b:
+                raise ValueError(
+                    f"Case {idx} SA+EP witness link mismatch with Miner B (UID {uid_b}) submission"
+                )
+
+        uid_c = role_to_uid.get("portfolio_c")
+        if uid_c is not None and uid_c in submissions:
+            beam_w = verified_witnesses["Beam+LNS"]
+            expected_c = None
+            if beam_w is not None:
+                for cand in reversed(beam_w):
+                    if pattern(m, cand, type_info=type_info) not in p0_set:
+                        expected_c = cand
+                        break
+            if expected_c is None:
+                expected_c = _get_ffd()
+            if submissions[uid_c] != expected_c:
+                raise ValueError(
+                    f"Case {idx} Beam+LNS witness link mismatch with Miner C (UID {uid_c}) submission"
+                )
+
+        uid_a = role_to_uid.get("portfolio_a")
+        if uid_a is not None and uid_a in submissions and verified_witnesses["Beam+LNS"] is not None:
+            first_c = verified_witnesses["Beam+LNS"][0]
+            packed_c = {pl["id"] for pl in first_c}
+            remaining_c = [b for b in m["boxes"] if b["id"] not in packed_c]
+            expected_a = None
+            if remaining_c:
+                rem_m = dict(m, boxes=remaining_c)
+                for algo in ("BFD", "EP-Greedy"):
+                    cand = benchmark_suite.propose(algo, rem_m, False)
+                    if verify(m, cand)["valid"]:
+                        expected_a = cand
+                        break
+            if expected_a is None:
+                expected_a = _get_ffd()
+            if submissions[uid_a] != expected_a:
+                raise ValueError(
+                    f"Case {idx} Beam+LNS witness link mismatch with Miner A (UID {uid_a}) residual submission"
+                )
+
+    recomputed_best_single = min(verified_solver_bins.values()) if verified_solver_bins else None
+    claimed_best = sh_cmp.get("best_single_bins")
+    if (
+        (recomputed_best_single is None and claimed_best is not None)
+        or (recomputed_best_single is not None and (type(claimed_best) is not int or claimed_best != recomputed_best_single))
+    ):
+        raise ValueError(
+            f"Case {idx} single_host_comparison.best_single_bins mismatch: "
+            f"{claimed_best!r} != recomputed min {recomputed_best_single!r}"
+        )
+
+    union_val = sh_cmp.get("single_host_union_bins")
+    verified_union_bins: int | None = None
+    if recomputed["comparable"]:
+        union_map: dict[tuple[int, ...], str] = {
+            p: w["witness_digest"] for p, w in ref["p0_witnesses"].items()
+        }
+        for plan in (verified_witnesses["SA+EP"], verified_witnesses["Beam+LNS"]):
+            if plan:
+                for layout in plan:
+                    p = pattern(m, layout, type_info=type_info)
+                    wd = witness_digest(layout)
+                    if p not in union_map or wd < union_map[p]:
+                        union_map[p] = wd
+        for layout in submissions.values():
+            if verify(m, layout)["valid"]:
+                p = pattern(m, layout, type_info=type_info)
+                wd = witness_digest(layout)
+                if p not in union_map or wd < union_map[p]:
+                    union_map[p] = wd
+        union_res = cover(type_info["demand"], list(union_map.items()), max_trucks=MAX_TRUCKS)
+        recomputed_union = union_res[0] if union_res is not None else None
+        if type(union_val) is not int or not 1 <= union_val <= MAX_TRUCKS:
+            raise ValueError(
+                f"Case {idx} invalid single_host_union_bins for comparable order: {union_val!r}"
+            )
+        if recomputed["u"] is not None and union_val > recomputed["u"]:
+            raise ValueError(
+                f"Case {idx} single_host_union_bins {union_val} exceeds portfolio u={recomputed['u']}"
+            )
+        if recomputed_best_single is not None and union_val > recomputed_best_single:
+            raise ValueError(
+                f"Case {idx} single_host_union_bins {union_val} exceeds best_single_bins={recomputed_best_single}"
+            )
+        if case_lb is not None and union_val < case_lb:
+            raise ValueError(
+                f"Case {idx} single_host_union_bins {union_val} violates verified lower bound LB={case_lb}"
+            )
+        if union_val != recomputed_union:
+            raise ValueError(
+                f"Case {idx} single_host_union_bins mismatch: "
+                f"{union_val!r} != recomputed union cover {recomputed_union!r}"
+            )
+        verified_union_bins = recomputed_union
+    elif union_val is not None:
+        raise ValueError(
+            f"Case {idx} incomparable order must have single_host_union_bins=None, got {union_val!r}"
+        )
+
+    return recomputed_best_single, verified_union_bins
+
+
 def verify_round_doc(
     doc: dict,
     *,
@@ -363,11 +616,13 @@ def verify_round_doc(
                     raise ValueError(f"Case {idx} submissions must be a dict")
                 submissions = {int(k): v for k, v in raw_subs.items()}
 
+        ref = build_reference(m, max_trucks=MAX_TRUCKS)
         recomputed = settle_portfolio(
             m,
             submissions,
             roster_uids=roster_uids,
             v1_results=v1_results,
+            reference=ref,
             max_trucks=MAX_TRUCKS,
         )
 
@@ -430,70 +685,9 @@ def verify_round_doc(
         recomputed_best_single: int | None = None
         verified_union_bins: int | None = None
         if sh_cmp is not None:
-            if type(sh_cmp) is not dict:
-                raise ValueError(f"Case {idx} malformed single_host_comparison: expected dict")
-            solver_bins = sh_cmp.get("single_solver_bins")
-            if type(solver_bins) is not dict:
-                raise ValueError(f"Case {idx} malformed single_host_comparison.single_solver_bins")
-            allowed_solvers = {"FFD", "BFD", "EP-Greedy", "SA+EP", "Beam+LNS"}
-            unknown_solvers = set(solver_bins.keys()) - allowed_solvers
-            if unknown_solvers:
-                raise ValueError(
-                    f"Case {idx} unknown solver keys in single_solver_bins: {sorted(unknown_solvers)}"
-                )
-            for bname in ("FFD", "BFD", "EP-Greedy"):
-                binfo = expected_baselines[bname]
-                if binfo["ok"] and binfo["bins"] is not None:
-                    if solver_bins.get(bname) != binfo["bins"]:
-                        raise ValueError(
-                            f"Case {idx} single_solver_bins[{bname!r}] mismatch: "
-                            f"{solver_bins.get(bname)!r} != verified {binfo['bins']!r}"
-                        )
-                elif bname in solver_bins:
-                    raise ValueError(
-                        f"Case {idx} single_solver_bins contains failed baseline {bname!r}"
-                    )
-            case_lb = recomputed["bound"]["lb"]
-            for sname in ("SA+EP", "Beam+LNS"):
-                if sname in solver_bins:
-                    sval = solver_bins[sname]
-                    if type(sval) is not int or not 1 <= sval <= MAX_TRUCKS:
-                        raise ValueError(
-                            f"Case {idx} invalid {sname} bin count in single_solver_bins: {sval!r}"
-                        )
-                    if case_lb is not None and sval < case_lb:
-                        raise ValueError(
-                            f"Case {idx} {sname} bin count {sval} violates verified lower bound LB={case_lb}"
-                        )
-            recomputed_best_single = min(solver_bins.values()) if solver_bins else None
-            if sh_cmp.get("best_single_bins") != recomputed_best_single:
-                raise ValueError(
-                    f"Case {idx} single_host_comparison.best_single_bins mismatch: "
-                    f"{sh_cmp.get('best_single_bins')!r} != recomputed min {recomputed_best_single!r}"
-                )
-            union_val = sh_cmp.get("single_host_union_bins")
-            if recomputed["comparable"]:
-                if type(union_val) is not int or not 1 <= union_val <= MAX_TRUCKS:
-                    raise ValueError(
-                        f"Case {idx} invalid single_host_union_bins for comparable order: {union_val!r}"
-                    )
-                if recomputed["u"] is not None and union_val > recomputed["u"]:
-                    raise ValueError(
-                        f"Case {idx} single_host_union_bins {union_val} exceeds portfolio u={recomputed['u']}"
-                    )
-                if recomputed_best_single is not None and union_val > recomputed_best_single:
-                    raise ValueError(
-                        f"Case {idx} single_host_union_bins {union_val} exceeds best_single_bins={recomputed_best_single}"
-                    )
-                if case_lb is not None and union_val < case_lb:
-                    raise ValueError(
-                        f"Case {idx} single_host_union_bins {union_val} violates verified lower bound LB={case_lb}"
-                    )
-                verified_union_bins = union_val
-            elif union_val is not None:
-                raise ValueError(
-                    f"Case {idx} incomparable order must have single_host_union_bins=None, got {union_val!r}"
-                )
+            recomputed_best_single, verified_union_bins = _verify_single_host_comparison(
+                idx, m, ref, recomputed, roster, submissions, sh_cmp, is_drawn=is_drawn
+            )
 
         if recomputed["scored"]:
             comparable_orders += 1

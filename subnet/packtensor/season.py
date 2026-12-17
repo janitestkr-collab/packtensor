@@ -613,10 +613,15 @@ def _single_host_union_comparison(
         single_bins["Beam+LNS"] = len(beam_plan)
 
     best_single = min(single_bins.values()) if single_bins else None
+    solver_witnesses = {
+        "SA+EP": deepcopy(sa_plan) if sa_plan is not None else None,
+        "Beam+LNS": deepcopy(beam_plan) if beam_plan is not None else None,
+    }
 
     if not reference["comparable"]:
         return {
             "single_solver_bins": single_bins,
+            "single_solver_witnesses": solver_witnesses,
             "best_single_bins": best_single,
             "single_host_union_bins": None,
         }
@@ -643,6 +648,7 @@ def _single_host_union_comparison(
     res = cover(demand, list(union_map.items()), max_trucks=MAX_TRUCKS)
     return {
         "single_solver_bins": single_bins,
+        "single_solver_witnesses": solver_witnesses,
         "best_single_bins": best_single,
         "single_host_union_bins": res[0] if res is not None else None,
     }
@@ -1149,7 +1155,7 @@ def run_offline_pilot(
                 "serialized_bytes": "offline_canonical_json_length_estimate_not_network_wire_bytes",
                 "reference_build_ms": "public_baseline_p0_build_and_verify_excluding_miner_solve_and_combine",
                 "combine_and_verify_ms": "portfolio_dp_shapley_and_witness_reverification",
-                "single_host_comparison": "reuses_same_miner_solver_candidates_not_independent_equal_budget_rerun;replay_check_verifies_baselines_best_single_min_and_bounds_without_resolving_sa_beam",
+                "single_host_comparison": "reuses_same_miner_solver_candidates_not_independent_equal_budget_rerun;replay_check_independently_verifies_sa_beam_full_order_witnesses_miner_links_best_single_min_and_recomputed_union_cover",
             },
         },
     }

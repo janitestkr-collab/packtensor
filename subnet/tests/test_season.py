@@ -900,3 +900,124 @@ def test_r3_p1_4_season_guard_blocks_pre_target_commit_and_out_of_order_slots():
     guard.finalize_reveal(reveal_block=301, success=True)
     assert guard.counters["commit_finalized"] == 1
     assert guard.counters["reveal_verified"] == 1
+
+
+def test_r4_p1_1_witness_verified_single_host_comparison_rejects_r3_mutations(tmp_path):
+    """R4 regression for Blind G3 R3 P1-1: both exact R3 mutations + forged/nulled SA+EP witnesses MUST fail."""
+    from hashlib import sha256
+    import shutil
+
+    src_dir = SUBNET_DIR / "exports" / "portfolio_v1"
+    dst = tmp_path / "portfolio_v1"
+    shutil.copytree(src_dir, dst)
+    idx_path = dst / "index.json"
+    sum_path = dst / "pilot_summary.json"
+    rd29_path = dst / "rounds" / "round_29.json"
+
+    orig_index = json.loads(idx_path.read_text(encoding="utf-8"))
+    orig_sum_bytes = sum_path.read_bytes()
+    orig_rd29_bytes = rd29_path.read_bytes()
+    orig_rd29 = json.loads(orig_rd29_bytes.decode("utf-8"))
+
+    # Pick a scored comparable case in round_29 with u >= 2, all 5 solvers == u, union == u (preferring LB < u).
+    target_idx = None
+    for prefer_lb_lt_u in (True, False):
+        for i, cw in enumerate(orig_rd29["cases"]):
+            d = cw["data"]
+            sh = d.get("single_host_comparison") or {}
+            sb = sh.get("single_solver_bins") or {}
+            if (
+                d.get("scored")
+                and d.get("u", 0) >= 2
+                and sh.get("best_single_bins") == d["u"]
+                and sh.get("single_host_union_bins") == d["u"]
+                and set(sb.keys()) == {"FFD", "BFD", "EP-Greedy", "SA+EP", "Beam+LNS"}
+                and all(v == d["u"] for v in sb.values())
+                and (not prefer_lb_lt_u or (d["bound"]["lb"] is not None and d["bound"]["lb"] < d["u"]))
+            ):
+                target_idx = i
+                break
+        if target_idx is not None:
+            break
+    assert target_idx is not None, "Expected a scored >=2-truck case with all 5 solvers equal in round_29"
+
+    def _write_rehashed_round29(rd_doc: dict, sum_doc: dict) -> None:
+        cw = rd_doc["cases"][target_idx]
+        new_dig = case_digest(cw["data"])
+        cw["case_digest"] = new_dig
+        rd_doc["ordered_case_digests"][target_idx] = new_dig
+        rd_doc["root"] = round_root(
+            rd_doc["policy_hash"],
+            rd_doc["slot_e"],
+            rd_doc["prev_root"],
+            rd_doc["block"],
+            rd_doc["roster"],
+            rd_doc["ordered_case_digests"],
+            rd_doc["q"],
+            rd_doc["decision"],
+        )
+        raw_rd = (json.dumps(rd_doc, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+        rd29_path.write_bytes(raw_rd)
+
+        raw_sum = (json.dumps(sum_doc, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+        sum_path.write_bytes(raw_sum)
+
+        tampered_idx = deepcopy(orig_index)
+        tampered_idx["rounds"][29]["sha256"] = sha256(raw_rd).hexdigest()
+        tampered_idx["rounds"][29]["bytes"] = len(raw_rd)
+        tampered_idx["rounds"][29]["root"] = rd_doc["root"]
+        tampered_idx["final_root"] = rd_doc["root"]
+        tampered_idx["pilot_summary_file"]["sha256"] = sha256(raw_sum).hexdigest()
+        tampered_idx["pilot_summary_file"]["bytes"] = len(raw_sum)
+        idx_path.write_text(json.dumps(tampered_idx, sort_keys=True), encoding="utf-8")
+
+    # (a) R3 Mutation 1: single_host_union_bins 2->1 while keeping all 5 solver counts at 2 (+ rehashed) -> MUST FAIL!
+    rd_a = json.loads(orig_rd29_bytes.decode("utf-8"))
+    sum_a = json.loads(orig_sum_bytes.decode("utf-8"))
+    old_u = rd_a["cases"][target_idx]["data"]["u"]
+    rd_a["cases"][target_idx]["data"]["single_host_comparison"]["single_host_union_bins"] = old_u - 1
+    sum_a["totals"]["single_host_union_trucks"] -= 1
+    sum_a["totals"]["portfolio_matches_single_host_orders"] -= 1
+    _write_rehashed_round29(rd_a, sum_a)
+
+    with pytest.raises(ValueError, match="single_host_union_bins mismatch"):
+        verify_bundle(idx_path)
+    assert replay_main(["--check", str(idx_path)]) != 0
+
+    # (b) R3 Mutation 2: SA+EP + best_single_bins + single_host_union_bins all 2->1 together (+ rehashed) -> MUST FAIL!
+    rd_b = json.loads(orig_rd29_bytes.decode("utf-8"))
+    sum_b = json.loads(orig_sum_bytes.decode("utf-8"))
+    sh_b = rd_b["cases"][target_idx]["data"]["single_host_comparison"]
+    sh_b["single_solver_bins"]["SA+EP"] = old_u - 1
+    sh_b["best_single_bins"] = old_u - 1
+    sh_b["single_host_union_bins"] = old_u - 1
+    sum_b["totals"]["best_single_solver_trucks"] -= 1
+    sum_b["totals"]["single_host_union_trucks"] -= 1
+    sum_b["totals"]["portfolio_matches_single_host_orders"] -= 1
+    _write_rehashed_round29(rd_b, sum_b)
+
+    with pytest.raises(ValueError, match=r"SA\+EP bin count mismatch"):
+        verify_bundle(idx_path)
+    assert replay_main(["--check", str(idx_path)]) != 0
+
+    # (c) Forged incomplete 1-bin SA+EP witness matching claimed SA+EP=1 (+ rehashed) -> MUST FAIL!
+    rd_c = deepcopy(rd_b)
+    sh_c = rd_c["cases"][target_idx]["data"]["single_host_comparison"]
+    sh_c["single_solver_witnesses"]["SA+EP"] = sh_c["single_solver_witnesses"]["SA+EP"][: old_u - 1]
+    _write_rehashed_round29(rd_c, sum_b)
+
+    with pytest.raises(ValueError, match=r"SA\+EP witness invalid"):
+        verify_bundle(idx_path)
+    assert replay_main(["--check", str(idx_path)]) != 0
+
+    # (d) Nulled SA+EP witness trying to hide feasible SA+EP solver (+ rehashed) -> MUST FAIL!
+    rd_d = json.loads(orig_rd29_bytes.decode("utf-8"))
+    sum_d = json.loads(orig_sum_bytes.decode("utf-8"))
+    sh_d = rd_d["cases"][target_idx]["data"]["single_host_comparison"]
+    del sh_d["single_solver_bins"]["SA+EP"]
+    sh_d["single_solver_witnesses"]["SA+EP"] = None
+    _write_rehashed_round29(rd_d, sum_d)
+
+    with pytest.raises(ValueError, match=r"SA\+EP witness is null"):
+        verify_bundle(idx_path)
+    assert replay_main(["--check", str(idx_path)]) != 0
