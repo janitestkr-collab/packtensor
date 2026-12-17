@@ -375,8 +375,7 @@ def test_season_guard_blocks_wrong_genesis_head_sub_replay_late_reveal_and_cost_
 
 def test_exported_portfolio_v1_bundle_verifies_readonly():
     index_path = SUBNET_DIR / "exports" / "portfolio_v1" / "index.json"
-    if not index_path.exists():
-        pytest.skip("portfolio_v1 export not generated yet")
+    assert index_path.exists(), "portfolio_v1 export index.json missing"
     res = verify_bundle(index_path)
     assert res["valid"] is True
     assert res["evidence_tag"] == "FIXTURE"
