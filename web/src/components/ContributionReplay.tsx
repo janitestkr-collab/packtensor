@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronRight, Copy, Lock, RotateCcw, X } from 'lucide-react';
 import fixture6BoxRaw from '../data/portfolio_v1/fixture_6box.json';
 import pilotSummaryRaw from '../data/portfolio_v1/pilot_summary.json';
+import round08Raw from '../data/portfolio_v1/rounds/round_08.json';
 import round00Raw from '../data/portfolio_v1/rounds/round_00.json';
 import round28Raw from '../data/portfolio_v1/rounds/round_28.json';
 import type { OnchainLiveProof } from '../data/schema';
@@ -17,7 +18,7 @@ import {
   type PortfolioTruckLayout,
 } from '../lib/portfolio';
 
-type PresetKey = 'fixture_6box' | 'pilot_round28_win' | 'pilot_round00_abstain';
+type PresetKey = 'pilot_round08' | 'fixture_6box' | 'pilot_round28_win' | 'pilot_round00_abstain';
 
 interface PilotSummaryDoc {
   evidence_tag: string;
@@ -72,6 +73,13 @@ const PRESET_LIST: Array<{
   defaultCase: number;
   isExample: boolean;
 }> = [
+  {
+    key: 'pilot_round08',
+    label: 'Pilot Round 08',
+    doc: round08Raw as unknown as PortfolioRoundDoc,
+    defaultCase: round08Raw.cases.findIndex(({ data }) => data.case_j === 5),
+    isExample: false,
+  },
   {
     key: 'fixture_6box',
     label: '6-Box Cooperative (Example)',
@@ -205,8 +213,8 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
   const openerRef = useRef<HTMLElement | null>(null);
   const pressedOutsideRef = useRef<boolean>(false);
 
-  const [presetKey, setPresetKey] = useState<PresetKey>('fixture_6box');
-  const [caseIndex, setCaseIndex] = useState<number>(0);
+  const [presetKey, setPresetKey] = useState<PresetKey>(PRESET_LIST[0].key);
+  const [caseIndex, setCaseIndex] = useState(PRESET_LIST[0].defaultCase);
   const [removedUids, setRemovedUids] = useState<Set<number>>(() => new Set());
   const [auditState, setAuditState] = useState<{
     bundleId: string;
@@ -223,6 +231,7 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
   const clampedCaseIdx = Math.max(0, Math.min(activeDoc.cases.length - 1, caseIndex));
   const activeCaseWrap = activeDoc.cases[clampedCaseIdx];
   const activeCase = activeCaseWrap.data;
+  const isPilotProof = presetKey === 'pilot_round08' && activeCase.case_j === 5;
   const currentBundleId = `${presetKey}:${activeDoc.root}:${activeDoc.policy_hash}`;
   const audit =
     auditState &&
@@ -361,7 +370,7 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
         <header className="proof-sheet__header">
           <div className="proof-sheet__heading">
             <h2 id="portfolio-replay-title" className="proof-sheet__title">
-              Portfolio Counterfactual Replay
+              Portfolio replay
             </h2>
             <span className="portfolio-mode-tag mono">
               {formatPortfolioHeaderBadge(audit, activePreset.isExample)}
@@ -379,8 +388,33 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
         </header>
 
         <div className="proof-sheet__body">
-          {/* 1. Mode & Order Selector */}
-          <section className="proof-section">
+          {isPilotProof && audit?.ok && (
+            <section className="pilot-proof" aria-label="Pilot Round 08">
+              <span className="pilot-label">Pilot round 08 · Case 5 · {activeCase.manifest.boxes.length} cartons</span>
+              <div className="pilot-action">
+                <strong aria-live="polite">{activeTrucks} {activeTrucks === 1 ? 'truck' : 'trucks'}</strong>
+                <button type="button" onClick={() => handleToggleRemoveUid(2)}>
+                  {removedUids.has(2) ? 'Restore UID 2' : 'Remove UID 2'}
+                </button>
+              </div>
+              <div className="pilot-credit">
+                {rosterUids.map(uid => (
+                  <span key={uid} className={uid === 2 ? 'pilot-winner' : undefined}>
+                    UID {uid}<b>{audit.recomputedDeltaByUid[uid]} {audit.recomputedDeltaByUid[uid] === 1 ? 'truck' : 'trucks'}</b>
+                  </span>
+                ))}
+              </div>
+              <span>Original contribution · UID 2 q={activeDoc.q.weights[activeDoc.q.uids.indexOf(2)]}</span>
+              <span>Offline · Unsigned · Unbroadcast · Single-solver also 1 truck</span>
+            </section>
+          )}
+          {onchainLive && (
+            <aside className="pilot-history">
+              Separate chain record · v1 NetUID {onchainLive.netuid} · Finalized block #{onchainLive.finalized_block.toLocaleString('en-US')}
+            </aside>
+          )}
+          <details className="proof-section pilot-options">
+            <summary>Other orders &amp; synthetic 6-box example</summary>
             <div className="portfolio-preset-row" role="group" aria-label="Portfolio order presets">
               {PRESET_LIST.map((preset) => (
                 <button
@@ -423,7 +457,7 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
                 Synthetic 6-box fixture for cooperative Shapley verification. Excluded from pilot and on-chain statistics.
               </p>
             )}
-          </section>
+          </details>
 
           {/* 2. Verification Gate: Hide all unverified metrics & layouts while pending or failed */}
           {!audit ? (
@@ -443,7 +477,8 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
             </section>
           ) : (
             <>
-              {/* 2. Hero Counterfactual Readout + Exact Lower Bound */}
+              <details className="proof-section pilot-options" key={currentBundleId + clampedCaseIdx} open={!isPilotProof}>
+                <summary>Baseline, contributions &amp; formulas</summary>
               <section className="proof-section">
                 <div className="portfolio-hero-grid">
                   <div className="portfolio-metric-block">
@@ -595,6 +630,8 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
                 </div>
               </section>
 
+              </details>
+
               {/* 4. Scaled Concrete Truck Layouts (Witness-Only Geometry, Never Substitutes Baseline) */}
               <section className="proof-section">
                 <div className="proof-section__head">
@@ -632,7 +669,7 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
                   <div className="portfolio-locked-strip__head">
                     <span className="portfolio-locked-strip__title">
                       <Lock size={12} aria-hidden="true" />
-                      <span>Historical round q (unchanged during counterfactual experiment)</span>
+                      <span>Original offline weights · unchanged during replay</span>
                     </span>
                     <span
                       className={`proof-status mono ${
@@ -641,7 +678,7 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
                           : 'proof-status--muted'
                       }`}
                     >
-                      {activeDoc.decision}
+                      {activeDoc.decision === 'SET_WEIGHTS' ? 'Offline proposal' : activeDoc.decision}
                     </span>
                   </div>
                   <div className="portfolio-locked-strip__row mono">
@@ -655,10 +692,7 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
                     <span>Root {shortDigest(activeDoc.root)}</span>
                   </div>
                   <p className="portfolio-locked-strip__scope">
-                    {formatDeclaredBundleTagNotice(activeDoc)} Browser verification scope: Local match only.{' '}
-                    {onchainLive
-                      ? `Separate historical v1 NetUID ${onchainLive.netuid} record at block #${onchainLive.finalized_block.toLocaleString()} is not retroactively linked to portfolio-v1.`
-                      : 'No live NetUID weights broadcast for portfolio-v1.'}
+                    {formatDeclaredBundleTagNotice(activeDoc)} Browser verification scope: Local match only.
                   </p>
                 </div>
               </section>

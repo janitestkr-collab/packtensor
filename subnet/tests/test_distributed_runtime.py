@@ -155,7 +155,8 @@ def test_live_gateway_and_residual_trucks(network):
         assert response["trucks_required"] == 1 and response["verify_ms"] > 0
         assert verify(m,response["layout"])["valid"]
         assert len(response["canonical_sha256"]) == 64 and response["winning_uid"] in (1,2,3)
-        status, fleet_result = pack(boxes=[box,dict(box,id="b")])
+        status, fleet_result = pack(name="PO-0042", boxes=[box,dict(box,id="b")])
+        assert fleet_result["order_id"] == "PO-0042"
         assert status == 200 and fleet_result["trucks_required"] == 2
         assert {p["id"] for truck in fleet_result["layout"] for p in truck} == {"a","b"}
         assert pack(container=[50,50,50])[0] == 422

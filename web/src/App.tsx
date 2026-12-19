@@ -195,7 +195,7 @@ export const App: React.FC = () => {
   const [hoveredBox, setHoveredBox] = useState<PlacedBox | null>(null);
   const [proofOpen, setProofOpen] = useState<boolean>(false);
   const [erpPlanOpen, setErpPlanOpen] = useState<boolean>(false);
-  const [portfolioOpen, setPortfolioOpen] = useState<boolean>(false);
+  const [portfolioOpen, setPortfolioOpen] = useState<boolean>(true);
   const [loadingStepLimit, setLoadingStepLimit] = useState<number | null>(null);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState<boolean>(false);
   const [companionOverride, setCompanionOverride] = useState<CompanionMode | null>(null);
@@ -237,9 +237,10 @@ export const App: React.FC = () => {
   const editedLayoutRef = useRef<RawPlacement[] | null>(null);
   editedLayoutRef.current = editedLayout;
 
-  // Live Bittensor test.finney JSON-RPC head pulse (honest: never fabricated)
+  // The offline pilot never starts a chain lookup by default.
+  const showLiveHead = new URLSearchParams(window.location.search).get('liveHead') === '1';
   const [finney, setFinney] = useState<FinneyLiveState>({
-    status: 'connecting',
+    status: showLiveHead ? 'connecting' : 'offline',
     blockNumber: null,
     parentHash: null,
     snapshotBlockHash: DEFAULT_DATASET.chain.blockHash,
@@ -263,6 +264,7 @@ export const App: React.FC = () => {
     : 'crush_fragile';
 
   useEffect(() => {
+    if (!showLiveHead) return;
     let active = true;
     const poll = () => {
       const controller = new AbortController();
@@ -280,7 +282,7 @@ export const App: React.FC = () => {
       active = false;
       window.clearInterval(interval);
     };
-  }, []);
+  }, [showLiveHead]);
 
   // Exact Python-parity 9-law live verification of all 4 local solutions against raw manifest
   const verifications = useMemo(() => {

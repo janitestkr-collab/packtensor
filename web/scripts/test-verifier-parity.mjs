@@ -18,7 +18,9 @@ import {
   SNAP_THRESHOLD_MM,
   snapAndSeatCrate,
 } from '../src/engine/cadEdit.ts';
-import { ERP_SAMPLES, parseErpPayload } from '../src/engine/erp.ts';
+import assert from 'node:assert/strict';
+import { ERP_SAMPLES, parseErpPayload, cartonLimitError, reconcileDispatch, dispatchQuote } from '../src/engine/erp.ts';
+import { evaluateCounterfactualSubset, verifyPortfolioRoundInBrowser } from '../src/lib/portfolio.ts';
 import { packSandboxManifest } from '../src/engine/sandboxPacker.ts';
 import {
   evaluateCargoSafety,
@@ -975,3 +977,59 @@ let portfolioPassed = 0;
 if (failed > 0 || carbonFailed > 0 || bridgeFailed > 0 || stage6Failed > 0 || epochChecksFailed > 0 || portfolioFailed > 0) {
   process.exit(1);
 }
+
+// Same fleet shape as Gateway.pack, with exactly one full-container carton per truck.
+const size = [100, 100, 100];
+const order = {
+  name: 'PO-0042', container: size, seed: 'local',
+  boxes: ['A', 'B', 'C'].map(id => ({ id, size, kg: 30, max_load_kg: 0, rotations: 2, item_class: 'carton' })),
+};
+const fleet = {
+  order_id: order.name, trucks_required: 3,
+  verification: order.boxes.map(() => ({ valid: true })),
+  loading_sequence: order.boxes.map(({id}) => [
+    { step: 1, box_id: id, pos_mm: [0, 0, 0], size_mm: size, stop_seq: 1, cumulative_kg: 30 },
+  ]),
+  layout: order.boxes.map(({id}) => [{ id, size, pos: [0, 0, 0] }]),
+  carbon: { comparison_available: true, trucks: 3, payload_kg: 90, baseline_trucks: 3, trucks_saved: 0 },
+};
+const readFleet = f => reconcileDispatch(order, JSON.stringify(f));
+const utility = {
+  'Block 41 cartons without truncating at 40'() {
+    assert.equal(cartonLimitError([{qty:20}, {qty:20}]), null);
+    assert.match(cartonLimitError([{qty:20}, {qty:20}, {qty:1}]), /41 cartons · 1 carton over/);
+  },
+  'Reconcile all truck steps and apply cents to the same-order baseline'() {
+    const sheet = readFleet(fleet);
+    assert.deepEqual(sheet.trucks.flat().map(s => s.box_id), ['A', 'B', 'C']);
+    assert.equal(dispatchQuote(sheet, 125.55).total_usd, 376.65);
+    assert.equal(dispatchQuote(sheet, 125.55).savings_vs_ffd_usd, 0);
+    assert.equal(dispatchQuote({...sheet, baseline_trucks: 2}, 125.55).savings_vs_ffd_usd, -125.55);
+  },
+  'Reject mismatched orders and duplicate assignments'() {
+    assert.throws(() => readFleet({...fleet, order_id:'PO-42'}), /Order ID/);
+    assert.throws(() => readFleet({...fleet, loading_sequence: fleet.loading_sequence.with(2, fleet.loading_sequence[0])}), /duplicate/);
+  },
+  'Keep missing cartons visible and withhold incomplete or inconsistent quotes'() {
+    const partial = readFleet({...fleet, trucks_required: 1, layout: fleet.layout[0],
+      verification: fleet.verification[0], loading_sequence: fleet.loading_sequence[0]});
+    assert.deepEqual(partial.unassigned.map(b => b.box_id), ['B','C']);
+    assert.equal(dispatchQuote(partial, 100), null);
+    assert.equal(dispatchQuote(readFleet({...fleet, carbon:{...fleet.carbon, trucks:2}}), 100), null);
+  },
+  async 'Replay round 08 case 5 with UID 2 removed and restored'() {
+    const path = 'portfolio_v1/rounds/round_08.json';
+    const bytes = readFileSync(resolve(__dirname, '../src/data', path));
+    assert.ok(bytes.equals(readFileSync(resolve(__dirname, '../../subnet/exports', path))));
+    const doc = JSON.parse(bytes);
+    const audit = await verifyPortfolioRoundInBrowser(doc, 5);
+    assert.ok(audit.ok, audit.error);
+    const data = doc.cases[5].data;
+    assert.deepEqual([data.case_j, data.single_host_comparison.best_single_bins, doc.signed, doc.broadcast], [5,1,false,false]);
+    assert.deepEqual(audit.recomputedDeltaByUid, {1:0,2:1,3:0});
+    assert.deepEqual([[], [2], []].map(ids => evaluateCounterfactualSubset(data, new Set(ids), [1,2,3]).trucks), [1,2,1]);
+    assert.deepEqual(doc.q, {uids:[2], weights:[65535]});
+  },
+};
+for (const test of Object.values(utility)) await test();
+console.log('ERP dispatch and pilot replay: 5/5 PASS');

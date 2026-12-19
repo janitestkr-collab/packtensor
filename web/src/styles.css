@@ -4580,6 +4580,110 @@
     width: min(620px, calc(100% - 32px));
   }
 
+  .portfolio-dialog .proof-sheet__heading,
+  .pilot-action, .dispatch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .pilot-proof, .dispatch-sheet, .dispatch-result {
+    display: grid;
+    gap: 10px;
+    color: var(--ink-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .pilot-label, .dispatch-sheet h3 {
+    font-weight: 600;
+    color: var(--ink-primary);
+    font-size: 14px;
+  }
+
+  .pilot-action {
+    justify-content: space-between;
+  }
+
+  .pilot-action strong {
+    font-family: var(--font-display);
+    font-size: clamp(30px, 8vw, 46px);
+    line-height: 1.2;
+    letter-spacing: -.04em;
+    color: var(--ink-primary);
+  }
+
+  .pilot-action button, .dispatch-actions button {
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    color: var(--accent-ink);
+    background: var(--accent);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pilot-action button:hover, .dispatch-actions button:hover {
+    background: var(--accent-hover);
+  }
+
+  .pilot-credit {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--surface-track);
+    border-radius: var(--radius-sm);
+  }
+
+  .pilot-credit span {
+    padding: 10px;
+    text-align: center;
+  }
+
+  .pilot-credit b {
+    display: block;
+    font-size: 15px;
+  }
+
+  .pilot-winner {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .pilot-history, .dispatch-sheet {
+    border-block-start: 1px solid var(--hairline);
+    padding-block-start: 12px;
+  }
+
+  .pilot-history, .pilot-options summary, .dispatch-result summary {
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+
+  .pilot-options summary, .dispatch-result summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pilot-options[open] summary, .dispatch-result summary {
+    margin-block-end: 10px;
+  }
+
+  .dispatch-sheet input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .dispatch-result li {
+    margin-inline-start: 20px;
+    padding-block: 4px;
+  }
+
+  .sandbox-pack-btn:disabled, .dispatch-actions button:disabled {
+    cursor: not-allowed;
+    opacity: .45;
+  }
+
   .portfolio-mode-tag {
     display: inline-flex;
     align-items: center;

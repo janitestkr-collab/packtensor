@@ -1,5 +1,86 @@
-import type { LoadingStep, RawBoxSpec } from '../data/schema';
-import { FRICTION_MU } from './verifier.ts';
+import type { LoadingStep, RawBoxSpec, RawManifest, RawPlacement } from '../data/schema';
+import { FRICTION_MU, verifyRawLayout } from './verifier.ts';
+
+export const CARTON_LIMIT = 40;
+
+export function cartonLimitError(rows: { qty: number }[]): string | null {
+  const total = rows.reduce((n, row) => n + row.qty, 0);
+  const excess = total - CARTON_LIMIT;
+  return excess > 0
+    ? `${total} cartons · ${excess} carton${excess === 1 ? '' : 's'} over the ${CARTON_LIMIT}-carton limit. Reduce quantities before packing or importing a dispatch.`
+    : null;
+}
+
+type DispatchStep = Pick<LoadingStep, 'step' | 'box_id' | 'stop_seq' | 'pos_mm' | 'size_mm' | 'cumulative_kg'>;
+
+export interface DispatchSheet {
+  order_id: string;
+  trucks: DispatchStep[][];
+  unassigned: { box_id: string; reason: string }[];
+  baseline_trucks: number | null;
+}
+
+// /v1/pack flattens single-truck results. Never infer the fleet from the 3D preview.
+export function reconcileDispatch(order: RawManifest, json: string): DispatchSheet {
+  const data = JSON.parse(json);
+  if (!order.name.trim() || data?.order_id !== order.name) {
+    throw new Error('Order ID mismatch or missing. Export a fresh response for this order.');
+  }
+  const count = data.trucks_required;
+  const sequences = count === 1 ? [data.loading_sequence] : data.loading_sequence;
+  const layouts = count === 1 ? [data.layout] : data.layout;
+  const checks = count === 1 ? [data.verification] : data.verification;
+  const remaining = new Map(order.boxes.map(b => [b.id, b]));
+  if (!Number.isInteger(count) || count < 1 || count > remaining.size ||
+      order.boxes.length !== remaining.size || remaining.size > CARTON_LIMIT ||
+      ![sequences, layouts, checks].every(v => Array.isArray(v) && v.length === count)) {
+    throw new Error('Invalid truck count, duplicate order IDs or incomplete fleet data.');
+  }
+  const trucks: DispatchStep[][] = [];
+  for (let i = 0; i < count; i++) {
+    const steps: DispatchStep[] = sequences[i];
+    const layout: RawPlacement[] = layouts[i];
+    if (!Array.isArray(steps) || !steps.length || !Array.isArray(layout) ||
+        layout.length !== steps.length || checks[i]?.valid !== true ||
+        !verifyRawLayout({ ...order, boxes: [...remaining.values()] }, layout).valid) {
+      throw new Error(`Truck ${i + 1} has an incomplete or invalid layout for this shipment.`);
+    }
+    let mass = 0;
+    trucks.push(steps.map((s, index) => {
+      const box = remaining.get(s?.box_id);
+      const placed = layout.find(p => p.id === s?.box_id);
+      if (!box || !placed) throw new Error(`Truck ${i + 1} has a duplicate or unknown carton.`);
+      mass += box.kg;
+      if (s.step !== index + 1 || s.stop_seq !== (box.stop_seq ?? 1) || s.cumulative_kg !== mass ||
+          JSON.stringify(s.pos_mm) !== JSON.stringify(placed.pos) ||
+          JSON.stringify(s.size_mm) !== JSON.stringify(placed.size)) {
+        throw new Error(`Check loading step ${index + 1} on truck ${i + 1} against the order and layout.`);
+      }
+      remaining.delete(box.id);
+      return { step: s.step, box_id: box.id, stop_seq: s.stop_seq, cumulative_kg: mass,
+        pos_mm: placed.pos, size_mm: placed.size };
+    }));
+  }
+  const unassigned = [...remaining.keys()].map(box_id => ({ box_id, reason: 'Missing from gateway loading sequences' }));
+  const c = data.carbon;
+  const baseline = c?.baseline_trucks;
+  const comparable = !unassigned.length && c?.comparison_available === true && c.trucks === count &&
+    c.payload_kg === order.boxes.reduce((kg, b) => kg + b.kg, 0) &&
+    Number.isInteger(baseline) && baseline >= 1 && baseline <= order.boxes.length &&
+    c.trucks_saved === baseline - count;
+  return { order_id: order.name, trucks, unassigned, baseline_trucks: comparable ? baseline : null };
+}
+
+export function dispatchQuote(sheet: DispatchSheet, rate: number) {
+  const cents = Math.round(rate * 100);
+  if (sheet.unassigned.length || sheet.baseline_trucks === null || !Number.isSafeInteger(cents * CARTON_LIMIT) ||
+      cents <= 0 || cents / 100 !== rate) return null;
+  return {
+    rate_usd_per_truck: rate,
+    total_usd: sheet.trucks.length * cents / 100,
+    savings_vs_ffd_usd: (sheet.baseline_trucks - sheet.trucks.length) * cents / 100,
+  };
+}
 
 export type ErpFormatId = 'edi204' | 'shopify' | 'csv';
 
@@ -152,7 +233,7 @@ function appendUnits(
   } = {},
 ) {
   const qty = parseWholeInt(qtyRaw, 'quantity');
-  if (qty < 1 || qty > 40 - boxes.length || typeof sku !== 'string' || !sku.trim()) {
+  if (qty < 1 || qty > CARTON_LIMIT - boxes.length || typeof sku !== 'string' || !sku.trim()) {
     throw new Error('Invalid SKU or quantity (max 40 units per container manifest)');
   }
 
@@ -219,6 +300,9 @@ function finalizeManifest(
 ): ParsedErpManifest {
   if (boxes.length === 0) {
     throw new Error('No cargo units parsed from payload');
+  }
+  if (new Set(boxes.map(b => b.id)).size !== boxes.length) {
+    throw new Error('Each carton ID must be unique.');
   }
   const container: [number, number, number] = coldChain
     ? [...REEFER_CONTAINER]
@@ -311,6 +395,7 @@ export function parseShopifyJson(raw: string): ParsedErpManifest {
   const orderId = order.order_id;
   if (
     (typeof orderId !== 'string' && typeof orderId !== 'number') ||
+    (typeof orderId === 'number' && !Number.isSafeInteger(orderId)) ||
     !String(orderId).trim()
   ) {
     throw new Error('Missing order_id in Shopify fulfillment order');

@@ -102,7 +102,7 @@ Reproducible via `python -m packtensor.benchmark_suite --check` (Result SHA-256 
 - **Interactive 3D CAD Editing (`Edit` mode):** Direct 3D crate drag-and-drop with **`240 mm`** smart collision-free magnetic docking (`SNAP_THRESHOLD_MM = 240`, hold `Alt` for free override), `R` `90°` rotation, `Ctrl+Z/Y` undo/redo, `Auto-Fix`, 5 container presets (`20ft Std` · `40ft Std` · `40ft HC` · `40ft Reefer` · `53ft Van`), EDI 204 / Shopify / WMS CSV import, and 60fps 3D `Drive Sim` & `Compare` modes.
 - **Automated Verification Totals (2026-12-17):**
   - `pytest` (`subnet/`, `OMP_NUM_THREADS=1`): **`344 / 344 PASS`** (`0` skipped; `307` prior including `30` adversarial defense regressions + `3` benchmark suite checks, plus `37` `portfolio-v1` tests across `test_bounds.py` (`7`), `test_portfolio.py` (`17`), and `test_season.py` (`13`) covering evidence-tier & summary flag tamper, witness-verified `SA+EP`/`Beam+LNS` full-order plans, `best_single_bins` & `single_host_union_bins` independent recomputation, empty/truncated rounds, null commit/seal/submissions, validator UID `0` injection, pre-target commit & out-of-order slot rejection, 4th low-cost commit cap, and `--manifest` guest isolation).
-  - Python ↔ TypeScript parity (`web/`, `npm run test:parity`): **`129 / 129 PASS`** (`69/69` verifier + `3/3` carbon + `3/3` bridge + `5/5` release regression + `36/36` epoch/SHA-256 + `13/13` portfolio-v1 BigInt/mirror/forged-empty-anchor/selector-guard/residual-`φ` checks).
+  - Python ↔ TypeScript parity (`web/`, `npm run test:parity`): **`134 / 134 PASS`** (`69/69` verifier + `3/3` carbon + `3/3` bridge + `5/5` release regression + `36/36` epoch/SHA-256 + `13/13` portfolio-v1 BigInt/mirror/forged-empty-anchor/selector-guard/residual-`φ` checks + `5/5` order limit, dispatch, freight and pilot replay checks).
   - `tsc --noEmit` & `vite build` (`base: './'`): **0 errors** · Automated UI quality lint (default & app modes): **0 FAIL / 0 REFLEX / 0 WARN** · Live Chrome 3-Tier E2E (`node scripts/e2e-3tier.mjs` on `1440×900`, `390×844`, `360×800`, 0 console/page/4xx-5xx errors, visually inspected): **ALL_3_TIERS_PASS**.
 
 ---
@@ -137,10 +137,19 @@ python examples/portfolio_guest.py --self-test
 One-command launchers: `./subnet/scripts/run_miner.ps1` (Windows) · `bash ./subnet/scripts/run_miner.sh` (Linux/macOS). Full engine specification lives in [`subnet/README.md`](subnet/README.md).
 
 ### 60-Second Demo Outline
-- **0–15 s:** Open `Portfolio` → `6-Box Cooperative (Example)` (`Local match — Browser Recompute` header badge; `Declared tag: FIXTURE — unverified in browser` below) → click **Remove** on Miner B (`2 → 3 Trucks`) and **Restore** (`3 → 2 Trucks`).
-- **15–30 s:** Inspect scaled per-truck witness layouts, exact `φ = 1/2`, `Δ = +1`, and dual-grid `LB = 2` (`Minimum proven under this model`).
+- **0–15 s:** Pilot round 08 opens on case 5. Select **Remove UID 2** (1 → 2 trucks) and **Restore UID 2** (2 → 1). The best single solver also used one truck. This unsigned offline replay is separate from the historical v1 NetUID 730 record at block #8,674,015.
+- **15–30 s:** Expand **Other orders & synthetic 6-box example** and select **6-Box Cooperative (Example)**. Expand the contribution details to try removing Miner B (2 → 3 trucks) and inspect the synthetic example’s equal split.
 - **30–45 s:** Switch to `Pilot Round 28 (Proven Min)` (`1 → 1 Truck`, `U = LB = 1`, `Minimum proven under this model`, `ABSTAIN`) and `Pilot Round 00 (Abstain)` (`ABSTAIN`, `q = []`).
 - **45–60 s:** Run `python -m packtensor.replay_portfolio --check exports/portfolio_v1/index.json` and `python examples/portfolio_guest.py --self-test`.
+
+### Dispatch an order locally
+Open **ERP / Plan → ERP Import & Freight**. Paste a shipment and check the carton counts. For WMS CSV, enter the order ID separately. The 3D preview covers the first truck. For a fleet, use **Save request** and send the downloaded file to your running local gateway from its download directory.
+
+```sh
+curl -H 'Content-Type: application/json' --data-binary @order.json http://127.0.0.1:8090/v1/pack -o dispatch.json
+```
+
+Choose **Import Local Gateway Dispatch JSON** and select `dispatch.json`. Older responses without an order ID need to be regenerated. Review each truck’s loading sequence and any unassigned cartons. Once every carton is assigned exactly once and the same-order FFD comparison is available, enter your agreed USD rate per truck to export the load sheet and freight difference. The comparison uses your rate and does not book freight. The replay uses stored chain evidence by default. A separate read-only head lookup is opt-in with `?liveHead=1`.
 
 ### Scope & Evidence Boundaries
 - **Evidence tiers (derived strictly from verified evidence; never self-promoted):**

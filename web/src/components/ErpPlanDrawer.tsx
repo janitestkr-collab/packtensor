@@ -26,6 +26,7 @@ import {
   PackingScenario,
   RawBoxSpec,
   ReferenceFreightRates,
+  RawManifest,
   StandaloneAxleOverloadReceipt,
   StandaloneHazmatReceipt,
   SuspensionType,
@@ -38,6 +39,11 @@ import {
 } from '../engine/containerPresets';
 import {
   ERP_FORMAT_ORDER,
+  CARTON_LIMIT,
+  cartonLimitError,
+  dispatchQuote,
+  reconcileDispatch,
+  type DispatchSheet,
   ERP_SAMPLES,
   ErpFormatId,
   loadingStepsToCsv,
@@ -129,6 +135,7 @@ const BLOCKING_DIRS: BlockingDirection[] = ['-x', '+x', '-y', '+y'];
 interface SandboxRow {
   rowId: string;
   sku: string;
+  sourceIds?: string[];
   qty: number;
   lengthMm: number;
   widthMm: number;
@@ -155,15 +162,20 @@ function groupBoxesToSandboxRows(boxes: RawBoxSpec[]): SandboxRow[] {
       prev.widthMm === box.size[1] &&
       prev.heightMm === box.size[2] &&
       prev.kg === box.kg &&
+      prev.rotations === box.rotations &&
+      prev.itemClass === box.item_class &&
+      prev.material === (box.material ?? 'carton_on_plywood') &&
       prev.maxLoadKg === box.max_load_kg &&
       prev.stopSeq === (box.stop_seq ?? 1) &&
       prev.hazmatClass === hz
     ) {
       prev.qty += 1;
+      prev.sourceIds?.push(box.id);
     } else {
       rows.push({
         rowId: `row-${rows.length}-${baseSku}`,
         sku: baseSku,
+        sourceIds: [box.id],
         qty: 1,
         lengthMm: box.size[0],
         widthMm: box.size[1],
@@ -182,16 +194,16 @@ function groupBoxesToSandboxRows(boxes: RawBoxSpec[]): SandboxRow[] {
 }
 
 function expandSandboxRowsToBoxes(rows: SandboxRow[]): RawBoxSpec[] {
+  if (cartonLimitError(rows)) return [];
   const out: RawBoxSpec[] = [];
   const usedIds = new Set<string>();
-  let remaining = 40;
 
   for (const row of rows) {
-    if (remaining <= 0) break;
-    const count = Math.max(1, Math.min(remaining, Math.round(row.qty)));
+    const count = row.qty;
     const cleanSku = row.sku.trim() || 'BOX';
     for (let i = 0; i < count; i++) {
-      let id = count === 1 ? cleanSku : `${cleanSku}-${String(i + 1).padStart(3, '0')}`;
+      let id = row.sourceIds?.length === count ? row.sourceIds[i]
+        : count === 1 ? cleanSku : `${cleanSku}-${String(i + 1).padStart(3, '0')}`;
       let suffix = 2;
       while (usedIds.has(id)) {
         id = `${cleanSku}-${suffix++}`;
@@ -212,10 +224,85 @@ function expandSandboxRowsToBoxes(rows: SandboxRow[]): RawBoxSpec[] {
         item_class: row.itemClass || 'pallet',
         hazmat_class: row.hazmatClass,
       });
-      remaining -= 1;
     }
   }
   return out;
+}
+
+function GatewayDispatch({ order }: { order: RawManifest }) {
+  const [sheet, setSheet] = useState<DispatchSheet | null>(null);
+  const [error, setError] = useState('');
+  const [rate, setRate] = useState('');
+  const picker = useRef<HTMLInputElement>(null);
+  const revision = useRef(0);
+  const quote = sheet && dispatchQuote(sheet, Number(rate));
+  const download = (name: string, value: unknown) =>
+    triggerFileDownload(name, JSON.stringify(value, null, 2), 'application/json');
+
+  async function importFile(file: File) {
+    const current = ++revision.current;
+    setSheet(null);
+    setError('');
+    try {
+      const text = await file.text();
+      if (current === revision.current) setSheet(reconcileDispatch(order, text));
+    } catch (err) {
+      if (current === revision.current) setError(err instanceof SyntaxError ? 'Invalid dispatch JSON.'
+        : err instanceof Error ? err.message : 'Could not read dispatch.');
+    }
+  }
+
+  return (
+    <section className="dispatch-sheet" aria-label="Full-order dispatch">
+      <h3>Full-order dispatch · {order.boxes.length} cartons</h3>
+      <span>Send the request to your local gateway at <code>POST /v1/pack</code>. Import its response for order <b>{order.name}</b>.</span>
+      <div className="dispatch-actions">
+        <button type="button" onClick={() => download('order.json', order)}>Save request</button>
+        <button type="button" onClick={() => picker.current?.click()}>Import Local Gateway Dispatch JSON</button>
+        <input hidden type="file" ref={picker} accept=".json,application/json" aria-label="Gateway JSON file"
+          onChange={e => {
+            const file = e.target.files?.[0];
+            if (file) void importFile(file);
+            e.target.value = '';
+          }} />
+      </div>
+      {error && <div className="erp-error" role="alert">{error}</div>}
+      {sheet && (
+        <div className="dispatch-result">
+          <strong role="status">{order.boxes.length - sheet.unassigned.length}/{order.boxes.length} assigned · {sheet.trucks.length} {sheet.trucks.length === 1 ? 'truck' : 'trucks'}</strong>
+          {sheet.unassigned.map(b => <div key={b.box_id} className="erp-error">Unassigned · {b.box_id} — {b.reason}</div>)}
+          {sheet.trucks.map((steps, i) => (
+            <details key={i} open>
+              <summary>Truck {i + 1} · {steps.length} cartons · {steps.at(-1)?.cumulative_kg} kg</summary>
+              <ol className="mono">
+                {steps.map(s => <li key={s.box_id}><b>{s.box_id}</b> · Stop {s.stop_seq} · {s.cumulative_kg} kg loaded<br />
+                  Position {s.pos_mm.join(', ')} mm · Size {s.size_mm.join(' × ')} mm</li>)}
+              </ol>
+            </details>
+          ))}
+          {sheet.baseline_trucks !== null ? (
+            <>
+              <label>Agreed rate per truck (USD)
+                <input className="freight-input mono" type="number" min="0.01" step="0.01"
+                  value={rate} placeholder="Enter rate" onChange={e => setRate(e.target.value)} />
+              </label>
+              {quote ? (
+                <div role="status">
+                  <b>Confirmed freight delta · FFD {sheet.baseline_trucks} → {sheet.trucks.length} trucks</b><br />
+                  ${quote.total_usd.toFixed(2)} total · ${Math.abs(quote.savings_vs_ffd_usd).toFixed(2)} {quote.savings_vs_ffd_usd < 0 ? 'extra' : 'saved'} at your rate
+                </div>
+              ) : <span>Enter a positive USD rate with up to two decimal places for the comparison.</span>}
+            </>
+          ) : <span>Quote withheld · Complete assignments and a matching gateway FFD comparison are required.</span>}
+          <div className="dispatch-actions">
+            <button type="button" onClick={() => download('load-sheet.json', { ...sheet, quote })}>
+              {quote ? 'Export load sheet & quote' : 'Export load sheet'}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
 }
 
 export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
@@ -263,6 +350,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   const [erpFormat, setErpFormat] = useState<ErpFormatId>('edi204');
   const [erpPayload, setErpPayload] = useState<string>(ERP_SAMPLES.edi204.payload);
   const [customRows, setCustomRows] = useState<SandboxRow[] | null>(null);
+  const [csvOrderId, setCsvOrderId] = useState('');
   const [erpContainerPreset, setErpContainerPreset] = useState<ContainerPresetId | null>(null);
   const nextCustomSeqRef = useRef<number>(1);
 
@@ -416,11 +504,28 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   }, [erpResult]);
 
   const activeSandboxRows: SandboxRow[] = customRows ?? baseSandboxRows;
+  const limitError = cartonLimitError(activeSandboxRows);
 
   const editedErpBoxes: RawBoxSpec[] = useMemo(
-    () => expandSandboxRowsToBoxes(activeSandboxRows),
-    [activeSandboxRows],
+    () => !customRows && erpResult.ok ? erpResult.manifest.boxes : expandSandboxRowsToBoxes(activeSandboxRows),
+    [customRows, erpResult, activeSandboxRows],
   );
+
+  const orderId = !erpResult.ok ? '' : erpFormat === 'csv' ? csvOrderId.trim()
+    : erpFormat === 'shopify' ? erpResult.manifest.name.slice('Order #'.length) : erpResult.manifest.name;
+  const dispatchOrder: RawManifest = {
+    name: orderId,
+    boxes: editedErpBoxes,
+    seed: 'local-order',
+    container: [resolvedErpPreset.lengthMm, resolvedErpPreset.widthMm, resolvedErpPreset.heightMm],
+    road_securement: true,
+    vehicle_profile: 'class8_40ft',
+    max_payload_kg: resolvedErpPreset.maxPayloadKg,
+    container_tare_kg: resolvedErpPreset.tareKg,
+    trailer_rear_mm: resolvedErpPreset.trailerRearMm,
+    ...(resolvedErpPreset.reeferMaxLoadHeightMm === null ? {} :
+      { reefer_max_load_height_mm: resolvedErpPreset.reeferMaxLoadHeightMm }),
+  };
 
   const editedTotalMassKg = useMemo(
     () => editedErpBoxes.reduce((acc, b) => acc + b.kg, 0),
@@ -468,8 +573,9 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
     minVal: number,
     maxVal: number,
   ) => {
-    const parsed = Number.parseInt(rawVal, 10);
+    const parsed = field === 'qty' ? Number(rawVal) : Number.parseInt(rawVal, 10);
     if (!Number.isFinite(parsed)) return;
+    if (field === 'qty' && !Number.isSafeInteger(parsed)) return;
     updateSandboxRow(rowId, { [field]: Math.max(minVal, Math.min(maxVal, parsed)) });
   };
 
@@ -541,7 +647,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
   };
 
   const handlePackAndVerifyIn3D = () => {
-    if (!erpResult.ok || editedErpBoxes.length === 0) return;
+    if (!erpResult.ok || limitError || editedErpBoxes.length === 0) return;
     const packed = packSandboxManifest(
       erpResult.manifest,
       editedErpBoxes,
@@ -881,7 +987,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                       erpResult.ok ? 'proof-status--emerald' : 'proof-status--crimson'
                     }`}
                   >
-                    {erpResult.ok ? `Parsed ${erpResult.manifest.totalUnits} units` : 'Schema error'}
+                    {erpResult.ok ? limitError ? 'Over limit' : `${editedErpBoxes.length} cartons` : 'Schema error'}
                   </span>
                 </div>
 
@@ -920,6 +1026,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                       value={erpPayload}
                       onChange={(e) => {
                         setErpPayload(e.target.value);
+                        setCsvOrderId('');
                         setCustomRows(null);
                       }}
                     />
@@ -976,6 +1083,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                           : ''}
                       </span>
                     </div>
+                    {!limitError && <>
                     <div className="step-focus-row">
                       <span className="step-focus-key">Sandbox manifest totals</span>
                       <span className="step-focus-val mono">
@@ -1021,13 +1129,14 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                       </div>
                     </div>
 
+                    </>}
                     <div className="sandbox-editor-head">
                       <span className="sandbox-editor-title">Quick Box &amp; Hazmat Editor</span>
                       <div className="sandbox-editor-actions">
                         <button
                           type="button"
                           className="sandbox-ghost-btn sandbox-add-btn"
-                          disabled={editedErpBoxes.length >= 40}
+                          disabled={!!limitError || editedErpBoxes.length >= CARTON_LIMIT}
                           onClick={handleAddCustomBox}
                         >
                           <Plus size={11} aria-hidden="true" />
@@ -1167,11 +1276,11 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                                 className="sandbox-qty-input mono"
                                 aria-label={`Quantity for ${row.sku}`}
                                 min={1}
-                                max={20}
+                                max={CARTON_LIMIT}
                                 step={1}
                                 value={row.qty}
                                 onChange={(e) =>
-                                  handleSandboxNumChange(row.rowId, 'qty', e.target.value, 1, 20)
+                                  handleSandboxNumChange(row.rowId, 'qty', e.target.value, 1, Number.MAX_SAFE_INTEGER)
                                 }
                               />
                             </label>
@@ -1180,14 +1289,16 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                       ))}
                     </div>
 
+                    {limitError && <div className="erp-error" role="alert">{limitError}</div>}
                     <div className="sandbox-cta-row">
                       <button
                         type="button"
                         className="sandbox-pack-btn"
+                        disabled={!!limitError || !editedErpBoxes.length}
                         onClick={handlePackAndVerifyIn3D}
                       >
                         <Play size={13} aria-hidden="true" />
-                        <span>Pack &amp; Verify in 3D</span>
+                        <span>Pack &amp; Verify in 3D · First truck</span>
                       </button>
                       {sandboxActive && (
                         <button
@@ -1200,6 +1311,15 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                         </button>
                       )}
                     </div>
+                    {erpFormat === 'csv' && (
+                      <label className="freight-field">WMS order ID for dispatch
+                        <input className="freight-input" value={csvOrderId} placeholder="Required for gateway request"
+                          onChange={e => setCsvOrderId(e.target.value)} />
+                      </label>
+                    )}
+                    {orderId && editedErpBoxes.length > 0 && (
+                      <GatewayDispatch key={JSON.stringify(dispatchOrder)} order={dispatchOrder} />
+                    )}
                   </div>
                 ) : (
                   <div className="erp-error" role="alert">
@@ -1208,12 +1328,8 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                 )}
               </section>
 
-              {/* Section 2: User-Editable Reference Freight Rate Calculator */}
-              <section className="proof-section">
-                <div className="proof-section__head">
-                  <h3 className="proof-section__title">User-editable freight rate calculator</h3>
-                  <span className="proof-status proof-status--muted">Illustrative only</span>
-                </div>
+              <details className="proof-section pilot-options">
+                <summary>Illustrative freight rates · Separate sample scenario</summary>
 
                 <p className="erp-note">
                   Reference index (user-editable, illustrative only, not live quotes). Source
@@ -1294,7 +1410,7 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                     </span>
                   </div>
                 </div>
-              </section>
+              </details>
             </div>
           ) : (
             <div

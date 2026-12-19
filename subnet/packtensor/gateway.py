@@ -49,7 +49,8 @@ class Gateway:
             remaining = dict(remaining, boxes=boxes, seed=digest("residual", boxes))
         carbon = savings(ffd_trucks(manifest),len(trucks),sum(b["kg"] for b in manifest["boxes"]),
                          lane_km,mpg)
-        common = dict(reference_freight_rates=RATES, standards_citations=STANDARDS, carbon=carbon)
+        common = dict(order_id=manifest.get("name"), reference_freight_rates=RATES,
+                      standards_citations=STANDARDS, carbon=carbon)
         if len(trucks) == 1:
             return 200, dict(trucks_required=1, **common, **trucks[0])
         return 200, dict(trucks_required=len(trucks), **common,
