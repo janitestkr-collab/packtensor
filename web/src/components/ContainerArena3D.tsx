@@ -330,7 +330,7 @@ function fitIsoCameraToBounds(
   const tanV = Math.tan(halfFovRad);
   const tanH = tanV * Math.max(0.36, aspect);
 
-  // Generous studio breathing room (keep tractor + 40ft container + CFD ribbons clear of floating islands)
+  // Frame the available canvas. Toolbars and the inspector now sit outside it.
   const fillX = compareMode
     ? isPortrait
       ? 0.9
@@ -342,14 +342,14 @@ function fitIsoCameraToBounds(
         ? 0.9
         : proofOpen
           ? 0.58
-          : 0.7
+          : 0.82
       : isPortrait
         ? 0.84
         : proofOpen
           ? 0.62
           : includeDock
             ? 0.72
-            : 0.66;
+            : 0.84;
   const fillY = compareMode
     ? isPortrait
       ? 0.56
@@ -357,10 +357,10 @@ function fitIsoCameraToBounds(
     : includeRig
       ? isPortrait
         ? 0.56
-        : 0.58
+        : 0.68
       : isPortrait
         ? 0.42
-        : 0.64;
+        : 0.78;
 
   const xs = [minX, maxX];
   const ys = [minY, maxY];
@@ -614,8 +614,8 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     const initAspect = width / height;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf5f5f7);
-    const fog = new THREE.FogExp2(0xf5f5f7, initAspect < 0.85 ? 0.0028 : 0.0068);
+    scene.background = new THREE.Color(0xf8fafc);
+    const fog = new THREE.FogExp2(0xf8fafc, initAspect < 0.85 ? 0.0028 : 0.0068);
     scene.fog = fog;
     sceneRef.current = scene;
 
@@ -693,7 +693,7 @@ export const ContainerArena3D: React.FC<ContainerArena3DProps> = ({
     frontBounce.position.set(-7.5, 6.0, 13.0);
     scene.add(frontBounce);
 
-    // ---- Seamless Pure #f5f5f7 Studio Sweep + Real Soft Cast Shadows ----
+    // ---- Seamless Pure #f8fafc Studio Sweep + Real Soft Cast Shadows ----
     const studioFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(260, 260),
       new THREE.ShadowMaterial({

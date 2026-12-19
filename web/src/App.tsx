@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
+  Boxes,
+  ScanLine,
+  PanelsTopLeft,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -1483,7 +1486,7 @@ export const App: React.FC = () => {
       <header className="top-bar">
         <div className="top-bar__left">
           <h1 className="brand-mark">
-            <Box size={16} strokeWidth={2.1} aria-hidden="true" />
+            <Box size={28} strokeWidth={2} aria-hidden="true" />
             <span>PackTensor</span>
           </h1>
 
@@ -1542,13 +1545,18 @@ export const App: React.FC = () => {
             disabled={isRacing}
             onClick={handleReplaySolutions}
           >
+            <Play size={14} aria-hidden="true" />
             {isRacing ? 'Replaying 4 Miners…' : 'Replay 4 Miners'}
           </button>
         </div>
       </header>
 
-      {/* Full-Viewport #f5f5f7 Studio 3D Stage */}
+      {/* Studio 3D stage */}
       <main className="arena-stage">
+        <div className="view-caption">
+          <h2>{driveSimActive ? 'Drive simulation' : compareMode ? 'Layout comparison' : editMode ? 'Edit load' : 'Cargo layout'}</h2>
+          <span>{activeContainer.name}</span>
+        </div>
         <ContainerArena3D
           container={activeContainer}
           placements={visiblePlacements}
@@ -1579,6 +1587,7 @@ export const App: React.FC = () => {
       </main>
 
       {/* Island 2: Top-Right Compact Floating Inspector Card */}
+      <div className="analysis-rail">
       <section className="inspector-card" aria-label="Solver summary and physics verification">
         {(sandboxData || isHandEdited) && (
           <div className="sandbox-banner" role="status">
@@ -1671,6 +1680,9 @@ export const App: React.FC = () => {
         </div>
 
         {/* Clean 4-Row Clickable Solver Selector */}
+        <div className="solver-heading">
+          <span>Solver</span><span>Fill / Result / Weight</span>
+        </div>
         <div className="miner-list" role="group" aria-label="Local replay solvers">
           {DISPLAY_MINER_ORDER.map((mid) => {
             const sub = scenario.miners[mid];
@@ -1968,7 +1980,7 @@ export const App: React.FC = () => {
         </div>
       </section>
 
-      {/* Island 3: Bottom-Left Floating Companion Card (auto-hidden when Drive Sim, Compare, or Edit is active) */}
+      {/* Island 3: Companion Card (auto-hidden when Drive Sim, Compare, or Edit is active) */}
       {!driveSimActive && !compareMode && !editMode && (
         <CompanionCard
           mode={effectiveCompanionMode}
@@ -1983,7 +1995,9 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Island 4: Bottom-Center Floating Shapr3D Pill Toolbar */}
+      </div>
+
+      {/* Camera and inspection controls */}
       <footer className="cad-toolbar-wrap" aria-label="3D camera and inspection controls">
         {driveSimActive && (
           <div className="drivesim-popover" role="region" aria-label="Live 3D road-stress drive simulation">
@@ -2258,6 +2272,7 @@ export const App: React.FC = () => {
                 aria-pressed={cameraPreset === preset.id}
                 onClick={() => handleCameraPreset(preset.id)}
               >
+                {preset.label === 'ISO' ? <Box size={15} /> : <PanelsTopLeft size={15} />}
                 {preset.label}
               </button>
             ))}
@@ -2275,6 +2290,7 @@ export const App: React.FC = () => {
                 setCompanionOverride(null);
               }}
             >
+              <ScanLine size={15} aria-hidden="true" />
               X-Ray
             </button>
             <button
@@ -2294,6 +2310,7 @@ export const App: React.FC = () => {
                 });
               }}
             >
+              <Boxes size={15} aria-hidden="true" />
               Explode{explodeAmount > 0 ? ` ${Math.round(explodeAmount * 100)}%` : ''}
             </button>
             <button
@@ -2304,7 +2321,7 @@ export const App: React.FC = () => {
               aria-label="Edit crates in 3D"
               onClick={handleToggleEditMode}
             >
-              <Move size={12} aria-hidden="true" />
+              <Move size={15} aria-hidden="true" />
               <span>Edit</span>
             </button>
             <button
@@ -2314,6 +2331,7 @@ export const App: React.FC = () => {
               aria-pressed={driveSimActive}
               onClick={handleToggleDriveSim}
             >
+              <Truck size={15} aria-hidden="true" />
               Drive Sim
             </button>
             <button
@@ -2322,7 +2340,7 @@ export const App: React.FC = () => {
               aria-pressed={compareMode}
               onClick={handleToggleCompare}
             >
-              <Columns2 size={12} aria-hidden="true" />
+              <Columns2 size={15} aria-hidden="true" />
               <span>Compare</span>
             </button>
           </div>

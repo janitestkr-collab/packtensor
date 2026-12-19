@@ -10,6 +10,7 @@ import {
   Plus,
   RotateCcw,
   ShieldCheck,
+  Truck,
   Trash2,
   X,
 } from 'lucide-react';
@@ -254,11 +255,11 @@ function GatewayDispatch({ order }: { order: RawManifest }) {
 
   return (
     <section className="dispatch-sheet" aria-label="Full-order dispatch">
-      <h3>Full-order dispatch · {order.boxes.length} cartons</h3>
-      <span>Send the request to your local gateway at <code>POST /v1/pack</code>. Import its response for order <b>{order.name}</b>.</span>
+      <h3><Truck size={19} aria-hidden="true" />Full-order dispatch <span>{order.boxes.length} cartons</span></h3>
+      <span>Order <b>{order.name}</b>. Send to <code>POST /v1/pack</code> locally, then import the response.</span>
       <div className="dispatch-actions">
-        <button type="button" onClick={() => download('order.json', order)}>Save request</button>
-        <button type="button" onClick={() => picker.current?.click()}>Import Local Gateway Dispatch JSON</button>
+        <button type="button" className="dispatch-button" onClick={() => download('order.json', order)}>Save request</button>
+        <button type="button" className="dispatch-button dispatch-import" aria-label="Import Local Gateway Dispatch JSON" onClick={() => picker.current?.click()}>Import dispatch JSON</button>
         <input hidden type="file" ref={picker} accept=".json,application/json" aria-label="Gateway JSON file"
           onChange={e => {
             const file = e.target.files?.[0];
@@ -270,34 +271,47 @@ function GatewayDispatch({ order }: { order: RawManifest }) {
       {sheet && (
         <div className="dispatch-result">
           <strong role="status">{order.boxes.length - sheet.unassigned.length}/{order.boxes.length} assigned · {sheet.trucks.length} {sheet.trucks.length === 1 ? 'truck' : 'trucks'}</strong>
-          {sheet.unassigned.map(b => <div key={b.box_id} className="erp-error">Unassigned · {b.box_id} — {b.reason}</div>)}
-          {sheet.trucks.map((steps, i) => (
-            <details key={i} open>
-              <summary>Truck {i + 1} · {steps.length} cartons · {steps.at(-1)?.cumulative_kg} kg</summary>
-              <ol className="mono">
-                {steps.map(s => <li key={s.box_id}><b>{s.box_id}</b> · Stop {s.stop_seq} · {s.cumulative_kg} kg loaded<br />
-                  Position {s.pos_mm.join(', ')} mm · Size {s.size_mm.join(' × ')} mm</li>)}
-              </ol>
-            </details>
-          ))}
+          {sheet.unassigned.map(b => <div key={b.box_id} className="erp-error">Unassigned / {b.box_id} ({b.reason})</div>)}
           {sheet.baseline_trucks !== null ? (
             <>
-              <label>Agreed rate per truck (USD)
+              <label className="dispatch-rate">Agreed rate per truck (USD)
                 <input className="freight-input mono" type="number" min="0.01" step="0.01"
                   value={rate} placeholder="Enter rate" onChange={e => setRate(e.target.value)} />
               </label>
               {quote ? (
-                <div role="status">
-                  <b>Confirmed freight delta · FFD {sheet.baseline_trucks} → {sheet.trucks.length} trucks</b><br />
-                  ${quote.total_usd.toFixed(2)} total · ${Math.abs(quote.savings_vs_ffd_usd).toFixed(2)} {quote.savings_vs_ffd_usd < 0 ? 'extra' : 'saved'} at your rate
+                <div className="dispatch-quote" role="status">
+                  <b>Confirmed freight delta · FFD {sheet.baseline_trucks} → {sheet.trucks.length} trucks</b>
+                  <span>${quote.total_usd.toFixed(2)} total at your rate</span>
+                  <strong>${Math.abs(quote.savings_vs_ffd_usd).toFixed(2)} {quote.savings_vs_ffd_usd < 0 ? 'extra' : 'saved'}</strong>
                 </div>
               ) : <span>Enter a positive USD rate with up to two decimal places for the comparison.</span>}
             </>
           ) : <span>Quote withheld · Complete assignments and a matching gateway FFD comparison are required.</span>}
           <div className="dispatch-actions">
-            <button type="button" onClick={() => download('load-sheet.json', { ...sheet, quote })}>
+            <button type="button" className="dispatch-button" onClick={() => download('load-sheet.json', { ...sheet, quote })}>
               {quote ? 'Export load sheet & quote' : 'Export load sheet'}
             </button>
+          </div>
+          <div className="dispatch-fleet">
+            {sheet.trucks.map((steps, i) => (
+              <details key={i} open>
+                <summary>
+                  <Truck size={16} aria-hidden="true" />
+                  Truck {i + 1}
+                  <span>{steps.length} cartons / {steps.at(-1)?.cumulative_kg.toLocaleString()} kg</span>
+                  <ChevronRight size={14} aria-hidden="true" />
+                </summary>
+                <ol aria-label={`Truck ${i + 1} loading sequence`}>
+                  {steps.map(s => (
+                    <li key={s.box_id}>
+                      <div><b>{s.box_id}</b> / Stop {s.stop_seq} / {s.cumulative_kg.toLocaleString()} kg loaded</div>
+                      <div>Position {s.pos_mm.join(', ')} mm</div>
+                      <div>Size {s.size_mm.join(' × ')} mm</div>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            ))}
           </div>
         </div>
       )}
@@ -1289,16 +1303,17 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                       ))}
                     </div>
 
-                    {limitError && <div className="erp-error" role="alert">{limitError}</div>}
+                    {limitError && <div className="erp-error dispatch-alert" role="alert"><AlertTriangle size={18} aria-hidden="true" />{limitError}</div>}
                     <div className="sandbox-cta-row">
                       <button
                         type="button"
                         className="sandbox-pack-btn"
+                        aria-label="Pack and verify the first truck in 3D"
                         disabled={!!limitError || !editedErpBoxes.length}
                         onClick={handlePackAndVerifyIn3D}
                       >
                         <Play size={13} aria-hidden="true" />
-                        <span>Pack &amp; Verify in 3D · First truck</span>
+                        <span>Pack first truck in 3D</span>
                       </button>
                       {sandboxActive && (
                         <button
@@ -1322,8 +1337,8 @@ export const ErpPlanDrawer: React.FC<ErpPlanDrawerProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className="erp-error" role="alert">
-                    {erpResult.error}
+                  <div className="erp-error dispatch-alert" role="alert">
+                    <AlertTriangle size={18} aria-hidden="true" />{erpResult.error}
                   </div>
                 )}
               </section>

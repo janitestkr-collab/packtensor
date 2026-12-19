@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronRight, Copy, Lock, RotateCcw, X } from 'lucide-react';
+import { Check, ChevronRight, Copy, Lock, RotateCcw, Truck, MinusCircle, X } from 'lucide-react';
 import fixture6BoxRaw from '../data/portfolio_v1/fixture_6box.json';
 import pilotSummaryRaw from '../data/portfolio_v1/pilot_summary.json';
 import round08Raw from '../data/portfolio_v1/rounds/round_08.json';
@@ -370,7 +370,7 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
         <header className="proof-sheet__header">
           <div className="proof-sheet__heading">
             <h2 id="portfolio-replay-title" className="proof-sheet__title">
-              Portfolio replay
+              Counterfactual replay
             </h2>
             <span className="portfolio-mode-tag mono">
               {formatPortfolioHeaderBadge(audit, activePreset.isExample)}
@@ -390,13 +390,20 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
         <div className="proof-sheet__body">
           {isPilotProof && audit?.ok && (
             <section className="pilot-proof" aria-label="Pilot Round 08">
-              <span className="pilot-label">Pilot round 08 · Case 5 · {activeCase.manifest.boxes.length} cartons</span>
+              <span className="pilot-label">Pilot round 08 / Case 5 / {activeCase.manifest.boxes.length} cartons</span>
               <div className="pilot-action">
-                <strong aria-live="polite">{activeTrucks} {activeTrucks === 1 ? 'truck' : 'trucks'}</strong>
-                <button type="button" onClick={() => handleToggleRemoveUid(2)}>
+                <strong aria-live="polite"><Truck size={30} aria-hidden="true" />{activeTrucks} {activeTrucks === 1 ? 'truck' : 'trucks'}</strong>
+                <button type="button" className="pilot-toggle" onClick={() => handleToggleRemoveUid(2)}>
+                  {removedUids.has(2) ? <RotateCcw size={15} /> : <MinusCircle size={15} />}
                   {removedUids.has(2) ? 'Restore UID 2' : 'Remove UID 2'}
                 </button>
               </div>
+              <div className="pilot-impact" aria-live="polite">
+                {counterfactual.deltaFromFull > 0
+                  ? `The fleet needs ${counterfactual.deltaFromFull} more truck${counterfactual.deltaFromFull === 1 ? '' : 's'} after removal.`
+                  : 'The active fleet matches the original truck count.'}
+              </div>
+              <div className="credit-caption">Original contribution <span>UID 2 q={activeDoc.q.weights[activeDoc.q.uids.indexOf(2)]}</span></div>
               <div className="pilot-credit">
                 {rosterUids.map(uid => (
                   <span key={uid} className={uid === 2 ? 'pilot-winner' : undefined}>
@@ -404,13 +411,15 @@ export const ContributionReplay: React.FC<ContributionReplayProps> = ({
                   </span>
                 ))}
               </div>
-              <span>Original contribution · UID 2 q={activeDoc.q.weights[activeDoc.q.uids.indexOf(2)]}</span>
-              <span>Offline · Unsigned · Unbroadcast · Single-solver also 1 truck</span>
+              <span>Offline, unsigned and unbroadcast. A single solver also fits this order in one truck.</span>
             </section>
           )}
           {onchainLive && (
             <aside className="pilot-history">
-              Separate chain record · v1 NetUID {onchainLive.netuid} · Finalized block #{onchainLive.finalized_block.toLocaleString('en-US')}
+              <Lock size={15} aria-hidden="true" />
+              <b>Separate chain record</b>
+              <span>v1 NetUID {onchainLive.netuid}</span>
+              <span>Finalized block #{onchainLive.finalized_block.toLocaleString('en-US')}</span>
             </aside>
           )}
           <details className="proof-section pilot-options">
